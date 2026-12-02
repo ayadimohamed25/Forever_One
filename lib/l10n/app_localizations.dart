@@ -3931,6 +3931,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact person'**
   String get hintContactPerson;
+
+  /// No description provided for @chipStock.
+  ///
+  /// In en, this message translates to:
+  /// **'stock {count}'**
+  String chipStock(int count);
+
+  /// No description provided for @chipMin.
+  ///
+  /// In en, this message translates to:
+  /// **'min {count}'**
+  String chipMin(int count);
+
+  /// No description provided for @chipToOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'to order {value}'**
+  String chipToOrder(String value);
+
+  /// No description provided for @scanTipFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the invoice on a flat surface'**
+  String get scanTipFlat;
+
+  /// No description provided for @scanTipLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Use good lighting'**
+  String get scanTipLight;
+
+  /// No description provided for @scanTipTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure the total is visible'**
+  String get scanTipTotal;
+
+  /// No description provided for @scanAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan another'**
+  String get scanAnother;
+
+  /// No description provided for @dateFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'dd/mm/yyyy'**
+  String get dateFormatHint;
+
+  /// No description provided for @hintFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'First and last name'**
+  String get hintFullName;
+
+  /// No description provided for @hintPasswordMin.
+  ///
+  /// In en, this message translates to:
+  /// **'8 characters minimum'**
+  String get hintPasswordMin;
 }
 
 class _AppLocalizationsDelegate

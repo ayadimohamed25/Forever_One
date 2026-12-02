@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../users/presentation/widgets/user_roles.dart';
@@ -118,26 +119,6 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     return action.replaceAll('_', ' ');
   }
 
-  /// Colour carries meaning: created → success, changed → warning,
-  /// deleted → danger, AI → accent, everything else neutral.
-  BadgeTone _tone(String action) {
-    if (action.startsWith('delete')) return BadgeTone.danger;
-    if (action.startsWith('update') ||
-        action == 'reset_password' ||
-        action == 'change_password') {
-      return BadgeTone.warning;
-    }
-    if (action.startsWith('create') ||
-        action == 'record_payment' ||
-        action == 'receive_purchase' ||
-        action == 'confirm_document' ||
-        action == 'register_company') {
-      return BadgeTone.success;
-    }
-    if (action == 'ai_query') return BadgeTone.accent;
-    return BadgeTone.neutral;
-  }
-
   IconData _icon(String action) {
     if (action.contains('sale')) return Icons.point_of_sale_outlined;
     if (action.contains('purchase')) return Icons.shopping_cart_outlined;
@@ -200,177 +181,157 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     return '$value';
   }
 
-  /// Neutral pill that can wrap onto several lines for long values
-  /// (an AI question, for instance).
-  Widget _detailPill(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.neutralSoft,
-        borderRadius: BorderRadius.circular(AppRadius.chip),
-      ),
-      child: Text(
-        text,
-        style: AppTheme.font(
-          size: 12,
-          weight: FontWeight.w500,
-          color: AppColors.textLabel,
-        ),
-      ),
-    );
+  /// Day header: "TODAY", "YESTERDAY (01/12/2026)", then the date.
+  String dayLabel(DateTime d, AppLocalizations l10n, [DateTime? now]) {
+    final n = now ?? DateTime.now();
+    final days = DateTime(
+      n.year,
+      n.month,
+      n.day,
+    ).difference(DateTime(d.year, d.month, d.day)).inDays;
+    if (days <= 0) return l10n.today;
+    if (days == 1) return '${l10n.yesterday} (${formatDate(d)})';
+    return formatDate(d);
   }
 
-  Widget _filterChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: selected ? AppColors.primarySoft : AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.chip),
-          side: BorderSide(
-            color: selected ? AppColors.primary : AppColors.fieldBorder,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(
-            widthFactor: 1,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                label,
-                style: AppTheme.font(
-                  size: 13,
-                  weight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected ? AppColors.primary : AppColors.textLabel,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  String _time(DateTime d) =>
+      '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  /// One compact row per entry, all rows in one bordered list:
-  ///   wide:  [icon] Title · user · date time ............ [chips]
-  ///   phone: [icon] Title ........................ [chip]
-  ///                 user · date time
-  Widget _entry(
-    AuditLogEntity log,
-    bool isFirst,
-    bool isLast,
-    AppLocalizations l10n,
-  ) {
+  /// Stitch "Audit log": icon tile, action and who; the detail (amount
+  /// in bold, or a short text) and the time on the right.
+  Widget _entry(AuditLogEntity log, bool last, AppLocalizations l10n) {
     final date = DateTime.tryParse(log.createdAt);
     final pills = _detailPills(log.details);
-    final tone = badgeColors(_tone(log.action));
-    final who = log.userEmail ?? l10n.system;
-    final when = date != null ? formatDateTime(date) : '';
-
-    final icon = Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: tone.bg,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(_icon(log.action), size: 17, color: tone.fg),
-    );
-    final title = Text(
-      _actionLabel(log.action, l10n),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTheme.font(size: 14, weight: FontWeight.w500),
-    );
-    final meta = Text(
-      when.isEmpty ? who : '$who · $when',
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTheme.font(
-        size: 12,
-        color: AppColors.textSecondary,
-        tabularFigures: true,
-      ),
-    );
-    final chips = Wrap(
-      spacing: 6,
-      runSpacing: 4,
-      alignment: WrapAlignment.end,
-      children: [for (final p in pills) _detailPill(p)],
-    );
+    final danger = log.action.startsWith('delete');
+    final amount = pills
+        .where((p) => RegExp(r'\d\s?DT$').hasMatch(p))
+        .firstOrNull;
+    final detail = amount ?? pills.join(' · ');
 
     return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          left: const BorderSide(color: AppColors.border),
-          right: const BorderSide(color: AppColors.border),
-          top: isFirst
-              ? const BorderSide(color: AppColors.border)
-              : BorderSide.none,
-          bottom: const BorderSide(color: AppColors.border),
-        ),
-        borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(AppRadius.card) : Radius.zero,
-          bottom: isLast ? const Radius.circular(AppRadius.card) : Radius.zero,
-        ),
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      constraints: const BoxConstraints(minHeight: 52),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          if (box.maxWidth >= 720) {
-            // Title, then who and when filling the middle, details pinned
-            // to the right edge (flex shares left them floating mid-row).
-            return Row(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: danger ? AppColors.dangerSoft : AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
+            child: Icon(
+              _icon(log.action),
+              size: 22,
+              color: danger ? AppColors.dangerText : AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                icon,
-                const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240),
-                  child: title,
+                Text(
+                  _actionLabel(log.action, l10n),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.font(size: 16, weight: FontWeight.w600),
                 ),
-                const SizedBox(width: 12),
-                Expanded(child: meta),
-                if (pills.isNotEmpty) ...[
-                  const SizedBox(width: 12),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: box.maxWidth * 0.35),
-                    child: chips,
+                const SizedBox(height: 2),
+                Text(
+                  log.userEmail ?? l10n.system,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.font(
+                    size: 14,
+                    color: AppColors.textSecondary,
                   ),
-                ],
-              ],
-            );
-          }
-          return Row(
-            children: [
-              icon,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [title, const SizedBox(height: 2), meta],
-                ),
-              ),
-              if (pills.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
-                  child: chips,
                 ),
               ],
-            ],
-          );
-        },
+            ),
+          ),
+          const SizedBox(width: 10),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (detail.isNotEmpty)
+                  Text(
+                    detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: amount != null
+                        ? AppTheme.font(
+                            size: 16,
+                            weight: FontWeight.w700,
+                            tabularFigures: true,
+                          )
+                        : AppTheme.font(size: 14),
+                  ),
+                if (date != null)
+                  Text(
+                    _time(date),
+                    style: AppTheme.font(
+                      size: 14,
+                      weight: detail.isEmpty
+                          ? FontWeight.w400
+                          : FontWeight.w600,
+                      color: AppColors.textSecondary,
+                      tabularFigures: true,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  /// Entries grouped by day: a small header, then one card per day.
+  List<Widget> _days(List<AuditLogEntity> logs, AppLocalizations l10n) {
+    final groups = <String, List<AuditLogEntity>>{};
+    for (final l in logs) {
+      final d = DateTime.tryParse(l.createdAt);
+      final key = d == null ? '—' : dayLabel(d, l10n);
+      groups.putIfAbsent(key, () => []).add(l);
+    }
+    return [
+      for (final g in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+          child: Text(
+            g.key.toUpperCase(),
+            style: AppTheme.font(
+              size: 13,
+              weight: FontWeight.w600,
+              color: AppColors.textSecondary,
+              tabularFigures: true,
+            ).copyWith(letterSpacing: 0.6),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(AppRadius.sheet),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < g.value.length; i++)
+                _entry(g.value[i], i == g.value.length - 1, l10n),
+            ],
+          ),
+        ),
+      ],
+    ];
   }
 
   @override
@@ -382,27 +343,32 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     final logs = selectedFilter == null
         ? state.logs
         : state.logs.where((l) => l.action.contains(selectedFilter!)).toList();
+    final subtitle = state.logs.isEmpty
+        ? null
+        // "25 entries", or "6 of 25 entries" while a filter is on.
+        : logs.length == state.logs.length
+        ? l10n.auditEntries(logs.length)
+        : l10n.auditEntriesFiltered(logs.length, state.logs.length);
+    final wide = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: l10n.auditLog,
-        subtitle: state.logs.isEmpty
-            ? null
-            // "25 entries", or "6 of 25 entries" while a filter is on.
-            : logs.length == state.logs.length
-                ? l10n.auditEntries(logs.length)
-                : l10n.auditEntriesFiltered(logs.length, state.logs.length),
-        icon: Icons.history,
-        color: AppColors.info,
-        actions: [
-          AppHeaderAction(
-            icon: Icons.refresh,
-            tooltip: l10n.refresh,
-            onTap: () => ref.read(auditProvider.notifier).load(),
-          ),
-        ],
-      ),
+      appBar: wide
+          ? AppPageHeader(
+              title: l10n.auditLog,
+              subtitle: subtitle,
+              icon: Icons.history,
+              color: AppColors.primary,
+              actions: [
+                AppHeaderAction(
+                  icon: Icons.refresh,
+                  tooltip: l10n.refresh,
+                  onTap: () => ref.read(auditProvider.notifier).load(),
+                ),
+              ],
+            )
+          : AppDetailTopBar(title: l10n.auditLog, subtitle: subtitle)
+                as PreferredSizeWidget,
       body: state.isLoading
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null
@@ -420,61 +386,45 @@ class _AuditPageState extends ConsumerState<AuditPage> {
               title: l10n.noActionsRecorded,
               subtitle: '',
             )
-          : Column(
-              children: [
-                SizedBox(
-                  height: 58,
-                  child: AppContentFrame(
-                    maxWidth: 1248,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      children: [
-                        _filterChip(
-                          label: l10n.all,
-                          selected: selectedFilter == null,
-                          onTap: () => setState(() => selectedFilter = null),
-                        ),
-                        for (final f in filters)
-                          _filterChip(
-                            label: f.label,
-                            selected: selectedFilter == f.key,
-                            onTap: () => setState(
-                              () => selectedFilter = selectedFilter == f.key
-                                  ? null
-                                  : f.key,
-                            ),
-                          ),
-                      ],
-                    ),
+          : AppContentFrame(
+              maxWidth: 960,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 12),
+                  AppFilterChips<String>(
+                    options: [
+                      AppChipOption(value: '', label: l10n.all),
+                      for (final f in filters)
+                        AppChipOption(value: f.key, label: f.label),
+                    ],
+                    selected: selectedFilter ?? '',
+                    onSelected: (k) =>
+                        setState(() => selectedFilter = k.isEmpty ? null : k),
                   ),
-                ),
-                Expanded(
-                  child: logs.isEmpty
-                      ? AppEmptyState(
-                          icon: Icons.filter_alt_off_outlined,
-                          title: l10n.noActionsOfThisType,
-                          subtitle: '',
-                        )
-                      : RefreshIndicator(
-                          onRefresh: () =>
-                              ref.read(auditProvider.notifier).load(),
-                          child: AppContentFrame(
-                            maxWidth: 1248,
-                            child: ListView.builder(
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                              itemCount: logs.length,
-                              itemBuilder: (context, index) => _entry(
-                                logs[index],
-                                index == 0,
-                                index == logs.length - 1,
-                                l10n,
+                  Expanded(
+                    child: logs.isEmpty
+                        ? AppEmptyState(
+                            icon: Icons.filter_alt_off_outlined,
+                            title: l10n.noActionsOfThisType,
+                            subtitle: '',
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () =>
+                                ref.read(auditProvider.notifier).load(),
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.page,
+                                0,
+                                AppSpacing.page,
+                                28,
                               ),
+                              children: _days(logs, l10n),
                             ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
     );
   }

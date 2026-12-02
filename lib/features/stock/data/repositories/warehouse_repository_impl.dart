@@ -11,20 +11,26 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   WarehouseRepositoryImpl(this.remote);
 
   @override
-  Future<Either<Failure, List<WarehouseEntity>>> getWarehouses({String? search}) async {
+  Future<Either<Failure, List<WarehouseEntity>>> getWarehouses({
+    String? search,
+  }) async {
     try {
       final data = await remote.getWarehouses(search: search);
-      return Right(data
-          .whereType<Map>()
-          .map((j) => WarehouseModel.fromJson(Map<String, dynamic>.from(j)))
-          .toList());
+      return Right(
+        data
+            .whereType<Map>()
+            .map((j) => WarehouseModel.fromJson(Map<String, dynamic>.from(j)))
+            .toList(),
+      );
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
   }
 
   @override
-  Future<Either<Failure, WarehouseEntity>> createWarehouse(WarehouseInput input) async {
+  Future<Either<Failure, WarehouseEntity>> createWarehouse(
+    WarehouseInput input,
+  ) async {
     try {
       final data = await remote.createWarehouse(input.toJson());
       return Right(WarehouseModel.fromJson(Map<String, dynamic>.from(data)));
@@ -34,7 +40,10 @@ class WarehouseRepositoryImpl implements WarehouseRepository {
   }
 
   @override
-  Future<Either<Failure, void>> updateWarehouse(String id, WarehouseInput input) async {
+  Future<Either<Failure, void>> updateWarehouse(
+    String id,
+    WarehouseInput input,
+  ) async {
     try {
       await remote.updateWarehouse({'id': id, ...input.toJson()});
       return const Right(null);

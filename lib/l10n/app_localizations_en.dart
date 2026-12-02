@@ -2229,4 +2229,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hintContactPerson => 'Contact person';
+
+  @override
+  String chipStock(int count) {
+    return 'stock $count';
+  }
+
+  @override
+  String chipMin(int count) {
+    return 'min $count';
+  }
+
+  @override
+  String chipToOrder(String value) {
+    return 'to order $value';
+  }
+
+  @override
+  String get scanTipFlat => 'Place the invoice on a flat surface';
+
+  @override
+  String get scanTipLight => 'Use good lighting';
+
+  @override
+  String get scanTipTotal => 'Make sure the total is visible';
+
+  @override
+  String get scanAnother => 'Scan another';
+
+  @override
+  String get dateFormatHint => 'dd/mm/yyyy';
+
+  @override
+  String get hintFullName => 'First and last name';
+
+  @override
+  String get hintPasswordMin => '8 characters minimum';
 }

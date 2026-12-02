@@ -52,13 +52,13 @@ void main() {
       expect(tester.takeException(), isNull);
       // Every entry has a title, sign-ins included.
       expect(find.text('Signed in'), findsOneWidget);
-      // Compact: each row is at most ~60px tall, so many fit on a laptop.
+      // Stitch rows: 44px icon tile plus padding, still one line each.
       final row = find.ancestor(
           of: find.text('Signed in'), matching: find.byType(Container));
-      expect(tester.getSize(row.first).height, lessThanOrEqualTo(64));
+      expect(tester.getSize(row.first).height, lessThanOrEqualTo(72));
       // Detail chips show values, not raw API keys.
       expect(find.textContaining('total:'), findsNothing);
-      expect(find.text('× 1'), findsOneWidget);
+      expect(find.textContaining('× 1'), findsOneWidget);
     });
   }
 }

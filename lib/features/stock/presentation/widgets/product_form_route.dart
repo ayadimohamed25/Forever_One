@@ -9,10 +9,10 @@ import '../pages/product_form_page.dart';
 /// Pushed on the root navigator, so the form covers the shell (no sidebar)
 /// and has its own back button.
 Future<ProductInput?> openProductForm(
-    BuildContext context,
-    WidgetRef ref, {
-      ProductEntity? existing,
-    }) {
+  BuildContext context,
+  WidgetRef ref, {
+  ProductEntity? existing,
+}) {
   return Navigator.of(context, rootNavigator: true).push<ProductInput>(
     MaterialPageRoute(builder: (_) => ProductFormPage(existing: existing)),
   );

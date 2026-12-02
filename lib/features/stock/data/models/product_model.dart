@@ -24,8 +24,9 @@ class ProductModel {
       cost: _d(json['cost']),
       vatRate: _d(json['vat_rate']),
       minThreshold: _i(json['min_threshold']),
-      maxThreshold:
-      json['max_threshold'] != null ? _i(json['max_threshold']) : null,
+      maxThreshold: json['max_threshold'] != null
+          ? _i(json['max_threshold'])
+          : null,
       shelfLocation: _s(json['shelf_location']),
       isActive: '${json['is_active'] ?? 1}' != '0',
       notes: _s(json['notes']),

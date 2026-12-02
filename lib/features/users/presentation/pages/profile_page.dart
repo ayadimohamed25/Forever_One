@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../auth/domain/entities/user_entity.dart';
@@ -111,9 +113,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 }
                 Navigator.of(context).pop(true);
               },
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accentText,
-              ),
               child: Text(l10n.save),
             ),
           ],
@@ -143,69 +142,80 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: l10n.myProfile,
-        subtitle: user?.email,
-        icon: Icons.person_outline,
-        color: AppColors.primary,
-        actions: [
-          if (user != null)
-            AppHeaderAction(
-              icon: Icons.edit_outlined,
-              tooltip: l10n.edit,
-              onTap: () => _edit(user, l10n),
-            ),
-        ],
-      ),
+      appBar: (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppPageHeader(
+              title: l10n.myProfile,
+              subtitle: user?.email,
+              icon: Icons.person_outline,
+              color: AppColors.primary,
+              actions: [
+                if (user != null)
+                  AppHeaderAction(
+                    icon: Icons.edit_outlined,
+                    tooltip: l10n.edit,
+                    onTap: () => _edit(user, l10n),
+                  ),
+              ],
+            )
+          // Stitch: back arrow, title, pencil; no subtitle or bell.
+          : AppDetailTopBar(
+                  title: l10n.myProfile,
+                  backRoute: '/more',
+                  actions: [
+                    if (user != null)
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: l10n.edit,
+                        onPressed: () => _edit(user, l10n),
+                      ),
+                  ],
+                )
+                as PreferredSizeWidget,
       body: state.isLoading || user == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              color: AppColors.accent,
+              color: AppColors.primary,
               onRefresh: () => ref.read(profileProvider.notifier).load(),
               child: AppContentFrame(
                 maxWidth: 760,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
-                    // ── Identity ──
-                    AppCard(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppLeadingTile.initials(user.displayName, size: 56),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  user.displayName,
-                                  maxLines: 2,
-                                  style: AppTheme.font(
-                                    size: 18,
-                                    weight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  user.email,
-                                  style: AppTheme.label,
-                                  maxLines: 2,
-                                ),
-                                const SizedBox(height: 10),
-                                AppBadge(
-                                  label: roleLabel(user.role, l10n),
-                                  tone: roleTone(user.role),
-                                  icon: roleIcon(user.role),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                    // ── Identity: centred, as in Stitch ──
+                    const SizedBox(height: 12),
+                    Center(
+                      child: AppAvatar(
+                        user.displayName,
+                        size: 104,
+                        square: true,
+                        filled: true,
                       ),
                     ),
-
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    Text(
+                      user.displayName,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.font(size: 24, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      user.email,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.font(
+                        size: 15,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: AppPillBox(
+                        label: roleLabel(user.role, l10n),
+                        tone: user.role == 'admin'
+                            ? AppStatusTone.info
+                            : AppStatusTone.neutral,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     // ── Details ──
                     AppFormSection(
@@ -238,39 +248,50 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           icon: Icons.verified_user_outlined,
                           label: l10n.accessRights,
                           value: l10n.permissionsCount(user.permissions.length),
+                          last: true,
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
 
-                    // ── Security ──
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 10),
-                      child: Text(
-                        l10n.accountSecurity,
-                        style: AppTheme.font(size: 16, weight: FontWeight.w600),
+                    // ── Security: one card, like General info ──
+                    AppFormSection(
+                      title: l10n.accountSecurity,
+                      spacing: 0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
                       ),
-                    ),
-                    AppCard(
-                      onTap: () => _changePassword(l10n),
-                      child: Row(
-                        children: [
-                          const AppLeadingTile.icon(Icons.key_outlined),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              l10n.changePassword,
-                              style: AppTheme.rowTitle,
+                      children: [
+                        InkWell(
+                          onTap: () => _changePassword(l10n),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.lock_outline,
+                                  size: 18,
+                                  color: AppColors.iconMuted,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    l10n.changePassword,
+                                    style: AppTheme.font(size: 15),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  size: 22,
+                                  color: AppColors.textMuted,
+                                ),
+                              ],
                             ),
                           ),
-                          const Icon(
-                            Icons.chevron_right,
-                            size: 22,
-                            color: AppColors.textMuted,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

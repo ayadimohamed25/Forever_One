@@ -7,8 +7,9 @@ class CategoryRemoteDatasource {
   Future<List<dynamic>> getCategories({String? search}) async {
     final response = await dio.get(
       '/categories',
-      queryParameters:
-      search != null && search.isNotEmpty ? {'search': search} : null,
+      queryParameters: search != null && search.isNotEmpty
+          ? {'search': search}
+          : null,
     );
     return response.data;
   }

@@ -8,6 +8,8 @@ import '../../../auth/domain/entities/user_entity.dart';
 import '../providers/user_provider.dart';
 import '../widgets/user_form_route.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_data_table.dart';
@@ -182,11 +184,31 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           AppAvatar(u.displayName, size: 38, square: true),
           const SizedBox(width: 10),
           Expanded(
-            child: AppCellText(
-              u.displayName,
-              strong: true,
-              maxLines: 2,
-              sub: u.email,
+            child: Builder(
+              builder: (context) {
+                final narrow = AppTableWidth.of(context) < 760;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppCellText(
+                      u.displayName,
+                      strong: true,
+                      maxLines: 2,
+                      sub: u.email,
+                    ),
+                    if (narrow)
+                      Text(
+                        '${l10n.lastLogin} '
+                        '${u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!)}',
+                        style: AppTheme.font(
+                          size: 14,
+                          color: AppColors.textSecondary,
+                          tabularFigures: true,
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -196,8 +218,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       label: l10n.lastLogin,
       showFrom: 760,
       // Never signed in: a dash (the full phrase was cut to "Never logged …").
-      measure: (u) =>
-          u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!),
+      measure: (u) => u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!),
       sortValue: (u) => u.lastLoginAt ?? DateTime(1970),
       cell: (u) => AppCellText(
         u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!),
@@ -210,19 +231,40 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       showFrom: 480,
       measure: (u) => roleLabel(u.role, l10n),
       sortValue: (u) => roleLabel(u.role, l10n),
-      cell: (u) =>
-          AppBadge(label: roleLabel(u.role, l10n), tone: roleTone(u.role)),
+      cell: (u) => _rolePill(u, l10n),
     ),
     AppTableColumn(
       label: l10n.status,
       chip: true,
-      measure: (u) => u.isActive ? l10n.active : l10n.inactive,
+      // Wide enough for the role pill stacked above it on phones.
+      measure: (u) {
+        final status = u.isActive ? l10n.active : l10n.inactive;
+        final role = roleLabel(u.role, l10n);
+        return role.length > status.length ? role : status;
+      },
       sortValue: (u) => u.isActive ? 0 : 1,
-      cell: (u) => u.isActive
-          ? AppBadge(label: l10n.active, tone: BadgeTone.success)
-          : AppBadge(label: l10n.inactive, tone: BadgeTone.neutral),
+      cell: (u) => Builder(
+        builder: (context) {
+          final status = AppPillBox(
+            label: u.isActive ? l10n.active : l10n.inactive,
+            tone: u.isActive ? AppStatusTone.success : AppStatusTone.neutral,
+          );
+          // The role column is hidden on phones: its pill goes above.
+          if (AppTableWidth.of(context) >= 480) return status;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [_rolePill(u, l10n), const SizedBox(height: 6), status],
+          );
+        },
+      ),
     ),
   ];
+
+  Widget _rolePill(UserEntity u, AppLocalizations l10n) => AppPillBox(
+    label: roleLabel(u.role, l10n),
+    tone: u.role == 'admin' ? AppStatusTone.info : AppStatusTone.neutral,
+  );
 
   Widget _rowMenu(UserEntity u, AppLocalizations l10n) => AppRowMenu(
     actions: [
@@ -269,11 +311,18 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ref.read(userListProvider.notifier).clearSearch();
               },
             )
+          : !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppDetailTopBar(
+              title: l10n.users,
+              subtitle: state.users.isEmpty
+                  ? null
+                  : l10n.usersCount(state.users.length),
+            )
           : AppPageHeader(
               title: l10n.users,
               subtitle: state.users.isEmpty
                   ? null
-                  : '${state.users.length} ${l10n.users.toLowerCase()}',
+                  : l10n.usersCount(state.users.length),
               icon: Icons.group_rounded,
               color: AppColors.primary,
               actions: [
@@ -321,12 +370,12 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   ],
                 ),
                 onAdd: () => _create(l10n),
-                addLabel: l10n.user,
+                addLabel: l10n.newUser,
               ),
             ),
       floatingActionButton: AppAddFab(
         onPressed: () => _create(l10n),
-        label: l10n.user,
+        label: l10n.newUser,
       ),
     );
   }

@@ -567,7 +567,6 @@ class _FilterChip extends StatelessWidget {
                 size: 15,
                 weight: selected ? FontWeight.w600 : FontWeight.w500,
                 color: selected ? Colors.white : AppColors.textSecondary,
-                tabularFigures: true,
               )),
         ),
       ),

@@ -770,6 +770,9 @@ class AppInfoRow extends StatelessWidget {
   final Color? valueColor;
   final Widget? trailing;
 
+  /// The last row of a card has no divider under it.
+  final bool last;
+
   const AppInfoRow({
     super.key,
     required this.icon,
@@ -777,6 +780,7 @@ class AppInfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.trailing,
+    this.last = false,
   });
 
   @override
@@ -786,8 +790,10 @@ class AppInfoRow extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: [

@@ -2238,4 +2238,40 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hintContactPerson => 'Personne à contacter';
+
+  @override
+  String chipStock(int count) {
+    return 'stock $count';
+  }
+
+  @override
+  String chipMin(int count) {
+    return 'min $count';
+  }
+
+  @override
+  String chipToOrder(String value) {
+    return 'à commander $value';
+  }
+
+  @override
+  String get scanTipFlat => 'Posez la facture sur une surface plane';
+
+  @override
+  String get scanTipLight => 'Utilisez un bon éclairage';
+
+  @override
+  String get scanTipTotal => 'Vérifiez que le total est visible';
+
+  @override
+  String get scanAnother => 'Scanner un autre';
+
+  @override
+  String get dateFormatHint => 'jj/mm/aaaa';
+
+  @override
+  String get hintFullName => 'Prénom et nom';
+
+  @override
+  String get hintPasswordMin => '8 caractères minimum';
 }

@@ -41,14 +41,16 @@ class WarehouseListNotifier extends StateNotifier<WarehouseListState> {
 
     final result = await repository.getWarehouses(search: query);
     result.fold(
-          (failure) => state = WarehouseListState(
-          error: failure.message,
-          searchQuery: query,
-          hasSearched: query.isNotEmpty),
-          (warehouses) => state = WarehouseListState(
-          warehouses: warehouses,
-          searchQuery: query,
-          hasSearched: query.isNotEmpty),
+      (failure) => state = WarehouseListState(
+        error: failure.message,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
+      (warehouses) => state = WarehouseListState(
+        warehouses: warehouses,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
     );
   }
 
@@ -90,6 +92,6 @@ class WarehouseListNotifier extends StateNotifier<WarehouseListState> {
 }
 
 final warehouseListProvider =
-StateNotifierProvider<WarehouseListNotifier, WarehouseListState>((ref) {
-  return WarehouseListNotifier(ref.read(warehouseRepositoryProvider));
-});
+    StateNotifierProvider<WarehouseListNotifier, WarehouseListState>((ref) {
+      return WarehouseListNotifier(ref.read(warehouseRepositoryProvider));
+    });

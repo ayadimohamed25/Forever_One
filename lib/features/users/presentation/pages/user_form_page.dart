@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../domain/repositories/user_repository.dart';
@@ -33,7 +33,7 @@ class _UserFormPageState extends State<UserFormPage> {
 
   bool get canSave =>
       emailController.text.trim().isNotEmpty &&
-          (isEdit || passwordController.text.length >= 8);
+      (isEdit || passwordController.text.length >= 8);
 
   @override
   void initState() {
@@ -63,26 +63,28 @@ class _UserFormPageState extends State<UserFormPage> {
 
   void _save() {
     if (!canSave) return;
-    Navigator.of(context).pop(UserInput(
-      email: emailController.text.trim(),
-      fullName: _orNull(nameController),
-      phone: _orNull(phoneController),
-      role: role,
-      isActive: isActive,
-      password: isEdit ? null : passwordController.text,
-    ));
+    Navigator.of(context).pop(
+      UserInput(
+        email: emailController.text.trim(),
+        fullName: _orNull(nameController),
+        phone: _orNull(phoneController),
+        role: role,
+        isActive: isActive,
+        password: isEdit ? null : passwordController.text,
+      ),
+    );
   }
 
-  /// Selected role: accentSoft background, terracotta border, icon and text.
+  /// Selected role: soft navy fill, navy border, icon and text.
   Widget _roleOption(String r, AppLocalizations l10n) {
     final selected = role == r;
 
     return Material(
-      color: selected ? AppColors.accentSoft : AppColors.surface,
+      color: selected ? AppColors.primarySoft : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(
-          color: selected ? AppColors.accent : AppColors.track,
+          color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -96,22 +98,25 @@ class _UserFormPageState extends State<UserFormPage> {
               Icon(
                 roleIcon(r),
                 size: 20,
-                color: selected ? AppColors.accent : AppColors.iconMuted,
+                color: selected ? AppColors.primary : AppColors.iconMuted,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   roleLabel(r, l10n),
                   style: AppTheme.font(
-                    size: 14,
+                    size: 16,
                     weight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? AppColors.accentText : AppColors.textPrimary,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
               if (selected)
-                const Icon(Icons.check_circle,
-                    size: 18, color: AppColors.accent),
+                const Icon(
+                  Icons.check_circle,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
             ],
           ),
         ),
@@ -126,97 +131,102 @@ class _UserFormPageState extends State<UserFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editUser : l10n.newUser,
         subtitle: isEdit ? widget.existing!.email : null,
-        icon: Icons.group_outlined,
-        color: AppColors.primary,
-        showMenuButton: false,
+        close: true,
       ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          AppFormSection(
-            title: l10n.generalInfo,
+            padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              AppTextField(
-                controller: nameController,
-                label: l10n.fullName,
-                icon: Icons.badge_outlined,
-                autofocus: !isEdit,
-              ),
-              AppTextField(
-                controller: emailController,
-                label: l10n.email,
-                required: true,
-                icon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              AppTextField(
-                controller: phoneController,
-                label: l10n.phone,
-                icon: Icons.phone_outlined,
-                keyboardType: TextInputType.phone,
-              ),
-            ],
-          ),
-
-          if (!isEdit) ...[
-            AppFormSection(
-              title: l10n.password,
-              children: [
-                TextField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  style: AppTheme.font(size: 15),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    // Explains the rule as soon as it's broken, not on save.
-                    errorText: password.isNotEmpty && password.length < 8
-                        ? l10n.passwordTooShort
-                        : null,
-                    suffixIcon: IconButton(
-                      tooltip: obscurePassword ? l10n.showPassword : l10n.hidePassword,
-                      icon: Icon(obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
-                      onPressed: () =>
-                          setState(() => obscurePassword = !obscurePassword),
-                    ),
+              AppFormSection(
+                title: l10n.generalInfo,
+                children: [
+                  AppTextField(
+                    controller: nameController,
+                    label: l10n.fullName,
+                    hint: l10n.hintFullName,
+                    autofocus: !isEdit,
                   ),
+                  AppTextField(
+                    controller: emailController,
+                    label: l10n.email,
+                    required: true,
+                    hint: l10n.hintEmail,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  AppTextField(
+                    controller: phoneController,
+                    label: l10n.phone,
+                    hint: l10n.hintPhone,
+                    keyboardType: TextInputType.phone,
+                  ),
+                ],
+              ),
+
+              if (!isEdit) ...[
+                AppFormSection(
+                  title: l10n.password,
+                  children: [
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      style: AppTheme.font(size: 15),
+                      // Same filled field as the rest of the form.
+                      decoration:
+                          appFieldDecoration(
+                            hint: l10n.hintPasswordMin,
+                          ).copyWith(
+                            // Explains the rule as soon as it's broken, not on save.
+                            errorText:
+                                password.isNotEmpty && password.length < 8
+                                ? l10n.passwordTooShort
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: obscurePassword
+                                  ? l10n.showPassword
+                                  : l10n.hidePassword,
+                              icon: Icon(
+                                obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () => setState(
+                                () => obscurePassword = !obscurePassword,
+                              ),
+                            ),
+                          ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
-          AppFormSection(
-            title: l10n.role,
-            spacing: 8,
-            children: [for (final r in roleKeys) _roleOption(r, l10n)],
-          ),
-          AppFormSection(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: isActive,
-                title: Text(l10n.userActive, style: AppTheme.font(size: 15)),
-                onChanged: (v) => setState(() => isActive = v),
+              AppFormSection(
+                title: l10n.role,
+                spacing: 8,
+                children: [
+                  for (final r in roleKeys) _roleOption(r, l10n),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isActive,
+                    title: Text(
+                      l10n.userActive,
+                      style: AppTheme.font(size: 16),
+                    ),
+                    onChanged: (v) => setState(() => isActive = v),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
         ),
       ),
-      bottomNavigationBar: AppBottomActionBar(
-        child: FilledButton(
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
-        ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }

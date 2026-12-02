@@ -23,10 +23,12 @@ class ProductRepositoryImpl implements ProductRepository {
         categoryId: categoryId,
         activeOnly: activeOnly,
       );
-      return Right(data
-          .whereType<Map>()
-          .map((j) => ProductModel.fromJson(Map<String, dynamic>.from(j)))
-          .toList());
+      return Right(
+        data
+            .whereType<Map>()
+            .map((j) => ProductModel.fromJson(Map<String, dynamic>.from(j)))
+            .toList(),
+      );
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
@@ -36,19 +38,22 @@ class ProductRepositoryImpl implements ProductRepository {
   Future<Either<Failure, ProductDetail>> getProductDetail(String id) async {
     try {
       final data = await remote.getProductDetail(id);
-      final product =
-      ProductModel.fromJson(Map<String, dynamic>.from(data['product']));
+      final product = ProductModel.fromJson(
+        Map<String, dynamic>.from(data['product']),
+      );
       final history = ((data['stock_history'] ?? []) as List)
           .whereType<Map>()
-          .map((h) => StockMovementHistoryEntity(
-        id: '${h['id']}',
-        type: '${h['type']}',
-        quantity: int.tryParse('${h['quantity'] ?? 0}') ?? 0,
-        note: h['note']?.toString(),
-        warehouseName: h['warehouse_name']?.toString(),
-        createdAt: DateTime.tryParse('${h['created_at']}') ??
-            DateTime.now(),
-      ))
+          .map(
+            (h) => StockMovementHistoryEntity(
+              id: '${h['id']}',
+              type: '${h['type']}',
+              quantity: int.tryParse('${h['quantity'] ?? 0}') ?? 0,
+              note: h['note']?.toString(),
+              warehouseName: h['warehouse_name']?.toString(),
+              createdAt:
+                  DateTime.tryParse('${h['created_at']}') ?? DateTime.now(),
+            ),
+          )
           .toList();
       return Right((product: product, history: history));
     } on DioException catch (e) {
@@ -57,7 +62,9 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, ProductEntity>> createProduct(ProductInput input) async {
+  Future<Either<Failure, ProductEntity>> createProduct(
+    ProductInput input,
+  ) async {
     try {
       final data = await remote.createProduct(input.toJson());
       return Right(ProductModel.fromJson(Map<String, dynamic>.from(data)));
@@ -67,7 +74,10 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
-  Future<Either<Failure, void>> updateProduct(String id, ProductInput input) async {
+  Future<Either<Failure, void>> updateProduct(
+    String id,
+    ProductInput input,
+  ) async {
     try {
       await remote.updateProduct({'id': id, ...input.toJson()});
       return const Right(null);

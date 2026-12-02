@@ -740,4 +740,17 @@
   ,"delivery": "Delivery"
   ,"hintSupplierName": "Company name"
   ,"hintContactPerson": "Contact person"
+  ,"chipStock": "stock {count}"
+  ,"@chipStock": { "placeholders": { "count": { "type": "int" } } }
+  ,"chipMin": "min {count}"
+  ,"@chipMin": { "placeholders": { "count": { "type": "int" } } }
+  ,"chipToOrder": "to order {value}"
+  ,"@chipToOrder": { "placeholders": { "value": { "type": "String" } } }
+  ,"scanTipFlat": "Place the invoice on a flat surface"
+  ,"scanTipLight": "Use good lighting"
+  ,"scanTipTotal": "Make sure the total is visible"
+  ,"scanAnother": "Scan another"
+  ,"dateFormatHint": "dd/mm/yyyy"
+  ,"hintFullName": "First and last name"
+  ,"hintPasswordMin": "8 characters minimum"
 }

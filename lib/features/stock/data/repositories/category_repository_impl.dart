@@ -16,13 +16,17 @@ class CategoryRepositoryImpl {
     productCount: int.tryParse('${j['product_count'] ?? 0}') ?? 0,
   );
 
-  Future<Either<Failure, List<CategoryEntity>>> getCategories({String? search}) async {
+  Future<Either<Failure, List<CategoryEntity>>> getCategories({
+    String? search,
+  }) async {
     try {
       final data = await remote.getCategories(search: search);
-      return Right(data
-          .whereType<Map>()
-          .map((j) => _map(Map<String, dynamic>.from(j)))
-          .toList());
+      return Right(
+        data
+            .whereType<Map>()
+            .map((j) => _map(Map<String, dynamic>.from(j)))
+            .toList(),
+      );
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
