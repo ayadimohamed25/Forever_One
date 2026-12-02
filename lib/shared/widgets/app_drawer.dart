@@ -765,6 +765,9 @@ class AppDrawer extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Drawer(
+      // Stitch: 82% of the phone's width, so "Administrator · company"
+      // fits on one line.
+      width: (MediaQuery.sizeOf(context).width * 0.82).clamp(280.0, 360.0),
       backgroundColor: AppColors.sidebar,
       elevation: 0,
       shape: const RoundedRectangleBorder(),
@@ -841,7 +844,7 @@ class _DrawerUser extends ConsumerWidget {
                           color: Colors.white)),
                   const SizedBox(height: 2),
                   Text(detail,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.font(
                           size: 12, color: AppColors.sidebarTextMuted)),

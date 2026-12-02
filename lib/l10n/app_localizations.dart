@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTagline.
   ///
   /// In en, this message translates to:
-  /// **'Your business operating system'**
+  /// **'AI operating system for small businesses'**
   String get appTagline;
 
   /// No description provided for @login.
@@ -2753,13 +2753,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifDaysOverdue.
   ///
   /// In en, this message translates to:
-  /// **'{days} days overdue'**
+  /// **'{days, plural, =1{1 day overdue} other{{days} days overdue}}'**
   String notifDaysOverdue(int days);
 
   /// No description provided for @notifDueInDays.
   ///
   /// In en, this message translates to:
-  /// **'Due in {days} days'**
+  /// **'{days, plural, =1{Due tomorrow} other{Due in {days} days}}'**
   String notifDueInDays(int days);
 
   /// No description provided for @notifDueToday.
@@ -2771,13 +2771,13 @@ abstract class AppLocalizations {
   /// No description provided for @notifExpectedInDays.
   ///
   /// In en, this message translates to:
-  /// **'Expected in {days} days'**
+  /// **'{days, plural, =0{Expected today} =1{Expected tomorrow} other{Expected in {days} days}}'**
   String notifExpectedInDays(int days);
 
   /// No description provided for @notifDeliveryLate.
   ///
   /// In en, this message translates to:
-  /// **'{days} days late'**
+  /// **'{days, plural, =1{1 day late} other{{days} days late}}'**
   String notifDeliveryLate(int days);
 
   /// No description provided for @notifNoDate.
@@ -3493,6 +3493,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan a code'**
   String get scanCode;
+
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get emailAddress;
+
+  /// No description provided for @cityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sfax'**
+  String get cityHint;
+
+  /// No description provided for @phoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 74 123 456'**
+  String get phoneHint;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. name@company.tn'**
+  String get emailHint;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @copilot.
+  ///
+  /// In en, this message translates to:
+  /// **'Copilot'**
+  String get copilot;
+
+  /// No description provided for @productsAndCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Products & categories'**
+  String get productsAndCategories;
+
+  /// No description provided for @notifLateDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'Late deliveries'**
+  String get notifLateDeliveries;
+
+  /// No description provided for @pdfReport.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF report'**
+  String get pdfReport;
+
+  /// No description provided for @notifExpectedLate.
+  ///
+  /// In en, this message translates to:
+  /// **'expected {date}, {days, plural, =1{1 day late} other{{days} days late}}'**
+  String notifExpectedLate(String date, int days);
+
+  /// No description provided for @overduePayments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No overdue payment} =1{1 overdue payment} other{{count} overdue payments}}'**
+  String overduePayments(int count);
 }
 
 class _AppLocalizationsDelegate

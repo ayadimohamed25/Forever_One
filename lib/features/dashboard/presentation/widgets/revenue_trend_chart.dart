@@ -23,12 +23,16 @@ class RevenueTrendChart extends StatefulWidget {
   final int trendDays;
   final double height;
 
+  /// "This period / Previous period" under the chart (wide screens).
+  final bool showLegend;
+
   const RevenueTrendChart({
     super.key,
     required this.current,
     required this.previous,
     required this.trendDays,
     this.height = 200,
+    this.showLegend = true,
   });
 
   @override
@@ -123,6 +127,9 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
     final peak = [...curV, ...prevV].fold<double>(0, (m, v) => v > m ? v : m);
     final maxY = peak <= 0 ? 1.0 : peak * 1.08;
     final last = cur.length - 1;
+    // Daily series: the last point is today, labelled "Today" (Stitch).
+    bool isToday(DateTime d) =>
+        widget.trendDays != 365 && DateUtils.isSameDay(d, DateTime.now());
     // About five labels whatever the period length.
     final step = (cur.length / 5).ceil().clamp(1, 1000);
     final showPrev = prev.isNotEmpty && prev.any((p) => p.revenue > 0);
@@ -158,7 +165,10 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
                   if (value != i.toDouble() ||
                       i < 0 ||
                       i > last ||
-                      (last - i) % step != 0) {
+                      (last - i) % step != 0 ||
+                      // "Today" is wider than a date: the tick just before
+                      // it would overlap it ("26/11Aujourd'hui").
+                      (i == last - step && isToday(cur[last].day))) {
                     return const SizedBox.shrink();
                   }
                   // fitInside keeps the first and last dates inside the
@@ -167,11 +177,17 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
                     axisSide: meta.axisSide,
                     space: 6,
                     fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                    child: Text(_label(cur[i].day, locale),
-                        style: AppTheme.font(
-                            size: 11,
-                            color: AppColors.textSecondary,
-                            tabularFigures: true)),
+                    child: i == last && isToday(cur[i].day)
+                        ? Text(l10n.today,
+                            style: AppTheme.font(
+                                size: 12,
+                                weight: FontWeight.w600,
+                                color: AppColors.textPrimary))
+                        : Text(_label(cur[i].day, locale),
+                            style: AppTheme.font(
+                                size: 12,
+                                color: AppColors.textSecondary,
+                                tabularFigures: true)),
                   );
                 },
               ),
@@ -275,12 +291,14 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
                 },
               ),
             ),
+            if (widget.showLegend) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 18, runSpacing: 4, children: [
               _legend(AppColors.primary, l10n.thisPeriod, dashed: false),
               if (showPrev)
                 _legend(AppColors.textMuted, l10n.previousPeriod, dashed: true),
             ]),
+            ],
           ],
         ),
       ),

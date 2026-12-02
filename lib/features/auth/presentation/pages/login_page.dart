@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../../shared/widgets/app_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/di/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
-import '../../../../shared/widgets/app_pressable.dart';
+import '../widgets/auth_widgets.dart';
 import '../../../../shared/widgets/app_snack.dart';
-import '../../../../shared/widgets/app_widgets.dart';
 import '../../../../core/errors/error_text.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -43,7 +40,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
     final l10n = AppLocalizations.of(context)!;
-    final locale = ref.watch(localeProvider);
 
     ref.listen(authNotifierProvider, (previous, next) {
       // After a successful sign-in the router guard redirects (to where the
@@ -53,188 +49,152 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // EN / FR switch
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border.all(color: AppColors.fieldBorder),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _langChip('en', 'EN', locale.languageCode),
-                      Container(width: 1, height: 36, color: AppColors.fieldBorder),
-                      _langChip('fr', 'FR', locale.languageCode),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    final label = AppTheme.titleSm.copyWith(fontSize: 15);
 
-            Expanded(
+    // Stitch "Login": centred on the canvas, the brand and tagline, the form
+    // in a white card, then EN / FR and the copyright. The fields start
+    // EMPTY (placeholders only).
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity)),
               child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 400),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: AutofillGroup(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Logo
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: const AppLogo(size: 48, semanticLabel: null),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(l10n.appTitle,
-                            style: AppTheme.font(
-                                size: 13,
-                                weight: FontWeight.w600,
-                                color: AppColors.primary)),
-                        const SizedBox(height: 6),
-                        Text(l10n.login,
-                            style: AppTheme.font(
-                                size: 24,
-                                weight: FontWeight.w600,
-                                letterSpacing: -0.3)),
-                        const SizedBox(height: 6),
-                        Text(l10n.loginSubtitle,
-                            style: AppTheme.font(
-                                size: 14, color: AppColors.textSecondary),
-                            maxLines: 2),
-
-                        if (authState.restoreFailedOffline) ...[
-                          const SizedBox(height: 20),
-                          _OfflineBanner(
-                            message: l10n.serverUnreachable,
-                            retryLabel: l10n.retry,
-                            onRetry: () =>
-                                ref.read(authNotifierProvider.notifier).restore(),
-                          ),
-                        ],
-
-                        const SizedBox(height: 28),
-                        AppLabeledField(
-                          label: l10n.email,
-                          child: TextField(
-                            controller: emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            autofillHints: const [AutofillHints.email],
-                            decoration: const InputDecoration(
-                              // Example placeholder: shown while empty, gone as soon as you type.
-                              hintText: 'name@company.com',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        AppLabeledField(
-                          label: l10n.password,
-                          child: TextField(
-                            controller: passwordController,
-                            obscureText: obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            autofillHints: const [AutofillHints.password],
-                            onSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              suffixIcon: IconButton(
-                                tooltip: obscurePassword
-                                    ? l10n.showPassword
-                                    : l10n.hidePassword,
-                                icon: Icon(obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined),
-                                onPressed: () => setState(
-                                    () => obscurePassword = !obscurePassword),
-                              ),
-                            ),
-                          ),
-                        ),
-
+                        AuthBrand(tagline: l10n.appTagline),
                         const SizedBox(height: 24),
-                        SizedBox(
-                          height: 48,
-                          child: authState.isLoading
-                              ? const Center(
-                                  child: SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                                  ),
-                                )
-                              : FilledButton(
-                                  onPressed: _submit,
-                                  child: Text(l10n.signIn),
+                        AuthCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              AuthHeading(
+                                  title: l10n.login,
+                                  subtitle: l10n.loginSubtitle),
+                              if (authState.restoreFailedOffline) ...[
+                                const SizedBox(height: 20),
+                                _OfflineBanner(
+                                  message: l10n.serverUnreachable,
+                                  retryLabel: l10n.retry,
+                                  onRetry: () => ref
+                                      .read(authNotifierProvider.notifier)
+                                      .restore(),
                                 ),
-                        ),
-
-                        const SizedBox(height: 20),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(l10n.noAccountYet,
-                                style: AppTheme.font(
-                                    size: 14, color: AppColors.textSecondary)),
-                            TextButton(
-                              onPressed: () => context.push('/signup'),
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ],
+                              const SizedBox(height: 24),
+                              Text(l10n.emailAddress, style: label),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.email],
+                                style: AppTheme.bodyLg,
+                                decoration: authFilledDecoration(
+                                  icon: Icons.mail_outline,
+                                  // Example placeholder: shown while empty,
+                                  // gone as soon as you type.
+                                  hint: 'name@company.tn',
+                                ),
                               ),
-                              child: Text(l10n.signUp),
-                            ),
-                          ],
+                              const SizedBox(height: 18),
+                              Text(l10n.password, style: label),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: passwordController,
+                                obscureText: obscurePassword,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const [AutofillHints.password],
+                                onSubmitted: (_) => _submit(),
+                                style: AppTheme.bodyLg,
+                                decoration: authFilledDecoration(
+                                  icon: Icons.lock_outline,
+                                  hint: l10n.password,
+                                  suffix: IconButton(
+                                    tooltip: obscurePassword
+                                        ? l10n.showPassword
+                                        : l10n.hidePassword,
+                                    icon: Icon(obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined),
+                                    onPressed: () => setState(() =>
+                                        obscurePassword = !obscurePassword),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              SizedBox(
+                                height: 56,
+                                child: FilledButton(
+                                  onPressed:
+                                      authState.isLoading ? null : _submit,
+                                  style: FilledButton.styleFrom(
+                                    disabledBackgroundColor: AppColors.primary,
+                                    textStyle: AppTheme.font(
+                                        size: 17, weight: FontWeight.w600),
+                                  ),
+                                  child: authState.isLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              color: Colors.white),
+                                        )
+                                      : Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(l10n.signIn),
+                                            const SizedBox(width: 10),
+                                            const Icon(Icons.arrow_forward,
+                                                size: 22),
+                                          ],
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(l10n.noAccountYet,
+                                      style: AppTheme.bodyLg.copyWith(
+                                          color: AppColors.textSecondary)),
+                                  TextButton(
+                                    onPressed: () => context.push('/signup'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.textPrimary,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      textStyle: AppTheme.font(
+                                          size: 16, weight: FontWeight.w700),
+                                    ),
+                                    child: Text(l10n.signUp),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(height: 28),
+                        const Center(child: AuthLanguageSwitch()),
+                        const SizedBox(height: 20),
+                        const AuthFooter(),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Text(
-                l10n.copyright,
-                style: AppTheme.font(size: 12, color: AppColors.textSecondary),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Language switch segment: selected on a light grey fill.
-  Widget _langChip(String code, String label, String current) {
-    final selected = current == code;
-    return AppPressable(
-      onTap: () => ref.read(localeProvider.notifier).setLocale(Locale(code)),
-      selected: selected,
-      borderRadius: BorderRadius.zero,
-      semanticLabel: label,
-      child: Container(
-        width: 48,
-        height: 36,
-        color: selected ? AppColors.fill : Colors.transparent,
-        alignment: Alignment.center,
-        child: Text(
-          label,
-          style: AppTheme.font(
-            size: 13,
-            weight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? AppColors.textPrimary : AppColors.textSecondary,
           ),
         ),
       ),

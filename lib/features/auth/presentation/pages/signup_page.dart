@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../providers/auth_provider.dart';
-import '../../../../shared/widgets/app_widgets.dart';
-import '../../../../shared/widgets/app_shell.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_snack.dart';
+import '../providers/auth_provider.dart';
+import '../widgets/auth_widgets.dart';
 
+/// Stitch "Sign up": the same plain canvas as Login (no band behind the back
+/// arrow), the stacked brand, then the form in a white card in two parts,
+/// your company and your account. Placeholders are neutral examples, never
+/// the demo shop's names.
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
 
@@ -62,9 +66,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
 
     setState(() => validationError = null);
 
-    ref
-        .read(authNotifierProvider.notifier)
-        .register(
+    ref.read(authNotifierProvider.notifier).register(
           companyName: companyController.text.trim(),
           fullName: nameController.text.trim(),
           email: emailController.text.trim(),
@@ -76,33 +78,6 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
               ? null
               : cityController.text.trim(),
         );
-  }
-
-  Widget _sectionTitle(String text, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 14, color: AppColors.primary),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            text,
-            style: AppTheme.font(
-              size: 14,
-              weight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -120,239 +95,216 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: AppColors.surfaceAlt,
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.brandGradient),
-        child: SafeArea(
+    Widget section(String text) => Padding(
+          padding: const EdgeInsets.only(top: 24, bottom: 4),
+          child: Semantics(
+            header: true,
+            child: Text(text.toUpperCase(), style: AppTheme.labelSm),
+          ),
+        );
+
+    Widget field(String label, Widget input) => Padding(
+          padding: const EdgeInsets.only(top: 14),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 20, 20),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: l10n.back,
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => context.go('/login'),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n.signUp,
-                            style: AppTheme.font(
-                              size: 22,
-                              weight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            l10n.signUpSubtitle,
-                            style: AppTheme.font(
-                              size: 13,
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              Text(label, style: AppTheme.labelLg.copyWith(fontSize: 15)),
+              const SizedBox(height: 8),
+              input,
+            ],
+          ),
+        );
+
+    final eye = IconButton(
+      tooltip: obscurePassword ? l10n.showPassword : l10n.hidePassword,
+      icon: Icon(obscurePassword
+          ? Icons.visibility_off_outlined
+          : Icons.visibility_outlined),
+      onPressed: () => setState(() => obscurePassword = !obscurePassword),
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                child: AppIconButton(
+                  icon: Icons.arrow_back,
+                  tooltip: l10n.back,
+                  color: AppColors.textPrimary,
+                  onTap: () => context.go('/login'),
                 ),
               ),
-
-              // Form
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(28),
-                      topRight: Radius.circular(28),
-                    ),
-                  ),
-                  child: AppContentFrame(
-                    maxWidth: 640,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 30),
-                      children: [
-                        _sectionTitle(l10n.companyInfo, Icons.business),
-                        AppLabeledField(
-                          label: l10n.companyName,
-                          child: TextField(
-                            controller: companyController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.storefront_outlined),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppLabeledField(
-                          label: '${l10n.city} (${l10n.optional})',
-                          child: TextField(
-                            controller: cityController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.place_outlined),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 26),
-                        _sectionTitle(l10n.yourAccount, Icons.person_outline),
-                        AppLabeledField(
-                          label: l10n.yourName,
-                          child: TextField(
-                            controller: nameController,
-                            textCapitalization: TextCapitalization.words,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.badge_outlined),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppLabeledField(
-                          label: l10n.email,
-                          child: TextField(
-                            controller: emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.mail_outline),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppLabeledField(
-                          label: '${l10n.phone} (${l10n.optional})',
-                          child: TextField(
-                            controller: phoneController,
-                            keyboardType: TextInputType.phone,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.phone_outlined),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppLabeledField(
-                          label: l10n.password,
-                          child: TextField(
-                            controller: passwordController,
-                            obscureText: obscurePassword,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                tooltip: obscurePassword
-                                    ? l10n.showPassword
-                                    : l10n.hidePassword,
-                                icon: Icon(
-                                  obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                                onPressed: () => setState(
-                                  () => obscurePassword = !obscurePassword,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppLabeledField(
-                          label: l10n.confirmPassword,
-                          child: TextField(
-                            controller: confirmController,
-                            obscureText: obscurePassword,
-                            decoration: InputDecoration(
-                              prefixIcon: const Icon(Icons.check),
-                              errorText: validationError,
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.info.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Row(
+            ),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    children: [
+                      const AuthBrand(stacked: true),
+                      const SizedBox(height: 24),
+                      AuthCard(
+                        child: AutofillGroup(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Icon(
-                                Icons.info_outline,
-                                size: 16,
-                                color: AppColors.info,
+                              AuthHeading(
+                                  title: l10n.signUp,
+                                  subtitle: l10n.signUpSubtitle),
+                              section(l10n.companyInfo),
+                              field(
+                                l10n.companyName,
+                                TextField(
+                                  controller: companyController,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [
+                                    AutofillHints.organizationName
+                                  ],
+                                ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  l10n.signUpDisclaimer,
-                                  style: AppTheme.font(
-                                    size: 12,
-                                    color: AppColors.textSecondary,
+                              field(
+                                '${l10n.city} (${l10n.optional})',
+                                TextField(
+                                  controller: cityController,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.next,
+                                  decoration:
+                                      InputDecoration(hintText: l10n.cityHint),
+                                ),
+                              ),
+                              section(l10n.yourAccount),
+                              field(
+                                l10n.yourName,
+                                TextField(
+                                  controller: nameController,
+                                  textCapitalization: TextCapitalization.words,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.name],
+                                ),
+                              ),
+                              field(
+                                l10n.email,
+                                TextField(
+                                  controller: emailController,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  decoration: InputDecoration(
+                                    hintText: l10n.emailHint,
+                                    prefixIcon: const Icon(Icons.mail_outline),
                                   ),
                                 ),
+                              ),
+                              field(
+                                '${l10n.phone} (${l10n.optional})',
+                                TextField(
+                                  controller: phoneController,
+                                  keyboardType: TextInputType.phone,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [
+                                    AutofillHints.telephoneNumber
+                                  ],
+                                  decoration:
+                                      InputDecoration(hintText: l10n.phoneHint),
+                                ),
+                              ),
+                              field(
+                                l10n.password,
+                                TextField(
+                                  controller: passwordController,
+                                  obscureText: obscurePassword,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [
+                                    AutofillHints.newPassword
+                                  ],
+                                  decoration: InputDecoration(
+                                    hintText: l10n.password,
+                                    prefixIcon: const Icon(Icons.lock_outline),
+                                    suffixIcon: eye,
+                                  ),
+                                ),
+                              ),
+                              field(
+                                l10n.confirmPassword,
+                                TextField(
+                                  controller: confirmController,
+                                  obscureText: obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _submit(l10n),
+                                  decoration: InputDecoration(
+                                    hintText: l10n.confirmPassword,
+                                    prefixIcon: const Icon(Icons.lock_outline),
+                                    suffixIcon: eye,
+                                    errorText: validationError,
+                                    errorMaxLines: 2,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              Text(l10n.signUpDisclaimer,
+                                  style: AppTheme.bodyMd.copyWith(
+                                      color: AppColors.textSecondary)),
+                              const SizedBox(height: 20),
+                              SizedBox(
+                                height: 56,
+                                child: FilledButton(
+                                  onPressed: authState.isLoading
+                                      ? null
+                                      : () => _submit(l10n),
+                                  style: FilledButton.styleFrom(
+                                    disabledBackgroundColor: AppColors.primary,
+                                    textStyle: AppTheme.font(
+                                        size: 17, weight: FontWeight.w600),
+                                  ),
+                                  child: authState.isLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2.5,
+                                              color: Colors.white),
+                                        )
+                                      : Text(l10n.createMyAccount),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(l10n.alreadyHaveAccount,
+                                      style: AppTheme.bodyLg.copyWith(
+                                          color: AppColors.textSecondary)),
+                                  TextButton(
+                                    onPressed: () => context.go('/login'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.textPrimary,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      textStyle: AppTheme.font(
+                                          size: 16, weight: FontWeight.w700),
+                                    ),
+                                    child: Text(l10n.backToLogin),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
-
-                        const SizedBox(height: 24),
-                        SizedBox(
-                          height: 52,
-                          child: authState.isLoading
-                              ? const Center(child: CircularProgressIndicator())
-                              : AppBlockButton(
-                                  height: 52,
-                                  child: FilledButton(
-                                    onPressed: () => _submit(l10n),
-                                    child: Text(
-                                      l10n.createMyAccount,
-                                      style: AppTheme.font(
-                                        size: 15,
-                                        weight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                        ),
-
-                        const SizedBox(height: 16),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              l10n.alreadyHaveAccount,
-                              style: AppTheme.font(
-                                size: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => context.go('/login'),
-                              child: Text(
-                                l10n.backToLogin,
-                                style: AppTheme.font(
-                                  size: 13,
-                                  weight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

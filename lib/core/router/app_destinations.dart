@@ -50,7 +50,7 @@ class AppDestination {
 final List<AppDestination> appDestinations = [
   AppDestination(
     route: '/dashboard',
-    icon: Icons.grid_view_outlined,
+    icon: Icons.space_dashboard_outlined,
     label: (l) => l.dashboard,
     permission: 'view_dashboard',
     group: NavGroup.overview,
@@ -83,7 +83,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/stock-movement',
-    icon: Icons.swap_vert_outlined,
+    icon: Icons.swap_horiz,
     label: (l) => l.movements,
     permission: 'manage_stock',
     group: NavGroup.inventory,
@@ -107,7 +107,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/sales',
-    icon: Icons.point_of_sale_outlined,
+    icon: Icons.receipt_long_outlined,
     label: (l) => l.sales,
     permission: 'view_sales',
     group: NavGroup.sales,
@@ -115,7 +115,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/purchases',
-    icon: Icons.shopping_cart_outlined,
+    icon: Icons.shopping_bag_outlined,
     label: (l) => l.purchases,
     permission: 'view_purchases',
     group: NavGroup.purchasing,
@@ -131,7 +131,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/insights',
-    icon: Icons.insights_outlined,
+    icon: Icons.trending_up,
     label: (l) => l.insights,
     permission: 'view_insights',
     group: NavGroup.intelligence,
@@ -139,7 +139,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/scan',
-    icon: Icons.document_scanner_outlined,
+    icon: Icons.qr_code_scanner,
     label: (l) => l.scanner,
     permission: 'scan_documents',
     group: NavGroup.intelligence,
@@ -155,7 +155,7 @@ final List<AppDestination> appDestinations = [
   ),
   AppDestination(
     route: '/audit',
-    icon: Icons.history_outlined,
+    icon: Icons.manage_history_outlined,
     label: (l) => l.auditLog,
     permission: 'view_audit',
     group: NavGroup.admin,

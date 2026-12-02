@@ -112,6 +112,7 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
   const AppDetailTopBar({
     super.key,
     required this.title,
+    this.subtitle,
     this.close,
     this.onBack,
     this.actions = const [],
@@ -119,6 +120,9 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Sentence case ("Customer details"), from the ARB files.
   final String title;
+
+  /// A short line under the title ("13 alerts" on Notifications).
+  final String? subtitle;
 
   /// × instead of ←. Null: × when the route is a full-screen dialog.
   final bool? close;
@@ -162,11 +166,25 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.headlineMd,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.headlineMd,
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.labelMd
+                                  .copyWith(color: AppColors.textSecondary),
+                            ),
+                        ],
                       ),
                     ),
                   ),

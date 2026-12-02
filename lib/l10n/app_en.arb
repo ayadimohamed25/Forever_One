@@ -2,7 +2,7 @@
   "@@locale": "en",
 
   "appTitle": "Forever One",
-  "appTagline": "Your business operating system",
+  "appTagline": "AI operating system for small businesses",
   "login": "Login",
   "loginSubtitle": "Access your management space",
   "email": "Email",
@@ -504,14 +504,14 @@
   ,"notifPendingDeliveries": "Pending deliveries"
   ,"notifStockLeft": "{count} left · minimum {min}"
   ,"@notifStockLeft": {"placeholders":{"count":{"type":"String"},"min":{"type":"String"}}}
-  ,"notifDaysOverdue": "{days} days overdue"
+  ,"notifDaysOverdue": "{days, plural, =1{1 day overdue} other{{days} days overdue}}"
   ,"@notifDaysOverdue": {"placeholders":{"days":{"type":"int"}}}
-  ,"notifDueInDays": "Due in {days} days"
+  ,"notifDueInDays": "{days, plural, =1{Due tomorrow} other{Due in {days} days}}"
   ,"@notifDueInDays": {"placeholders":{"days":{"type":"int"}}}
   ,"notifDueToday": "Due today"
-  ,"notifExpectedInDays": "Expected in {days} days"
+  ,"notifExpectedInDays": "{days, plural, =0{Expected today} =1{Expected tomorrow} other{Expected in {days} days}}"
   ,"@notifExpectedInDays": {"placeholders":{"days":{"type":"int"}}}
-  ,"notifDeliveryLate": "{days} days late"
+  ,"notifDeliveryLate": "{days, plural, =1{1 day late} other{{days} days late}}"
   ,"@notifDeliveryLate": {"placeholders":{"days":{"type":"int"}}}
   ,"notifNoDate": "No delivery date"
   ,"notifOverLimit": "Limit {limit}"
@@ -649,4 +649,17 @@
   ,"statusInStock": "In stock"
   ,"statusDelivered": "Delivered"
   ,"scanCode": "Scan a code"
+  ,"emailAddress": "Email address"
+  ,"cityHint": "e.g. Sfax"
+  ,"phoneHint": "e.g. 74 123 456"
+  ,"emailHint": "e.g. name@company.tn"
+  ,"viewAll": "View all"
+  ,"copilot": "Copilot"
+  ,"productsAndCategories": "Products & categories"
+  ,"notifLateDeliveries": "Late deliveries"
+  ,"pdfReport": "PDF report"
+  ,"notifExpectedLate": "expected {date}, {days, plural, =1{1 day late} other{{days} days late}}",
+  "@notifExpectedLate": { "placeholders": { "date": { "type": "String" }, "days": { "type": "int" } } }
+  ,"overduePayments": "{count, plural, =0{No overdue payment} =1{1 overdue payment} other{{count} overdue payments}}",
+  "@overduePayments": { "placeholders": { "count": { "type": "int" } } }
 }

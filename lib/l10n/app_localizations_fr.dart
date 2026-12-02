@@ -12,7 +12,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'Forever One';
 
   @override
-  String get appTagline => 'Le système d\'exploitation de votre entreprise';
+  String get appTagline =>
+      'Le système d\'exploitation IA des petites entreprises';
 
   @override
   String get login => 'Connexion';
@@ -1435,17 +1436,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notifStockLeft(String count, String min) {
-    return '$count restant(s) · minimum $min';
+    return 'Reste $count · minimum $min';
   }
 
   @override
   String notifDaysOverdue(int days) {
-    return '$days jours de retard';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return '$_temp0';
   }
 
   @override
   String notifDueInDays(int days) {
-    return 'Échéance dans $days jours';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Échéance dans $days jours',
+      one: 'Échéance demain',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1453,12 +1466,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notifExpectedInDays(int days) {
-    return 'Attendue dans $days jours';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Attendue dans $days jours',
+      one: 'Attendue demain',
+      zero: 'Attendue aujourd\'hui',
+    );
+    return '$_temp0';
   }
 
   @override
   String notifDeliveryLate(int days) {
-    return '$days jours de retard';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1889,4 +1915,54 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get scanCode => 'Scanner un code';
+
+  @override
+  String get emailAddress => 'Adresse e-mail';
+
+  @override
+  String get cityHint => 'ex. Sfax';
+
+  @override
+  String get phoneHint => 'ex. 74 123 456';
+
+  @override
+  String get emailHint => 'ex. nom@entreprise.tn';
+
+  @override
+  String get viewAll => 'Voir tout';
+
+  @override
+  String get copilot => 'Copilot';
+
+  @override
+  String get productsAndCategories => 'Produits et catégories';
+
+  @override
+  String get notifLateDeliveries => 'Livraisons en retard';
+
+  @override
+  String get pdfReport => 'Rapport PDF';
+
+  @override
+  String notifExpectedLate(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return 'attendue le $date, $_temp0';
+  }
+
+  @override
+  String overduePayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paiements en retard',
+      one: '1 paiement en retard',
+      zero: 'Aucun paiement en retard',
+    );
+    return '$_temp0';
+  }
 }

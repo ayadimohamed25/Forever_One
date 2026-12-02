@@ -2,7 +2,7 @@
   "@@locale": "fr",
 
   "appTitle": "Forever One",
-  "appTagline": "Le système d'exploitation de votre entreprise",
+  "appTagline": "Le système d'exploitation IA des petites entreprises",
   "login": "Connexion",
   "loginSubtitle": "Accédez à votre espace de gestion",
   "email": "Email",
@@ -470,16 +470,16 @@
   ,"notifCreditExceeded": "Plafond de crédit dépassé"
   ,"notifSupplierPaymentsDue": "Paiements fournisseurs à échéance"
   ,"notifPendingDeliveries": "Livraisons en attente"
-  ,"notifStockLeft": "{count} restant(s) · minimum {min}"
+  ,"notifStockLeft": "Reste {count} · minimum {min}"
   ,"@notifStockLeft": {"placeholders":{"count":{"type":"String"},"min":{"type":"String"}}}
-  ,"notifDaysOverdue": "{days} jours de retard"
+  ,"notifDaysOverdue": "{days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
   ,"@notifDaysOverdue": {"placeholders":{"days":{"type":"int"}}}
-  ,"notifDueInDays": "Échéance dans {days} jours"
+  ,"notifDueInDays": "{days, plural, =1{Échéance demain} other{Échéance dans {days} jours}}"
   ,"@notifDueInDays": {"placeholders":{"days":{"type":"int"}}}
   ,"notifDueToday": "Échéance aujourd'hui"
-  ,"notifExpectedInDays": "Attendue dans {days} jours"
+  ,"notifExpectedInDays": "{days, plural, =0{Attendue aujourd'hui} =1{Attendue demain} other{Attendue dans {days} jours}}"
   ,"@notifExpectedInDays": {"placeholders":{"days":{"type":"int"}}}
-  ,"notifDeliveryLate": "{days} jours de retard"
+  ,"notifDeliveryLate": "{days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
   ,"@notifDeliveryLate": {"placeholders":{"days":{"type":"int"}}}
   ,"notifNoDate": "Sans date de livraison"
   ,"notifOverLimit": "Plafond {limit}"
@@ -609,4 +609,15 @@
   ,"statusInStock": "En stock"
   ,"statusDelivered": "Livré"
   ,"scanCode": "Scanner un code"
+  ,"emailAddress": "Adresse e-mail"
+  ,"cityHint": "ex. Sfax"
+  ,"phoneHint": "ex. 74 123 456"
+  ,"emailHint": "ex. nom@entreprise.tn"
+  ,"viewAll": "Voir tout"
+  ,"copilot": "Copilot"
+  ,"productsAndCategories": "Produits et catégories"
+  ,"notifLateDeliveries": "Livraisons en retard"
+  ,"pdfReport": "Rapport PDF"
+  ,"notifExpectedLate": "attendue le {date}, {days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
+  ,"overduePayments": "{count, plural, =0{Aucun paiement en retard} =1{1 paiement en retard} other{{count} paiements en retard}}"
 }

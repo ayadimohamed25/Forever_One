@@ -50,7 +50,7 @@ void main() {
         double hintOpacity() => tester
             .widget<AnimatedOpacity>(find
                 .ancestor(
-                    of: find.text('name@company.com'),
+                    of: find.text('name@company.tn'),
                     matching: find.byType(AnimatedOpacity))
                 .first)
             .opacity;

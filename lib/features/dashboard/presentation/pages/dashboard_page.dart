@@ -28,8 +28,8 @@ import '../providers/dashboard_provider.dart';
 import '../providers/report_provider.dart';
 import '../widgets/revenue_trend_chart.dart';
 import '../../../../shared/widgets/app_drawer.dart' show roleLabelFor;
-import '../../../../shared/widgets/app_notification_bell.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/app_layout.dart';
 
 /// Overview, in the "Ledger" layout (inspired by Mercury):
 ///
@@ -40,7 +40,7 @@ import '../../../../shared/widgets/app_shell.dart';
 ///   [ Recent activity                      ] [ Needs attention ]
 ///                                            [ Top products    ]
 ///
-/// Phones stack everything in one column (KPIs 2×2). Every figure comes from
+/// Phones follow the Stitch "Home" screen (see the Phone section). Every figure comes from
 /// the dashboard API; a card without data is left out, never faked.
 class DashboardPage extends ConsumerStatefulWidget {
   const DashboardPage({super.key});
@@ -113,109 +113,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       .read(reportProvider.notifier)
       .download(lang: ref.read(localeProvider).languageCode);
 
-  /// Phones: every secondary action in one "More" menu next to New sale,
-  /// instead of five buttons wrapping over three ragged rows.
-  Widget _moreMenu(UserEntity? user, ReportState report, AppLocalizations l10n) {
-    final items = <(IconData, String, VoidCallback)>[
-      if (!report.isLoading)
-        (Icons.download_outlined, l10n.downloadPdfReport, _downloadReport),
-      if (_can(user, 'manage_purchases'))
-        (Icons.local_shipping_outlined, l10n.newPurchase, _newPurchase),
-      if (_can(user, 'manage_products'))
-        (Icons.add_box_outlined, l10n.addProduct, _addProduct),
-      if (_can(user, 'scan_documents'))
-        (Icons.document_scanner_outlined, l10n.scanShort,
-            () => context.push('/scan')),
-      // Categories one tap from the overview (the web has them in the
-      // sidebar's Inventory group).
-      if (_can(user, 'view_products'))
-        (Icons.category_outlined, l10n.categories,
-            () => context.push('/categories')),
-    ];
-    if (items.isEmpty) return const SizedBox.shrink();
-    return PopupMenuButton<VoidCallback>(
-      tooltip: l10n.moreActions,
-      onSelected: (action) => action(),
-      position: PopupMenuPosition.under,
-      itemBuilder: (_) => [
-        for (final (icon, label, action) in items)
-          PopupMenuItem(
-            value: action,
-            child: Row(children: [
-              Icon(icon, size: 20, color: AppColors.icon),
-              const SizedBox(width: 12),
-              Text(label, style: AppTheme.body),
-            ]),
-          ),
-      ],
-      child: _squareBox(
-        report.isLoading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.more_horiz, size: 22, color: AppColors.icon),
-      ),
-    );
-  }
-
-  /// Phones: the white rounded square behind Scan / More (52px, thumb size).
-  Widget _squareBox(Widget child, {double size = 52}) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(size >= 52 ? 14 : 12),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: child,
-      );
-
-  Widget _squareButton(IconData icon, String tooltip, VoidCallback onTap,
-          {double size = 52, Color color = AppColors.icon}) =>
-      Tooltip(
-        message: tooltip,
-        child: AppPressable(
-          onTap: onTap,
-          semanticLabel: tooltip,
-          borderRadius: BorderRadius.circular(size >= 52 ? 14 : 12),
-          child: _squareBox(Icon(icon, size: 22, color: color), size: size),
-        ),
-      );
-
-  /// Phones: New sale in the thumb zone, then Scan and More.
-  Widget _phoneActions(
-      UserEntity? user, ReportState report, AppLocalizations l10n) {
-    return Row(children: [
-      if (_can(user, 'manage_sales'))
-        Expanded(
-          child: SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                textStyle: AppTheme.font(size: 15, weight: FontWeight.w600),
-              ),
-              onPressed: _newSale,
-              icon: const Icon(Icons.add, size: 20),
-              label: Text(l10n.newSale),
-            ),
-          ),
-        )
-      else
-        const Spacer(),
-      if (_can(user, 'scan_documents')) ...[
-        const SizedBox(width: 10),
-        _squareButton(Icons.qr_code_scanner, l10n.scanShort,
-            () => context.push('/scan')),
-      ],
-      const SizedBox(width: 10),
-      _moreMenu(user, report, l10n),
-    ]);
-  }
-
   Future<void> _newPurchase() async {
     await Navigator.of(context, rootNavigator: true)
         .push(MaterialPageRoute(
@@ -259,39 +156,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     size: 26, weight: FontWeight.w800, height: 1.15)),
       ],
     );
-    if (!wide) {
-      // Phones: the greeting IS the header (no bar above it), with the AI
-      // copilot and the bell as rounded squares on the right.
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // ☰ opens the full navigation, like the web sidebar.
-          Transform.translate(
-            offset: const Offset(-8, 0),
-            child: AppMenuButton(tooltip: l10n.openMenu),
-          ),
-          Expanded(child: greeting),
-          if (_can(user, 'use_ai')) ...[
-            _squareButton(Icons.auto_awesome_outlined, l10n.askAi,
-                () => context.push('/ai'),
-                size: 48, color: AppColors.primary),
-            const SizedBox(width: 8),
-          ],
-          // 48: the bell button's own size, so its count badge sits on the
-          // corner instead of covering the bell.
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: const AppNotificationBell(),
-          ),
-        ],
-      );
-    }
     // Wide: every action on one row under the greeting: New sale first
     // (primary), then the other shortcuts, and the PDF report at the end.
     final download = OutlinedButton.icon(
@@ -396,7 +260,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final critical = n.items.any((i) => i.isCritical);
     final fg = critical ? AppColors.dangerText : AppColors.warningText;
     final details = [
-      if (overdue > 0) l10n.alertsOverdue(overdue),
+      if (overdue > 0) l10n.overduePayments(overdue),
       if (out > 0) l10n.alertsOutOfStock(out),
       if (low > 0) l10n.alertsLowStock(low),
     ].join(' · ');
@@ -509,7 +373,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   /// The loading bar, the retry line and the chart: shared by both heroes.
   List<Widget> _chartBlock(DashboardState state, DashboardSummaryEntity s,
-      AppLocalizations l10n, {double height = 200}) => [
+      AppLocalizations l10n, {double height = 200, bool legend = true}) => [
         SizedBox(
           height: 2,
           child: state.trendLoading
@@ -542,59 +406,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           previous: s.salesTrendPrevious,
           trendDays: s.trendDays,
           height: height,
+          showLegend: legend,
         ),
       ];
-
-  /// Phones: label and growth on one line, the big figure, the comparison,
-  /// the chart, then the period switch full width under it (thumb reach).
-  Widget _phoneHero(DashboardState state, DashboardSummaryEntity s,
-      AppLocalizations l10n) {
-    final k = s.kpis;
-    final growth = k.revenueGrowthPercent;
-    return _card(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Expanded(
-              child: Text(l10n.revenueThisMonth,
-                  style: AppTheme.font(
-                      size: 13,
-                      weight: FontWeight.w500,
-                      color: AppColors.textSecondary)),
-            ),
-            if (growth != null)
-              AppBadge(
-                icon: growth >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                label: '${growth.abs().toStringAsFixed(1)}%',
-                tone: growth >= 0 ? BadgeTone.success : BadgeTone.danger,
-              ),
-          ]),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(formatDT(k.revenueThisMonth),
-                style: AppTheme.heading(
-                    size: 34,
-                    weight: FontWeight.w800,
-                    height: 1.1,
-                    tabularFigures: true)),
-          ),
-          if (growth != null) ...[
-            const SizedBox(height: 2),
-            Text('${l10n.vsLastMonth} (${formatDT(k.revenuePrevMonth)})',
-                style: AppTheme.label),
-          ],
-          const SizedBox(height: 10),
-          ..._chartBlock(state, s, l10n),
-          const SizedBox(height: 10),
-          _periodSwitch(state.trendDays, l10n, expand: true),
-        ],
-      ),
-    );
-  }
 
   Widget _hero(DashboardState state, DashboardSummaryEntity s,
       AppLocalizations l10n) {
@@ -929,7 +743,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         label: l10n.overdue,
         value: '$overdue',
         sub: overdue == 0
-            ? l10n.overdueInvoices(0)
+            ? l10n.overduePayments(0)
             : formatDT(overdueSum),
         onTap: () => go('/sales', 'view_sales'),
       ),
@@ -948,58 +762,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         value: '${k.salesCountThisMonth}',
         sub: formatDT(k.revenueThisMonth),
         onTap: () => go('/sales', 'view_sales'),
-      ),
-    ];
-  }
-
-  /// Phones: the four figures of the mobile board, 2×2: cash (in − out),
-  /// overdue amount, stock value, products to reorder. The separate cash
-  /// card is folded into the first tile.
-  List<Widget> _phoneKpis(DashboardSummaryEntity s, UserEntity? user,
-      AppLocalizations l10n) {
-    final k = s.kpis;
-    final (overdue, overdueSum) = _overdue(s);
-    final net = k.receivables - k.payables;
-    void go(String route, String permission) {
-      if (_can(user, permission)) context.go(route);
-    }
-
-    return [
-      _kpi(
-        compact: true,
-        dot: AppColors.success,
-        label: l10n.cashPosition,
-        // Signed and coloured like the web cash card: +green, −red.
-        value: '${net >= 0 ? '+' : '−'}${formatDT(net.abs())}',
-        valueColor: net >= 0 ? AppColors.successText : AppColors.dangerText,
-        sub: l10n.netPosition,
-      ),
-      _kpi(
-        compact: true,
-        dot: AppColors.danger,
-        label: l10n.overdue,
-        value: formatDT(overdueSum),
-        // Zero is not an alarm: neutral, like the summary strips.
-        valueColor: overdue == 0 ? null : AppColors.dangerText,
-        sub: l10n.overdueInvoices(overdue),
-        onTap: () => go('/sales', 'view_sales'),
-      ),
-      _kpi(
-        compact: true,
-        dot: AppColors.primary,
-        label: l10n.stockValue,
-        value: formatDT(k.stockValue),
-        sub: l10n.navGroupInventory,
-        onTap: () => go('/products', 'view_products'),
-      ),
-      _kpi(
-        compact: true,
-        dot: AppColors.warning,
-        label: l10n.toReorder,
-        value: '${k.lowStockCount}',
-        valueColor: k.lowStockCount == 0 ? null : AppColors.warningText,
-        sub: l10n.lowOrOutOfStock,
-        onTap: () => go('/products', 'view_products'),
       ),
     ];
   }
@@ -1235,6 +997,727 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
+  // ── Phone (Stitch "Home") ──
+
+  static BoxDecoration get _pCardDecoration => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
+      );
+
+  /// Full-width strip under the top bar: how many alerts, by kind, and
+  /// See all. Red when one is critical, amber otherwise; hidden when clear.
+  Widget _pAlertBand(NotificationState n, AppLocalizations l10n) {
+    int count(NotificationType t) => n.items.where((i) => i.type == t).length;
+    final overdue = count(NotificationType.overduePayment);
+    final out = count(NotificationType.outOfStock);
+    final low = count(NotificationType.lowStock);
+    final critical = n.items.any((i) => i.isCritical);
+    final fg = critical ? AppColors.dangerText : AppColors.warningText;
+    final text = [
+      l10n.alertsBanner(n.count),
+      if (overdue > 0) l10n.overduePayments(overdue),
+      if (out > 0) l10n.alertsOutOfStock(out),
+      if (low > 0) l10n.alertsLowStock(low),
+    ].join(' · ');
+    return AppPressable(
+      onTap: () async {
+        await openNotifications(context);
+        if (mounted) _reload();
+      },
+      semanticLabel: '$text. ${l10n.seeAll}',
+      borderRadius: BorderRadius.zero,
+      color: critical ? AppColors.dangerSoft : AppColors.warningSoft,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+        decoration: BoxDecoration(
+          border: Border(
+              bottom: BorderSide(
+                  color: critical
+                      ? AppColors.dangerBorder
+                      : AppColors.warningBorder)),
+        ),
+        child: Row(children: [
+          Icon(Icons.warning_amber_rounded, size: 24, color: fg),
+          const SizedBox(width: 12),
+          Expanded(
+            // Two lines rather than cutting "1 out of sto…" mid-word.
+            child: Text(text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.font(
+                    size: 14, weight: FontWeight.w500, color: fg)),
+          ),
+          const SizedBox(width: 8),
+          Text(l10n.seeAll,
+              style: AppTheme.font(
+                  size: 14, weight: FontWeight.w600, color: fg)),
+          Icon(Icons.chevron_right, size: 22, color: fg),
+        ]),
+      ),
+    );
+  }
+
+  /// Date over the greeting, Copilot on the right.
+  Widget _pGreeting(UserEntity? user, AppLocalizations l10n) {
+    final locale = Localizations.localeOf(context).toString();
+    final name = (user?.fullName ?? '').trim().split(' ').first;
+    final title = name.isEmpty
+        ? _greeting(l10n)
+        : l10n.greetingWithName(_greeting(l10n), name);
+    return Row(children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+                DateFormat('EEEE d MMMM y', locale)
+                    .format(DateTime.now())
+                    .toUpperCase(),
+                style: AppTheme.labelSm.copyWith(fontSize: 13)),
+            const SizedBox(height: 4),
+            Semantics(
+              header: true,
+              child: Text(title,
+                  maxLines: 2,
+                  style: AppTheme.heading(size: 22, height: 1.25)),
+            ),
+          ],
+        ),
+      ),
+      if (_can(user, 'use_ai')) ...[
+        const SizedBox(width: 12),
+        AppPressable(
+          onTap: () => context.push('/ai'),
+          semanticLabel: l10n.aiCopilot,
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(AppRadius.sheet),
+          child: Container(
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.sheet),
+              border: Border.all(color: AppColors.infoBorder),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.auto_awesome, size: 22, color: AppColors.primary),
+              const SizedBox(width: 8),
+              Text(l10n.copilot,
+                  style: AppTheme.titleSm.copyWith(color: AppColors.primary)),
+            ]),
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  /// 7D 30D 90D 12M: a tinted track, the current period on navy.
+  Widget _pPeriodSwitch(int selected, AppLocalizations l10n) {
+    final options = [
+      (7, l10n.period7d),
+      (30, l10n.period30d),
+      (90, l10n.period90d),
+      (365, l10n.period12m),
+    ];
+    return Semantics(
+      label: l10n.chartPeriod,
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(AppRadius.control),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          for (final (days, label) in options)
+            AppPressable(
+              onTap: () =>
+                  ref.read(dashboardProvider.notifier).setPeriod(days),
+              selected: days == selected,
+              semanticLabel: label,
+              borderRadius: BorderRadius.circular(AppRadius.chip),
+              color: days == selected ? AppColors.sidebar : Colors.transparent,
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                alignment: Alignment.center,
+                child: Text(label,
+                    style: AppTheme.font(
+                      size: 13,
+                      weight: FontWeight.w600,
+                      tabularFigures: true,
+                      color: days == selected
+                          ? Colors.white
+                          : AppColors.textSecondary,
+                    )),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  /// Revenue this month, the period switch, the growth, the chart.
+  Widget _pHero(DashboardState state, DashboardSummaryEntity s,
+      AppLocalizations l10n) {
+    final k = s.kpis;
+    final growth = k.revenueGrowthPercent;
+    final up = (growth ?? 0) >= 0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      decoration: _pCardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(l10n.revenueThisMonth,
+                  maxLines: 2,
+                  style: AppTheme.bodyMd.copyWith(
+                      fontSize: 15, color: AppColors.textSecondary)),
+            ),
+            const SizedBox(width: 8),
+            _pPeriodSwitch(state.trendDays, l10n),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(formatDT(k.revenueThisMonth),
+                    style: AppTheme.heading(
+                        size: 32, height: 1.15, tabularFigures: true)),
+              ),
+            ),
+            if (growth != null) ...[
+              const SizedBox(width: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: up ? AppColors.successSoft : AppColors.dangerSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.chip),
+                  border: Border.all(
+                      color: up
+                          ? AppColors.successBorder
+                          : AppColors.dangerBorder),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(up ? Icons.arrow_upward : Icons.arrow_downward,
+                      size: 18,
+                      color: up ? AppColors.successText : AppColors.dangerText),
+                  const SizedBox(width: 4),
+                  Text('${up ? '+' : '−'}${growth.abs().toStringAsFixed(1)}%',
+                      style: AppTheme.font(
+                          size: 14,
+                          weight: FontWeight.w600,
+                          tabularFigures: true,
+                          color: up
+                              ? AppColors.successText
+                              : AppColors.dangerText)),
+                ]),
+              ),
+            ],
+          ]),
+          if (growth != null) ...[
+            const SizedBox(height: 6),
+            Text('${l10n.vsLastMonth} (${formatDT(k.revenuePrevMonth)})',
+                style:
+                    AppTheme.bodyMd.copyWith(color: AppColors.textSecondary)),
+          ],
+          const SizedBox(height: 12),
+          ..._chartBlock(state, s, l10n, height: 170, legend: false),
+        ],
+      ),
+    );
+  }
+
+  /// The white square behind Scan and More.
+  Widget _pSquare(Widget child) => Container(
+        width: 56,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppColors.cardShadow,
+        ),
+        child: child,
+      );
+
+  /// New sale, Scan, and the ⋮ menu (PDF report, New purchase, Add product,
+  /// Categories).
+  Widget _pActions(UserEntity? user, ReportState report, AppLocalizations l10n) {
+    final menu = <(IconData, String, VoidCallback)>[
+      if (!report.isLoading)
+        (Icons.picture_as_pdf_outlined, l10n.pdfReport, _downloadReport),
+      if (_can(user, 'manage_purchases'))
+        (Icons.shopping_bag_outlined, l10n.newPurchase, _newPurchase),
+      if (_can(user, 'manage_products'))
+        (Icons.add_box_outlined, l10n.addProduct, _addProduct),
+      // Categories one tap from Home (owner's request).
+      if (_can(user, 'view_products'))
+        (Icons.category_outlined, l10n.categories,
+            () => context.push('/categories')),
+    ];
+    return Row(children: [
+      if (_can(user, 'manage_sales'))
+        Expanded(
+          child: SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.card)),
+                textStyle: AppTheme.font(size: 17, weight: FontWeight.w600),
+              ),
+              onPressed: _newSale,
+              icon: const Icon(Icons.add, size: 24),
+              label: Text(l10n.newSale),
+            ),
+          ),
+        )
+      else
+        const Spacer(),
+      if (_can(user, 'scan_documents')) ...[
+        const SizedBox(width: 12),
+        Tooltip(
+          message: l10n.scanCode,
+          child: AppPressable(
+            onTap: () => context.push('/scan'),
+            semanticLabel: l10n.scanCode,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: _pSquare(const Icon(Icons.qr_code_scanner,
+                size: 26, color: AppColors.textPrimary)),
+          ),
+        ),
+      ],
+      if (menu.isNotEmpty || report.isLoading) ...[
+        const SizedBox(width: 12),
+        PopupMenuButton<VoidCallback>(
+          tooltip: l10n.moreActions,
+          onSelected: (action) => action(),
+          position: PopupMenuPosition.under,
+          itemBuilder: (_) => [
+            for (final (icon, label, action) in menu)
+              PopupMenuItem(
+                value: action,
+                height: 48,
+                child: Row(children: [
+                  Icon(icon, size: 22, color: AppColors.textPrimary),
+                  const SizedBox(width: 12),
+                  Text(label, style: AppTheme.bodyLg),
+                ]),
+              ),
+          ],
+          child: _pSquare(report.isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.more_vert,
+                  size: 26, color: AppColors.textPrimary)),
+        ),
+      ],
+    ]);
+  }
+
+  /// One of the four figure cards.
+  Widget _pFigure({
+    required String label,
+    Widget? badge,
+    required String value,
+    Color? valueColor,
+    required String caption,
+    VoidCallback? onTap,
+  }) {
+    final card = Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _pCardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 28,
+            child: Row(children: [
+              Expanded(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.bodyMd.copyWith(
+                        fontSize: 15, color: AppColors.textSecondary)),
+              ),
+              if (badge != null)
+                badge
+              else if (onTap != null)
+                const Icon(Icons.arrow_forward,
+                    size: 24, color: AppColors.textSecondary),
+            ]),
+          ),
+          const SizedBox(height: 18),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value,
+                style: AppTheme.heading(
+                    size: 21,
+                    tabularFigures: true,
+                    color: valueColor ?? AppColors.textPrimary)),
+          ),
+          const SizedBox(height: 4),
+          Text(caption,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.bodyMd.copyWith(color: AppColors.textSecondary)),
+        ],
+      ),
+    );
+    if (onTap == null) {
+      return Semantics(label: '$label $value, $caption', child: card);
+    }
+    return AppPressable(
+      onTap: onTap,
+      semanticLabel: '$label $value, $caption',
+      borderRadius: BorderRadius.circular(AppRadius.sheet),
+      child: card,
+    );
+  }
+
+  /// 2×2: cash position, overdue, stock value (→ Categories), to reorder
+  /// (→ Products).
+  Widget _pFigures(DashboardSummaryEntity s, UserEntity? user,
+      AppLocalizations l10n) {
+    final k = s.kpis;
+    final (overdue, overdueSum) = _overdue(s);
+    final net = k.receivables - k.payables;
+    final cards = [
+      _pFigure(
+        label: l10n.cashPosition,
+        badge: Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: net >= 0 ? AppColors.success : AppColors.danger,
+            shape: BoxShape.circle,
+          ),
+        ),
+        value: '${net >= 0 ? '+' : '−'}${formatDT(net.abs())}',
+        valueColor: net >= 0 ? AppColors.successText : AppColors.dangerText,
+        caption: l10n.netPosition,
+      ),
+      _pFigure(
+        label: l10n.overdue,
+        badge: overdue == 0
+            ? null
+            : AppPillBox(label: '$overdue', tone: AppStatusTone.danger),
+        value: formatDT(overdueSum),
+        valueColor: overdue == 0 ? null : AppColors.dangerText,
+        caption: l10n.overduePayments(overdue),
+        onTap: _can(user, 'view_sales') ? () => context.go('/sales') : null,
+      ),
+      _pFigure(
+        label: l10n.stockValue,
+        value: formatDT(k.stockValue),
+        caption: l10n.productsAndCategories,
+        onTap: _can(user, 'view_products')
+            ? () => context.push('/categories')
+            : null,
+      ),
+      _pFigure(
+        label: l10n.toReorder,
+        value: '${k.lowStockCount}',
+        valueColor: k.lowStockCount == 0 ? null : AppColors.warningText,
+        caption: l10n.lowOrOutOfStock,
+        onTap:
+            _can(user, 'view_products') ? () => context.go('/products') : null,
+      ),
+    ];
+    Widget pair(Widget a, Widget b) => IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: a),
+            const SizedBox(width: 12),
+            Expanded(child: b),
+          ]),
+        );
+    return Column(children: [
+      pair(cards[0], cards[1]),
+      const SizedBox(height: 12),
+      pair(cards[2], cards[3]),
+    ]);
+  }
+
+  /// The status pill of a Needs attention row, or null (the amount says it).
+  Widget? _pAlertPill(NotificationItem n) => switch (n.type) {
+        NotificationType.outOfStock => const AppStatusPill(AppStatus.outOfStock),
+        NotificationType.lowStock => const AppStatusPill(AppStatus.lowStock),
+        NotificationType.overduePayment => const AppStatusPill(AppStatus.overdue),
+        NotificationType.pendingDelivery => (n.days ?? 0) < 0
+            ? const AppStatusPill(AppStatus.lateDelivery)
+            : const AppStatusPill(AppStatus.pendingDelivery),
+        _ => null,
+      };
+
+  /// The most urgent alert of each kind (out of stock, low stock, overdue,
+  /// late delivery…), each opening its record; then a link to all of them.
+  Widget _pAttention(NotificationState n, AppLocalizations l10n) {
+    final shown = [
+      for (final g in notificationGroups(n.items, l10n)) g.items.first,
+    ].take(4).toList();
+    Widget row(NotificationItem item) {
+      final stock = item.type == NotificationType.lowStock ||
+          item.type == NotificationType.outOfStock;
+      final detail = notificationDetail(item, l10n);
+      final pill = _pAlertPill(item);
+      return AppPressable(
+        onTap: () async {
+          await openNotificationItem(context, item, l10n);
+          if (mounted) _reload();
+        },
+        semanticLabel: stock
+            ? '${item.title}, $detail'
+            : '${item.title}, $detail, ${notificationFigure(item)}',
+        borderRadius: BorderRadius.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.titleSm.copyWith(fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text.rich(
+                    TextSpan(children: [
+                      TextSpan(text: detail),
+                      if (!stock)
+                        TextSpan(
+                          text: ' · ${notificationFigure(item)}',
+                          style: AppTheme.font(
+                              size: 14,
+                              weight: FontWeight.w500,
+                              tabularFigures: true,
+                              color: item.isCritical
+                                  ? AppColors.dangerText
+                                  : AppColors.textPrimary),
+                        ),
+                    ]),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.bodyMd
+                        .copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            if (pill != null) ...[const SizedBox(width: 12), pill],
+          ]),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: _pCardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 44,
+            child: Row(children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(l10n.needsAttention,
+                      style: AppTheme.titleMd.copyWith(fontSize: 19)),
+                ),
+              ),
+              if (shown.isNotEmpty)
+                const ExcludeSemantics(
+                  child: Icon(Icons.priority_high,
+                      size: 24, color: AppColors.textPrimary),
+                ),
+            ]),
+          ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(l10n.allClear,
+                  style: AppTheme.bodyMd
+                      .copyWith(color: AppColors.textSecondary)),
+            )
+          else
+            for (var i = 0; i < shown.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: AppColors.border),
+              row(shown[i]),
+            ],
+          if (n.count > shown.length) ...[
+            const Divider(height: 1, color: AppColors.border),
+            TextButton(
+              onPressed: () async {
+                await openNotifications(context);
+                if (mounted) _reload();
+              },
+              style: TextButton.styleFrom(
+                  minimumSize: const Size.fromHeight(44),
+                  foregroundColor: AppColors.primary),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('${l10n.seeAll} (${n.count})'),
+                const Icon(Icons.chevron_right, size: 20),
+              ]),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The latest sales and purchases: name, kind and date, signed amount.
+  Widget _pActivity(List<ActivityItem> items, UserEntity? user,
+      AppLocalizations l10n) {
+    final shown = items.take(5).toList();
+    final seeAll = _can(user, 'view_audit')
+        ? '/audit'
+        : _can(user, 'view_sales')
+            ? '/sales'
+            : null;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      decoration: _pCardDecoration,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 44,
+            child: Row(children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(l10n.recentActivity,
+                      style: AppTheme.titleMd.copyWith(fontSize: 19)),
+                ),
+              ),
+              if (seeAll != null)
+                TextButton(
+                  onPressed: () => seeAll == '/audit'
+                      ? context.push(seeAll)
+                      : context.go(seeAll),
+                  style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      textStyle:
+                          AppTheme.font(size: 15, weight: FontWeight.w600)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(l10n.viewAll),
+                    const Icon(Icons.chevron_right, size: 22),
+                  ]),
+                ),
+            ]),
+          ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(l10n.noActivity,
+                  style: AppTheme.bodyMd
+                      .copyWith(color: AppColors.textSecondary)),
+            )
+          else
+            for (var i = 0; i < shown.length; i++) ...[
+              if (i > 0)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Divider(height: 1, color: AppColors.border),
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 12, 8, 12),
+                child: Row(children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    child: Icon(
+                        shown[i].kind == 'sale'
+                            ? Icons.point_of_sale_outlined
+                            : Icons.local_shipping_outlined,
+                        size: 24,
+                        color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(shown[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.titleSm.copyWith(fontSize: 16)),
+                        const SizedBox(height: 2),
+                        Text(
+                            '${shown[i].kind == 'sale' ? l10n.sale : l10n.purchase} · ${formatDate(shown[i].createdAt)}',
+                            style: AppTheme.bodyMd
+                                .copyWith(color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    formatSignedDT(shown[i].amount,
+                        incoming: shown[i].kind == 'sale'),
+                    style: AppTheme.currencyRow.copyWith(
+                        color: shown[i].kind == 'sale'
+                            ? AppColors.successText
+                            : AppColors.textPrimary),
+                  ),
+                ]),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+
+  /// The phone page, top to bottom as in Stitch.
+  Widget _phoneBody(DashboardState state, DashboardSummaryEntity summary,
+      NotificationState notifications, UserEntity? user, ReportState report,
+      AppLocalizations l10n) {
+    final sections = <Widget>[
+      _pGreeting(user, l10n),
+      _pHero(state, summary, l10n),
+      _pActions(user, report, l10n),
+      _pFigures(summary, user, l10n),
+      _pAttention(notifications, l10n),
+      _pActivity(summary.recentActivity, user, l10n),
+    ];
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        // Alerts first, edge to edge under the top bar (owner's request).
+        if (notifications.count > 0) _pAlertBand(notifications, l10n),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page, 20, AppSpacing.page, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < sections.length; i++) ...[
+                if (i > 0) const SizedBox(height: 16),
+                AppEntrance(index: i, child: sections[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   // ── Build ──
 
   @override
@@ -1268,13 +1751,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         onRefresh: _reload,
         child: LayoutBuilder(builder: (context, box) {
           final wide = box.maxWidth >= 840;
+          if (!wide) {
+            return _phoneBody(
+                state, summary, notifications, user, reportState, l10n);
+          }
           const gap = SizedBox(height: 20, width: 20);
-          final kpis = wide
-              ? _kpis(summary, user, l10n)
-              : _phoneKpis(summary, user, l10n);
-          final hero = wide
-              ? _hero(state, summary, l10n)
-              : _phoneHero(state, summary, l10n);
+          final kpis = _kpis(summary, user, l10n);
+          final hero = _hero(state, summary, l10n);
           final cash = _cash(summary.kpis, l10n);
 
           final alerts = _alertStrip(notifications, l10n);
@@ -1294,7 +1777,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   ],
                 ),
               )
-            else ...[hero, _phoneActions(user, reportState, l10n)],
+            else
+              hero,
             if (wide)
               Row(children: [
                 for (var i = 0; i < kpis.length; i++) ...[
@@ -1383,8 +1867,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       body = AppSkeletonList(rows: 5, semanticLabel: l10n.loading);
     }
 
-    // Phones have no bar: the greeting header scrolls with the page, as on
-    // the mobile board. Wide screens keep the company bar.
+    // Phones: the main top bar (☰, logo, company, bell), as on every main
+    // tab. Wide screens keep the company bar.
     final wideShell = AppShellScope.maybeOf(context)?.sidebarVisible ??
         MediaQuery.sizeOf(context).width >= 840;
     return Scaffold(
@@ -1396,8 +1880,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               icon: Icons.home_outlined,
               color: AppColors.primary,
             )
-          : null,
-      body: wideShell ? body : SafeArea(bottom: false, child: body),
+          : const AppMainTopBar(),
+      body: body,
     );
   }
 }

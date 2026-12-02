@@ -7,27 +7,19 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
-import 'app_drawer.dart'
-    show confirmLogout, navGroupLabel, roleLabelFor;
+import 'app_drawer.dart' show confirmLogout, navGroupLabel, roleLabelFor;
+import 'app_layout.dart';
 import 'app_motion.dart';
-import 'app_page_header.dart';
 import 'app_pressable.dart';
 
-/// The phone's More tab: everything that is not a bottom-bar tab, grouped
-/// like the web sidebar (Purchasing, Inventory, Intelligence, Administration),
-/// under the account card. Built from [appDestinations], so a user only sees
-/// what they may open. Screens open ON TOP of the tabs (pushed), with Back.
+/// The phone's More tab (Stitch "More"): the main top bar, the "More" title,
+/// the account card, then everything that is not a bottom-bar tab, grouped
+/// like the drawer (Purchasing, Inventory, Intelligence, Administration), and
+/// Settings (language, logout). Built from [appDestinations], so a user only
+/// sees what they may open, and every row opens its real screen (pushed on
+/// top of the tabs, with Back).
 class AppMorePage extends ConsumerWidget {
   const AppMorePage({super.key});
-
-  /// Icon tile colours per group, as on the mobile board.
-  static (Color, Color) _tint(NavGroup g) => switch (g) {
-        NavGroup.sales => (AppColors.successSoft, AppColors.successText),
-        NavGroup.purchasing => (const Color(0xFFFFF4ED), const Color(0xFFB93815)),
-        NavGroup.inventory => (const Color(0xFFEFF8FF), const Color(0xFF175CD3)),
-        NavGroup.intelligence => (AppColors.primarySoft, AppColors.primary),
-        _ => (AppColors.fill, AppColors.icon),
-      };
 
   static const _groups = [
     NavGroup.sales,
@@ -41,9 +33,16 @@ class AppMorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(authNotifierProvider.select((s) => s.user));
-    final locale = ref.watch(localeProvider);
 
     final sections = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
+        child: Semantics(
+          header: true,
+          child: Text(l10n.moreShort,
+              style: AppTheme.heading(size: 30, height: 1.2)),
+        ),
+      ),
       if (user != null)
         _AccountCard(
           initials: user.initials,
@@ -64,7 +63,6 @@ class AppMorePage extends ConsumerWidget {
               for (final d in items)
                 _Item(
                   icon: d.icon,
-                  tint: _tint(g),
                   label: d.sidebarLabel(l10n),
                   onTap: () => context.push(d.route),
                 ),
@@ -75,30 +73,13 @@ class AppMorePage extends ConsumerWidget {
         children: [
           _Item(
             icon: Icons.language_outlined,
-            tint: _tint(NavGroup.admin),
             label: l10n.language,
-            trailing: SegmentedButton<String>(
-              showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                textStyle: AppTheme.font(size: 13, weight: FontWeight.w600),
-              ),
-              segments: const [
-                ButtonSegment(value: 'en', label: Text('EN')),
-                ButtonSegment(value: 'fr', label: Text('FR')),
-              ],
-              selected: {locale.languageCode},
-              onSelectionChanged: (s) => ref
-                  .read(localeProvider.notifier)
-                  .setLocale(Locale(s.first)),
-            ),
+            trailing: const _LanguageSwitch(),
           ),
           _Item(
-            icon: Icons.logout_outlined,
-            tint: (AppColors.dangerSoft, AppColors.dangerText),
+            icon: Icons.logout,
             label: l10n.logout,
-            labelColor: AppColors.dangerText,
-            chevron: false,
+            color: AppColors.dangerText,
             onTap: () => confirmLogout(context, ref, l10n),
           ),
         ],
@@ -107,11 +88,7 @@ class AppMorePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: l10n.moreShort,
-        icon: Icons.grid_view_outlined,
-        color: AppColors.primary,
-      ),
+      appBar: const AppMainTopBar(),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -123,6 +100,14 @@ class AppMorePage extends ConsumerWidget {
   }
 }
 
+BoxDecoration _cardDecoration() => BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.sheet),
+      border: Border.all(color: AppColors.border),
+      boxShadow: AppColors.cardShadow,
+    );
+
+/// White card: navy initials tile, name, role · company. Opens My profile.
 class _AccountCard extends StatelessWidget {
   final String initials;
   final String name;
@@ -140,49 +125,47 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: semanticLabel,
-      color: AppColors.sidebar,
-      hoverColor: AppColors.sidebarHover,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(children: [
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(14),
+    return DecoratedBox(
+      decoration: _cardDecoration(),
+      child: AppPressable(
+        onTap: onTap,
+        semanticLabel: '$semanticLabel: $name, $detail',
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        hoverColor: AppColors.surfaceAlt,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: BorderRadius.circular(AppRadius.sheet),
+              ),
+              child: Text(initials,
+                  style: AppTheme.heading(size: 20, color: Colors.white)),
             ),
-            child: Text(initials,
-                style: AppTheme.heading(size: 15, color: Colors.white)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.font(
-                        size: 15,
-                        weight: FontWeight.w600,
-                        color: Colors.white)),
-                const SizedBox(height: 2),
-                Text(detail,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.font(
-                        size: 12, color: AppColors.textOnInkMuted)),
-              ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.titleMd.copyWith(fontSize: 19)),
+                  const SizedBox(height: 2),
+                  Text(detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.bodyMd
+                          .copyWith(color: AppColors.textSecondary)),
+                ],
+              ),
             ),
-          ),
-          const Icon(Icons.chevron_right, color: AppColors.sidebarText),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -200,29 +183,23 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 18, 4, 6),
+          padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
           child: Semantics(
             header: true,
-            child: Text(label.toUpperCase(),
-                style: AppTheme.font(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: AppColors.iconMuted,
-                    letterSpacing: 0.5)),
+            child: Text(label.toUpperCase(), style: AppTheme.labelSm),
           ),
         ),
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
+          decoration: _cardDecoration(),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             for (var i = 0; i < children.length; i++) ...[
               if (i > 0)
                 const Divider(
-                    height: 1, indent: 54, color: Color(0xFFF0F1F4)),
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: AppColors.border),
               children[i],
             ],
           ]),
@@ -232,51 +209,37 @@ class _Group extends StatelessWidget {
   }
 }
 
+/// One row: plain icon, label, chevron (red for Logout).
 class _Item extends StatelessWidget {
   final IconData icon;
-  final (Color, Color) tint;
   final String label;
-  final Color? labelColor;
+  final Color? color;
   final Widget? trailing;
-  final bool chevron;
   final VoidCallback? onTap;
 
   const _Item({
     required this.icon,
-    required this.tint,
     required this.label,
-    this.labelColor,
+    this.color,
     this.trailing,
-    this.chevron = true,
     this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final fg = color ?? AppColors.textPrimary;
     final row = Container(
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
       child: Row(children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: tint.$1,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(icon, size: 17, color: tint.$2),
-        ),
-        const SizedBox(width: 12),
+        Icon(icon, size: 24, color: color ?? AppColors.textPrimary),
+        const SizedBox(width: 16),
         Expanded(
-          child: Text(label,
-              style: AppTheme.font(
-                  size: 15,
-                  weight: FontWeight.w500,
-                  color: labelColor ?? AppColors.textPrimary)),
+          child: Text(label, style: AppTheme.bodyLg.copyWith(color: fg)),
         ),
-        ?trailing,
-        if (onTap != null && chevron)
-          const Icon(Icons.chevron_right, size: 20, color: AppColors.textMuted),
+        if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
+        Icon(Icons.chevron_right,
+            size: 22, color: color ?? AppColors.iconMuted),
       ]),
     );
     if (onTap == null) return row;
@@ -286,6 +249,49 @@ class _Item extends StatelessWidget {
       borderRadius: BorderRadius.zero,
       hoverColor: AppColors.surfaceAlt,
       child: row,
+    );
+  }
+}
+
+/// EN / FR: the current language on navy.
+class _LanguageSwitch extends ConsumerWidget {
+  const _LanguageSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final current = ref.watch(localeProvider).languageCode;
+    Widget segment(String code, String label) {
+      final selected = current == code;
+      return AppPressable(
+        onTap: () => ref.read(localeProvider.notifier).setLocale(Locale(code)),
+        selected: selected,
+        semanticLabel: '${l10n.language}: $label',
+        color: selected ? AppColors.sidebar : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        child: SizedBox(
+          width: 52,
+          height: 44,
+          child: Center(
+            child: Text(label,
+                style: AppTheme.font(
+                    size: 15,
+                    weight: FontWeight.w700,
+                    color: selected ? Colors.white : AppColors.textSecondary)),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [segment('en', 'EN'), segment('fr', 'FR')],
+      ),
     );
   }
 }

@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Forever One';
 
   @override
-  String get appTagline => 'Your business operating system';
+  String get appTagline => 'AI operating system for small businesses';
 
   @override
   String get login => 'Login';
@@ -1434,12 +1434,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifDaysOverdue(int days) {
-    return '$days days overdue';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
   }
 
   @override
   String notifDueInDays(int days) {
-    return 'Due in $days days';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Due in $days days',
+      one: 'Due tomorrow',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1447,12 +1459,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notifExpectedInDays(int days) {
-    return 'Expected in $days days';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Expected in $days days',
+      one: 'Expected tomorrow',
+      zero: 'Expected today',
+    );
+    return '$_temp0';
   }
 
   @override
   String notifDeliveryLate(int days) {
-    return '$days days late';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1881,4 +1906,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanCode => 'Scan a code';
+
+  @override
+  String get emailAddress => 'Email address';
+
+  @override
+  String get cityHint => 'e.g. Sfax';
+
+  @override
+  String get phoneHint => 'e.g. 74 123 456';
+
+  @override
+  String get emailHint => 'e.g. name@company.tn';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get copilot => 'Copilot';
+
+  @override
+  String get productsAndCategories => 'Products & categories';
+
+  @override
+  String get notifLateDeliveries => 'Late deliveries';
+
+  @override
+  String get pdfReport => 'PDF report';
+
+  @override
+  String notifExpectedLate(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return 'expected $date, $_temp0';
+  }
+
+  @override
+  String overduePayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue payments',
+      one: '1 overdue payment',
+      zero: 'No overdue payment',
+    );
+    return '$_temp0';
+  }
 }
