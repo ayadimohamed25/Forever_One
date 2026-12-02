@@ -653,6 +653,47 @@ class AppCardFooter extends StatelessWidget {
 
 // ═════════════════════════ Forms & detail pages ═════════════════════════
 
+/// The Stitch form field: light navy fill, no border (navy 2px when
+/// focused, red when in error), 16px text, no leading icon.
+InputDecoration appFieldDecoration({
+  String? hint,
+  String? suffix,
+  String? errorText,
+}) {
+  OutlineInputBorder border([Color? c, double w = 1]) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderSide:
+            c == null ? BorderSide.none : BorderSide(color: c, width: w),
+      );
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: AppTheme.font(size: 16, color: AppColors.textMuted),
+    errorText: errorText,
+    // A suffix widget, not suffixText: the text one only shows once the
+    // field has focus or a value, so an empty price lost its "DT".
+    suffixIcon: suffix == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Text(suffix,
+                style: AppTheme.font(
+                    size: 15,
+                    weight: FontWeight.w500,
+                    color: AppColors.textSecondary)),
+          ),
+    suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+    filled: true,
+    fillColor: AppColors.primarySoft,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    border: border(),
+    enabledBorder: border(),
+    disabledBorder: border(),
+    focusedBorder: border(AppColors.primary, 2),
+    errorBorder: border(AppColors.danger),
+    focusedErrorBorder: border(AppColors.danger, 2),
+  );
+}
+
 /// A form or detail section: section title and content in ONE flat white
 /// card (no card inside a card, no tinted field inside a white card).
 class AppFormSection extends StatelessWidget {
@@ -668,8 +709,8 @@ class AppFormSection extends StatelessWidget {
     super.key,
     this.title,
     required this.children,
-    this.padding = const EdgeInsets.all(16),
-    this.spacing = 14,
+    this.padding = const EdgeInsets.fromLTRB(18, 18, 18, 20),
+    this.spacing = 16,
     this.trailing,
   });
 
@@ -685,7 +726,7 @@ class AppFormSection extends StatelessWidget {
         color: AppColors.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderRadius: BorderRadius.circular(AppRadius.sheet),
           side: const BorderSide(color: AppColors.border),
         ),
         child: Padding(
@@ -699,7 +740,9 @@ class AppFormSection extends StatelessWidget {
                     Expanded(
                       child: Semantics(
                         header: true,
-                        child: Text(title!, style: AppTheme.titleMd),
+                        child: Text(title!,
+                            style: AppTheme.heading(
+                                size: 18, weight: FontWeight.w600)),
                       ),
                     ),
                     ?trailing,
@@ -807,7 +850,10 @@ class AppLabeledField extends StatelessWidget {
                       weight: FontWeight.w500,
                       color: AppColors.dangerText)),
           ]),
-          style: AppTheme.fieldLabel,
+          style: AppTheme.font(
+              size: 15,
+              weight: FontWeight.w500,
+              color: AppColors.textSecondary),
         ),
         const SizedBox(height: 6),
         child,
@@ -857,14 +903,9 @@ class AppTextField extends StatelessWidget {
         maxLines: maxLines,
         autofocus: autofocus,
         onChanged: onChanged,
-        style: AppTheme.font(size: 14),
-        decoration: InputDecoration(
-          hintText: hint,
-          errorText: errorText,
-          prefixIcon: icon != null ? Icon(icon, size: 20) : null,
-          suffixText: suffix,
-          suffixStyle: AppTheme.font(size: 14, color: AppColors.textSecondary),
-        ),
+        style: AppTheme.font(size: 16),
+        decoration: appFieldDecoration(
+            hint: hint, suffix: suffix, errorText: errorText),
       ),
     );
   }
@@ -897,11 +938,11 @@ class AppDropdown<T> extends StatelessWidget {
         isExpanded: true,
         items: items,
         onChanged: onChanged,
-        style: AppTheme.font(size: 14),
+        style: AppTheme.font(size: 16, color: AppColors.textPrimary),
         dropdownColor: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.control),
-        icon: const Icon(Icons.expand_more, color: AppColors.iconMuted),
-        decoration: InputDecoration(prefixIcon: Icon(icon, size: 20)),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        icon: const Icon(Icons.expand_more, color: AppColors.icon),
+        decoration: appFieldDecoration(),
       ),
     );
   }
@@ -1011,7 +1052,7 @@ class AppBottomActionBar extends StatelessWidget {
                   child: SizedBox(height: 48, child: child),
                 ),
               )
-            : SizedBox(width: double.infinity, height: 48, child: child),
+            : SizedBox(width: double.infinity, height: 56, child: child),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_motion.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/entities/stock_movement_history_entity.dart';
 import '../providers/product_provider.dart';
 import 'product_form_route.dart';
 
@@ -65,7 +66,9 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
   }
 
   ({String label, BadgeTone tone}) _stockStatus(
-      ProductEntity p, AppLocalizations l10n) {
+    ProductEntity p,
+    AppLocalizations l10n,
+  ) {
     if (!p.isActive) return (label: l10n.inactive, tone: BadgeTone.neutral);
     if (p.currentStock <= 0) {
       return (label: l10n.statusOutOfStock, tone: BadgeTone.danger);
@@ -74,6 +77,265 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
       return (label: l10n.statusLowStock, tone: BadgeTone.warning);
     }
     return (label: l10n.ok, tone: BadgeTone.success);
+  }
+
+  static BoxDecoration get _card => BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(AppRadius.sheet),
+    border: Border.all(color: AppColors.border),
+    boxShadow: AppColors.cardShadow,
+  );
+
+  /// The full page (Stitch "Product details"): name + status, stock vs
+  /// minimum, general information (the only place with the product code
+  /// and barcode), pricing & VAT, then the stock history.
+  Widget _phone(
+    ProductEntity p,
+    List<StockMovementHistoryEntity> history,
+    AppLocalizations l10n,
+  ) {
+    final status = !p.isActive
+        ? AppStatus.inactive
+        : p.currentStock <= 0
+        ? AppStatus.outOfStock
+        : p.isLowStock
+        ? AppStatus.lowStock
+        : AppStatus.inStock;
+    final barColor = p.currentStock <= 0
+        ? AppColors.danger
+        : p.isLowStock
+        ? AppColors.warning
+        : AppColors.success;
+    // Full bar = the max threshold, else three times the minimum.
+    final full = (p.maxThreshold ?? p.minThreshold * 3).clamp(1, 1 << 30);
+
+    Widget card(List<Widget> children, {EdgeInsets? padding}) => Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.gap),
+      padding: padding ?? const EdgeInsets.fromLTRB(20, 18, 20, 8),
+      decoration: _card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: AppTheme.labelSm.copyWith(fontSize: 13),
+      ),
+    );
+    List<Widget> rows(List<(String, String, bool)> items) => [
+      for (var i = 0; i < items.length; i++)
+        Container(
+          constraints: const BoxConstraints(minHeight: 52),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            border: i == items.length - 1
+                ? null
+                : const Border(bottom: BorderSide(color: AppColors.border)),
+          ),
+          child: Row(
+            children: [
+              Text(
+                items[i].$1,
+                style: AppTheme.font(size: 16, color: AppColors.textSecondary),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  items[i].$2,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: items[i].$3
+                      ? AppTheme.heading(size: 22, tabularFigures: true)
+                      : AppTheme.font(
+                          size: 16,
+                          weight: FontWeight.w600,
+                          // Only figures: a code's hyphen ("PRD-017") turns
+                          // wide with tabular figures.
+                          tabularFigures: !RegExp(r'[A-Za-z-]')
+                              .hasMatch(items[i].$2.replaceAll('DT', '')),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+    String? clean(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
+
+    final sections = <Widget>[
+      card(padding: const EdgeInsets.all(20), [
+        Text(p.name, style: AppTheme.heading(size: 22)),
+        const SizedBox(height: 4),
+        Text(
+          p.categoryName ?? l10n.noCategory,
+          style: AppTheme.font(size: 16, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        Align(alignment: Alignment.centerLeft, child: AppStatusPill(status)),
+      ]),
+      card(padding: const EdgeInsets.all(20), [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                l10n.stockLeft('${p.currentStock < 0 ? 0 : p.currentStock}'),
+                style: AppTheme.heading(size: 30, tabularFigures: true),
+              ),
+            ),
+            Text(
+              l10n.minimumN(p.minThreshold),
+              style: AppTheme.font(
+                size: 16,
+                tabularFigures: true,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppMeter(
+          value: (p.currentStock / full).clamp(0.0, 1.0).toDouble(),
+          color: barColor,
+          height: 10,
+        ),
+      ]),
+      card([
+        label(l10n.generalInfo),
+        ...rows([
+          if (clean(p.sku) != null) (l10n.productCode, p.sku!.trim(), false),
+          if (clean(p.barcode) != null)
+            (l10n.barcode, p.barcode!.trim(), false),
+          (l10n.category, p.categoryName ?? l10n.noCategory, false),
+          if (clean(p.supplierName) != null)
+            (l10n.defaultSupplier, p.supplierName!, false),
+          (l10n.unit, p.unit, false),
+          if (clean(p.purchaseUnit) != null)
+            (
+              l10n.purchaseUnit,
+              p.unitsPerPurchase > 1
+                  ? l10n.unitsOf(p.purchaseUnit!.trim(), p.unitsPerPurchase)
+                  : p.purchaseUnit!.trim(),
+              false,
+            ),
+          if (clean(p.shelfLocation) != null)
+            (l10n.shelfLocation, p.shelfLocation!.trim(), false),
+        ]),
+      ]),
+      card([
+        label(l10n.pricingAndVat),
+        ...rows([
+          (l10n.priceHt, formatDT(p.price), false),
+          (l10n.vatRate, '${p.vatRate.toStringAsFixed(0)}%', false),
+          (l10n.priceTtc, formatDT(p.priceTtc), true),
+          (l10n.cost, formatDT(p.cost), false),
+          (
+            l10n.marginAmount,
+            '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
+            false,
+          ),
+        ]),
+      ]),
+      card([
+        label(l10n.stockHistory),
+        if (history.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              l10n.noStockHistory,
+              style: AppTheme.font(size: 15, color: AppColors.textSecondary),
+            ),
+          )
+        else
+          for (var i = 0; i < history.length; i++)
+            _historyRow(history[i], l10n, last: i == history.length - 1),
+      ]),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < sections.length; i++)
+          AppEntrance(index: i, stagger: AppMotion.stagger, child: sections[i]),
+      ],
+    );
+  }
+
+  /// "↗ Out · Dépôt Principal · 12/11/2026 · −3" (In: green ↓ and +36).
+  Widget _historyRow(
+    StockMovementHistoryEntity h,
+    AppLocalizations l10n, {
+    required bool last,
+  }) {
+    final (String name, IconData icon) = switch (h.type) {
+      'in' => (l10n.stockIn, Icons.south),
+      'out' => (l10n.stockOut, Icons.north_east),
+      'transfer' => (l10n.transfer, Icons.swap_horiz),
+      _ => (l10n.correction, Icons.tune),
+    };
+    final incoming = h.isIncoming;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: incoming ? AppColors.successSoft : AppColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+            ),
+            child: Icon(
+              icon,
+              size: 22,
+              color: incoming ? AppColors.successText : AppColors.iconMuted,
+              semanticLabel: name,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: AppTheme.font(size: 16, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    if (h.warehouseName != null) h.warehouseName!,
+                    formatDate(h.createdAt),
+                  ].join(' · '),
+                  style: AppTheme.font(
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${incoming ? '+' : '−'}${h.quantity}',
+            style: AppTheme.font(
+              size: 18,
+              weight: FontWeight.w600,
+              tabularFigures: true,
+              color: incoming ? AppColors.successText : AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -93,6 +355,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
       );
     }
 
+    if (!widget.compact) return _phone(p, state.history, l10n);
     final status = _stockStatus(p, l10n);
     final cat = productCategoryColor(p) ?? AppColors.primary;
     // The bar's full width is the max threshold, else four times the minimum.
@@ -100,45 +363,57 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
     final stockColor = p.currentStock <= 0
         ? AppColors.danger
         : p.isLowStock
-            ? AppColors.warning
-            : AppColors.success;
-    final history =
-        widget.compact ? state.history.take(5).toList() : state.history;
+        ? AppColors.warning
+        : AppColors.success;
+    final history = widget.compact
+        ? state.history.take(5).toList()
+        : state.history;
 
     final sections = <Widget>[
-      Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: cat.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(AppRadius.control),
-          ),
-          child: Text(AppAvatar.initialsOf(p.name),
+      Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: cat.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.control),
+            ),
+            child: Text(
+              AppAvatar.initialsOf(p.name),
               style: AppTheme.font(
-                  size: 15, weight: FontWeight.w700, color: cat)),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(right: widget.compact ? 32 : 0),
-                child:
-                    Text(p.name, maxLines: 2, style: AppTheme.heading(size: 18)),
+                size: 15,
+                weight: FontWeight.w700,
+                color: cat,
               ),
-              Text(
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(right: widget.compact ? 32 : 0),
+                  child: Text(
+                    p.name,
+                    maxLines: 2,
+                    style: AppTheme.heading(size: 18),
+                  ),
+                ),
+                Text(
                   [
                     if ((p.sku ?? '').trim().isNotEmpty) p.sku!,
                     p.categoryName ?? l10n.noCategory,
                   ].join(' · '),
-                  style: AppTheme.label),
-            ],
+                  style: AppTheme.label,
+                ),
+              ],
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
       const SizedBox(height: 12),
       Wrap(
         spacing: 8,
@@ -154,103 +429,141 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
         ],
       ),
       const SizedBox(height: 16),
-      Row(children: [
-        Expanded(
-          child: AppStatTile(
-            label: l10n.stock,
-            value: '${p.currentStock} ${p.unit}',
-            color: AppColors.textOn(stockColor),
+      Row(
+        children: [
+          Expanded(
+            child: AppStatTile(
+              label: l10n.stock,
+              value: '${p.currentStock} ${p.unit}',
+              color: AppColors.textOn(stockColor),
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-            child: AppStatTile(label: l10n.priceTtc, value: formatDT(p.priceTtc))),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: AppStatTile(
+              label: l10n.priceTtc,
+              value: formatDT(p.priceTtc),
+            ),
+          ),
+        ],
+      ),
       AppPanelSection(
         title: '${l10n.minThreshold}: ${p.minThreshold}',
         child: AppMeter(
-            value: p.currentStock / capacity, color: stockColor, height: 8),
+          value: p.currentStock / capacity,
+          color: stockColor,
+          height: 8,
+        ),
       ),
       AppPanelSection(
         title: l10n.pricingAndVat,
-        child: Column(children: [
-          AppInfoRow(
+        child: Column(
+          children: [
+            AppInfoRow(
               icon: Icons.sell_outlined,
               label: l10n.priceHt,
-              value: formatDT(p.price)),
-          AppInfoRow(
+              value: formatDT(p.price),
+            ),
+            AppInfoRow(
               icon: Icons.shopping_bag_outlined,
               label: l10n.cost,
-              value: formatDT(p.cost)),
-          AppInfoRow(
+              value: formatDT(p.cost),
+            ),
+            AppInfoRow(
               icon: Icons.trending_up,
               label: l10n.marginAmount,
-              value: '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%'),
-          AppInfoRow(
+              value:
+                  '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
+            ),
+            AppInfoRow(
               icon: Icons.percent,
               label: l10n.vatRate,
-              value: '${p.vatRate.toStringAsFixed(0)} %'),
-        ]),
+              value: '${p.vatRate.toStringAsFixed(0)} %',
+            ),
+          ],
+        ),
       ),
       if (!widget.compact)
         AppPanelSection(
           title: l10n.generalInfo,
-          child: Column(children: [
-            if (p.barcode != null && p.barcode!.trim().isNotEmpty)
-              AppInfoRow(
-                  icon: Icons.qr_code, label: l10n.barcode, value: p.barcode!),
-            if (p.supplierName != null)
-              AppInfoRow(
+          child: Column(
+            children: [
+              if (p.barcode != null && p.barcode!.trim().isNotEmpty)
+                AppInfoRow(
+                  icon: Icons.qr_code,
+                  label: l10n.barcode,
+                  value: p.barcode!,
+                ),
+              if (p.supplierName != null)
+                AppInfoRow(
                   icon: Icons.local_shipping_outlined,
                   label: l10n.defaultSupplier,
-                  value: p.supplierName!),
-            if (p.shelfLocation != null && p.shelfLocation!.trim().isNotEmpty)
-              AppInfoRow(
+                  value: p.supplierName!,
+                ),
+              if (p.shelfLocation != null && p.shelfLocation!.trim().isNotEmpty)
+                AppInfoRow(
                   icon: Icons.place_outlined,
                   label: l10n.shelfLocation,
-                  value: p.shelfLocation!),
-            if (p.description != null && p.description!.trim().isNotEmpty)
-              AppInfoRow(
+                  value: p.shelfLocation!,
+                ),
+              if (p.description != null && p.description!.trim().isNotEmpty)
+                AppInfoRow(
                   icon: Icons.notes_outlined,
                   label: l10n.description,
-                  value: p.description!),
-          ]),
+                  value: p.description!,
+                ),
+            ],
+          ),
         ),
       AppPanelSection(
         title: l10n.stockHistory,
         child: history.isEmpty
             ? Text(l10n.noStockHistory, style: AppTheme.label)
-            : Column(children: [
-                for (final h in history)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: const BoxDecoration(
-                      border:
-                          Border(bottom: BorderSide(color: AppColors.border)),
-                    ),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(h.warehouseName ?? '—', style: AppTheme.body),
-                            Text(formatDate(h.createdAt),
-                                style: AppTheme.label),
-                          ],
+            : Column(
+                children: [
+                  for (final h in history)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: AppColors.border),
                         ),
                       ),
-                      Text('${h.isIncoming ? '+' : '−'}${h.quantity}',
-                          style: AppTheme.font(
-                            size: 14,
-                            weight: FontWeight.w700,
-                            tabularFigures: true,
-                            color: AppColors.textOn(h.isIncoming
-                                ? AppColors.success
-                                : AppColors.warning),
-                          )),
-                    ]),
-                  ),
-              ]),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  h.warehouseName ?? '—',
+                                  style: AppTheme.body,
+                                ),
+                                Text(
+                                  formatDate(h.createdAt),
+                                  style: AppTheme.label,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '${h.isIncoming ? '+' : '−'}${h.quantity}',
+                            style: AppTheme.font(
+                              size: 14,
+                              weight: FontWeight.w700,
+                              tabularFigures: true,
+                              color: AppColors.textOn(
+                                h.isIncoming
+                                    ? AppColors.success
+                                    : AppColors.warning,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
       ),
     ];
 
@@ -263,4 +576,3 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
     );
   }
 }
-

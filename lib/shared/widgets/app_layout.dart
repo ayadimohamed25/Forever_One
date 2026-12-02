@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -115,6 +116,7 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.subtitle,
     this.close,
     this.onBack,
+    this.backRoute = '/',
     this.actions = const [],
   });
 
@@ -129,6 +131,9 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Replaces the default pop (to confirm discarding a form, say).
   final VoidCallback? onBack;
+
+  /// Where back goes when there is nothing to pop (drawer pages).
+  final String backRoute;
 
   final List<Widget> actions;
 
@@ -160,7 +165,17 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
                     icon: asCross ? Icons.close : Icons.arrow_back,
                     tooltip: asCross ? l10n.close : l10n.back,
                     color: AppColors.textPrimary,
-                    onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                    onTap: onBack ??
+                        () {
+                          // A page the drawer opened replaced the route, so
+                          // there is nothing to pop: go to its parent.
+                          final nav = Navigator.of(context);
+                          if (nav.canPop()) {
+                            nav.pop();
+                          } else {
+                            GoRouter.maybeOf(context)?.go(backRoute);
+                          }
+                        },
                   ),
                   const SizedBox(width: 8),
                   Expanded(

@@ -2136,4 +2136,77 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chooseAction => 'Choisir';
+
+  @override
+  String get searchByNameOrCode => 'Rechercher par nom ou code';
+
+  @override
+  String get productCode => 'Code produit';
+
+  @override
+  String minimumN(int count) {
+    return 'Minimum $count';
+  }
+
+  @override
+  String unitsOf(String unit, int count) {
+    return '$unit de $count';
+  }
+
+  @override
+  String get selectWarehouse2 => 'Choisir un dépôt';
+
+  @override
+  String get enterQuantity => 'Saisir la quantité';
+
+  @override
+  String get reasonNotes => 'Motif / notes';
+
+  @override
+  String get reasonHint => 'Ajoutez une référence ou un motif…';
+
+  @override
+  String get hintProductName => 'Nom du produit';
+
+  @override
+  String get hintDescription => 'Description facultative';
+
+  @override
+  String get hintSaleUnit => 'ex. pièce, bouteille, kg';
+
+  @override
+  String get hintPurchaseUnit => 'ex. carton, pack, sac';
+
+  @override
+  String get hintUnitsPer => 'ex. 12';
+
+  @override
+  String get hintShelf => 'ex. Rayon A3';
+
+  @override
+  String get hintNotes => 'Notes supplémentaires…';
+
+  @override
+  String get noSupplier => 'Aucun fournisseur';
+
+  @override
+  String get hintCategoryName => 'ex. Conserves';
+
+  @override
+  String get hintWarehouseName => 'ex. Magasin principal';
+
+  @override
+  String get hintWarehouseCode => 'ex. WH-02';
+
+  @override
+  String get hintLocation => 'ex. Sfax, Route de Tunis';
+
+  @override
+  String get hintAddress => 'Rue, ville';
+
+  @override
+  String get hintManager => 'Nom du responsable';
+
+  @override
+  String get hintPhone => 'ex. 20 123 456';
 }

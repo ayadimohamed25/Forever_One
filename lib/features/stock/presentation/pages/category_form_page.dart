@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/category_entity.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 
 /// What the form gives back to the categories page.
-typedef CategoryFormResult = ({String name, String? description, String? colorHex});
+typedef CategoryFormResult = ({
+  String name,
+  String? description,
+  String? colorHex,
+});
 
 /// The only colours a category can take — all from the app palette.
 const categoryPalette = AppColors.categorySwatches;
@@ -54,9 +58,11 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
     // Keep the saved colour when it is one of ours, otherwise start on the accent.
     final saved = e?.colorHex?.toUpperCase();
-    final current = _legacySwatches[saved?.toUpperCase()] ?? saved?.toUpperCase();
-    colorHex =
-        categoryPalette.contains(current) ? current! : categoryPalette.first;
+    final current =
+        _legacySwatches[saved?.toUpperCase()] ?? saved?.toUpperCase();
+    colorHex = categoryPalette.contains(current)
+        ? current!
+        : categoryPalette.first;
   }
 
   @override
@@ -69,11 +75,11 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
   void _save() {
     if (!canSave) return;
     Navigator.of(context).pop((
-    name: nameController.text.trim(),
-    description: descriptionController.text.trim().isEmpty
-        ? null
-        : descriptionController.text.trim(),
-    colorHex: colorHex,
+      name: nameController.text.trim(),
+      description: descriptionController.text.trim().isEmpty
+          ? null
+          : descriptionController.text.trim(),
+      colorHex: colorHex,
     ));
   }
 
@@ -110,81 +116,83 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editCategory : l10n.newCategory,
         subtitle: isEdit ? widget.existing!.name : null,
-        icon: Icons.category_outlined,
-        color: AppColors.accent,
-        showMenuButton: false,
+        close: true,
       ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          AppFormSection(
-            title: l10n.generalInfo,
+            padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              AppTextField(
-                controller: nameController,
-                label: l10n.name,
-                required: true,
-                icon: Icons.label_outline,
-                autofocus: !isEdit,
-              ),
-              AppTextField(
-                controller: descriptionController,
-                label: l10n.description,
-                maxLines: 2,
-              ),
-            ],
-          ),
-          AppFormSection(
-            title: l10n.color,
-            children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [for (final hex in categoryPalette) _swatch(hex)],
-              ),
-              const SizedBox(height: 4),
-              // Preview of how the category will appear in the list.
-              Row(
+              AppFormSection(
+                title: l10n.generalInfo,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(Icons.label_outline, size: 20, color: color),
+                  AppTextField(
+                    controller: nameController,
+                    label: l10n.name,
+                    required: true,
+                    icon: Icons.label_outline,
+                    hint: l10n.hintCategoryName,
+                    autofocus: !isEdit,
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      nameController.text.trim().isEmpty
-                          ? l10n.category
-                          : nameController.text.trim(),
-                      maxLines: 2,
-                      style: AppTheme.rowTitle,
-                    ),
+                  AppTextField(
+                    controller: descriptionController,
+                    label: l10n.description,
+                    hint: l10n.hintDescription,
+                    maxLines: 2,
+                  ),
+                ],
+              ),
+              AppFormSection(
+                title: l10n.color,
+                children: [
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [for (final hex in categoryPalette) _swatch(hex)],
+                  ),
+                  const SizedBox(height: 4),
+                  // Preview of how the category will appear in the list.
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.label_outline,
+                          size: 20,
+                          color: color,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          nameController.text.trim().isEmpty
+                              ? l10n.category
+                              : nameController.text.trim(),
+                          maxLines: 2,
+                          style: AppTheme.rowTitle,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
-        ],
-      ),
         ),
       ),
-      bottomNavigationBar: AppBottomActionBar(
-        child: FilledButton(
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
-        ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }

@@ -238,6 +238,10 @@ class AppDataTable<T> extends StatefulWidget {
   /// Phones: a scan button in the search field (Stock).
   final VoidCallback? onScan;
 
+  /// Phones: show the [tabs] as chips. Off where the summary cards already
+  /// pick them (Stock: its chips are the categories).
+  final bool phoneTabChips;
+
   const AppDataTable({
     super.key,
     required this.columns,
@@ -264,6 +268,7 @@ class AppDataTable<T> extends StatefulWidget {
     this.phoneTitle,
     this.phoneCount,
     this.onScan,
+    this.phoneTabChips = true,
   });
 
   /// Width of the side panel on wide screens.
@@ -395,6 +400,8 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
       text: TextSpan(text: text, style: style),
       maxLines: 1,
       textDirection: TextDirection.ltr,
+      // The cells follow the system text size, so the measure must too.
+      textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     return tp.width;
   }
@@ -405,9 +412,10 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   Map<int, double> _columnWidths(List<int> visible, List<T> rows,
       {bool headers = true}) {
     final head = AppTheme.font(size: 12, weight: FontWeight.w500);
+    // Phones draw values at 17 bold (AppCellText), so measure them so.
     final value = AppTheme.font(
-      size: 14,
-      weight: FontWeight.w600,
+      size: headers ? 14 : 17,
+      weight: headers ? FontWeight.w600 : FontWeight.w700,
       tabularFigures: true,
     );
     final chip = AppTheme.font(size: 12, weight: FontWeight.w500);
@@ -430,7 +438,10 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           !headers && c.phoneMeasure != null ? c.phoneMeasure! : c.measure!;
       for (final r in rows) {
         final t = measure(r);
-        final tw = c.chip ? _textWidth(t, chip) + 30 : _textWidth(t, value);
+        // A phone measure is a pill label ("Out of stock"): add its padding.
+        final tw = c.chip || (!headers && c.phoneMeasure != null)
+            ? _textWidth(t, chip) + 30
+            : _textWidth(t, value);
         if (tw > w) w = tw;
       }
       widths[i] = (w + 2).clamp(32, c.maxWidth).toDouble();
@@ -767,7 +778,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
               onAdd: widget.onAdd,
               addLabel: widget.addLabel,
             ),
-          if (!wide && tabs != null)
+          if (!wide && tabs != null && widget.phoneTabChips)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: kit.AppFilterChips<int>(
@@ -1643,7 +1654,8 @@ class AppCellText extends StatelessWidget {
     if (sub == null || sub!.isEmpty) return main;
     final subText = Text(
       sub!,
-      maxLines: 1,
+      // Phones: two lines, so a description is not cut off.
+      maxLines: phone ? 2 : 1,
       overflow: TextOverflow.ellipsis,
       style: AppTheme.font(
           size: phone ? 15 : 12, color: AppColors.textSecondary),

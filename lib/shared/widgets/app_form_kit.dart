@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_pressable.dart';
+import 'app_widgets.dart' show appFieldDecoration;
 
 // The form pieces of the Stitch "New sale" / "New purchase" screens:
 //
@@ -77,23 +78,9 @@ class AppFieldLabel extends StatelessWidget {
       );
 }
 
-InputDecoration _filled(String? hint) {
-  final none = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.card),
-    borderSide: BorderSide.none,
-  );
-  return InputDecoration(
-    hintText: hint,
-    hintStyle: AppTheme.font(size: 17, color: AppColors.textMuted),
-    filled: true,
-    fillColor: AppColors.primarySoft,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    border: none,
-    enabledBorder: none,
-    focusedBorder: none.copyWith(
-        borderSide: const BorderSide(color: AppColors.primary, width: 2)),
-  );
-}
+InputDecoration _filled(String? hint) =>
+    appFieldDecoration(hint: hint).copyWith(
+        hintStyle: AppTheme.font(size: 17, color: AppColors.textMuted));
 
 /// A light navy filled text field.
 class AppFilledField extends StatelessWidget {
@@ -149,12 +136,17 @@ class AppFilledDropdown<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.selectedLabel,
   });
 
   final String hint;
   final T? value;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?> onChanged;
+
+  /// The text shown in the closed field for an item, when it should be
+  /// shorter than the menu's line (the name without "· 26 carton").
+  final String Function(T value)? selectedLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +155,16 @@ class AppFilledDropdown<T> extends StatelessWidget {
       items: items,
       onChanged: onChanged,
       isExpanded: true,
+      selectedItemBuilder: selectedLabel == null
+          ? null
+          : (context) => [
+                for (final item in items)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(selectedLabel!(item.value as T),
+                        maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
       icon: const Icon(Icons.expand_more, color: AppColors.icon),
       style: AppTheme.font(size: 17),
       decoration: _filled(hint),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
@@ -98,8 +101,32 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     AppTableColumn(
       label: l10n.warehouse,
       sortValue: (w) => w.name.toLowerCase(),
-      cell: (w) =>
-          AppCellText(w.name, strong: true, maxLines: 2, sub: w.location),
+      cell: (w) => Builder(builder: (context) {
+        if (!AppTableWidth.isPhone(context)) {
+          return AppCellText(w.name,
+              strong: true, maxLines: 2, sub: w.location);
+        }
+        // Phones (Stitch "Warehouses"): name, place, then the manager.
+        final grey = AppTheme.font(size: 15, color: AppColors.textSecondary);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(w.name,
+                maxLines: 2,
+                style: AppTheme.font(size: 17, weight: FontWeight.w600)),
+            if ((w.location ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(w.location!, maxLines: 1, style: grey),
+            ],
+            if ((w.managerName ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text('${l10n.manager} · ${w.managerName}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: grey),
+            ],
+          ],
+        );
+      }),
     ),
     AppTableColumn(
       label: l10n.manager,
@@ -122,16 +149,32 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
       numeric: true,
       measure: (w) => formatDT(w.stockValue),
       sortValue: (w) => w.stockValue,
-      cell: (w) => AppCellText(formatDT(w.stockValue), numeric: true),
+      // Phones: the value, then "17 products" under it (the status pill
+      // stacks below).
+      cell: (w) => Builder(
+        builder: (context) => !AppTableWidth.isPhone(context)
+            ? AppCellText(formatDT(w.stockValue), numeric: true)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  AppCellText(formatDT(w.stockValue), numeric: true),
+                  const SizedBox(height: 2),
+                  Text(l10n.productsCount(w.productCount),
+                      maxLines: 1,
+                      style: AppTheme.font(
+                          size: 15, color: AppColors.textSecondary)),
+                ],
+              ),
+      ),
     ),
     AppTableColumn(
       label: l10n.status,
       chip: true,
       measure: (w) => w.isActive ? l10n.active : l10n.inactive,
       sortValue: (w) => w.isActive ? 0 : 1,
-      cell: (w) => w.isActive
-          ? AppBadge(label: l10n.active, tone: BadgeTone.success)
-          : AppBadge(label: l10n.inactive, tone: BadgeTone.neutral),
+      cell: (w) =>
+          AppStatusPill(w.isActive ? AppStatus.active : AppStatus.inactive),
     ),
   ];
 
@@ -169,7 +212,15 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppDetailTopBar(
+              backRoute: '/products',
+              title: l10n.warehouses,
+              subtitle: state.warehouses.isEmpty
+                  ? null
+                  : l10n.warehousesCount(state.warehouses.length),
+            )
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchWarehouses,
@@ -186,8 +237,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               subtitle: subtitle,
               icon: Icons.warehouse_outlined,
               color: AppColors.stock,
-              actions: [
-              ],
+              actions: [],
             ),
       body: state.isLoading
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -214,6 +264,16 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                 columns: _columns(l10n),
                 rows: state.warehouses,
                 initialSortColumn: 0,
+                phoneLeading: (_) => Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                  ),
+                  child: const Icon(Icons.warehouse_outlined,
+                      color: AppColors.primary, size: 26),
+                ),
                 onRowTap: (w) => _openForm(l10n, existing: w),
                 rowMenu: (w) => _rowMenu(w, l10n),
                 searchText: (w) =>
@@ -233,7 +293,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
             ),
       floatingActionButton: AppAddFab(
         onPressed: () => _openForm(l10n),
-        label: l10n.warehouse,
+        label: l10n.newWarehouse,
       ),
     );
   }

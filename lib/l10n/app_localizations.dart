@@ -3739,6 +3739,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose'**
   String get chooseAction;
+
+  /// No description provided for @searchByNameOrCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name or code'**
+  String get searchByNameOrCode;
+
+  /// No description provided for @productCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Product code'**
+  String get productCode;
+
+  /// No description provided for @minimumN.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum {count}'**
+  String minimumN(int count);
+
+  /// No description provided for @unitsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit} of {count}'**
+  String unitsOf(String unit, int count);
+
+  /// No description provided for @selectWarehouse2.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a warehouse'**
+  String get selectWarehouse2;
+
+  /// No description provided for @enterQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter quantity'**
+  String get enterQuantity;
+
+  /// No description provided for @reasonNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason / notes'**
+  String get reasonNotes;
+
+  /// No description provided for @reasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add any reference numbers or reasons…'**
+  String get reasonHint;
+
+  /// No description provided for @hintProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get hintProductName;
+
+  /// No description provided for @hintDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional description'**
+  String get hintDescription;
+
+  /// No description provided for @hintSaleUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. piece, bottle, kg'**
+  String get hintSaleUnit;
+
+  /// No description provided for @hintPurchaseUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. carton, pack, bag'**
+  String get hintPurchaseUnit;
+
+  /// No description provided for @hintUnitsPer.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 12'**
+  String get hintUnitsPer;
+
+  /// No description provided for @hintShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Shelf A3'**
+  String get hintShelf;
+
+  /// No description provided for @hintNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional notes…'**
+  String get hintNotes;
+
+  /// No description provided for @noSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'No supplier'**
+  String get noSupplier;
+
+  /// No description provided for @hintCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Canned food'**
+  String get hintCategoryName;
+
+  /// No description provided for @hintWarehouseName.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Main store'**
+  String get hintWarehouseName;
+
+  /// No description provided for @hintWarehouseCode.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. WH-02'**
+  String get hintWarehouseCode;
+
+  /// No description provided for @hintLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sfax, Route de Tunis'**
+  String get hintLocation;
+
+  /// No description provided for @hintAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Street, city'**
+  String get hintAddress;
+
+  /// No description provided for @hintManager.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager name'**
+  String get hintManager;
+
+  /// No description provided for @hintPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 20 123 456'**
+  String get hintPhone;
 }
 
 class _AppLocalizationsDelegate

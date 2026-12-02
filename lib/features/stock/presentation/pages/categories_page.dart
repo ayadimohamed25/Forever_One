@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../../shared/widgets/app_data_table.dart';
 import '../../domain/entities/category_entity.dart';
@@ -100,6 +104,12 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     }
   }
 
+  /// Owner's rule: a category opens Stock filtered by it.
+  void _openStock(CategoryEntity c) {
+    ref.read(productListProvider.notifier).filterByCategory(c.id);
+    context.go('/products');
+  }
+
   // Category (colour dot + name, description under) | Products | ⋮.
   List<AppTableColumn<CategoryEntity>> _columns(AppLocalizations l10n) => [
     AppTableColumn(
@@ -124,8 +134,20 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
       label: l10n.colProducts,
       numeric: true,
       measure: (c) => '${c.productCount}',
+      phoneMeasure: (c) => l10n.productsCount(c.productCount),
       sortValue: (c) => c.productCount,
-      cell: (c) => AppCellText('${c.productCount}', numeric: true),
+      // Phones: "4 products" (no column title there).
+      cell: (c) => Builder(
+        builder: (context) => AppTableWidth.isPhone(context)
+            ? Text(l10n.productsCount(c.productCount),
+                maxLines: 1,
+                style: AppTheme.font(
+                    size: 16,
+                    weight: FontWeight.w500,
+                    tabularFigures: true,
+                    color: AppColors.textSecondary))
+            : AppCellText('${c.productCount}', numeric: true),
+      ),
     ),
   ];
 
@@ -158,7 +180,15 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppDetailTopBar(
+              backRoute: '/products',
+              title: l10n.categories,
+              subtitle: state.categories.isEmpty
+                  ? null
+                  : l10n.categoriesCount(state.categories.length),
+            )
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchCategories,
@@ -177,8 +207,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                   : '${state.categories.length} ${l10n.categories.toLowerCase()}',
               icon: Icons.category_outlined,
               color: AppColors.accent,
-              actions: [
-              ],
+              actions: [],
             ),
       body: state.isLoading
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -206,7 +235,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                 columns: _columns(l10n),
                 rows: state.categories,
                 initialSortColumn: 0,
-                onRowTap: (c) => _openForm(existing: c),
+                onRowTap: _openStock,
                 rowMenu: (c) => _rowMenu(c, l10n),
                 searchText: (c) => '${c.name} ${c.description ?? ''}',
                 searchHint: l10n.searchCategories,
@@ -216,7 +245,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
             ),
       floatingActionButton: AppAddFab(
         onPressed: () => _openForm(),
-        label: l10n.category,
+        label: l10n.newCategory,
       ),
     );
   }

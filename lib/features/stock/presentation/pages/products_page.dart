@@ -5,7 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_data_table.dart';
-import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/product_detail_body.dart';
@@ -17,7 +17,6 @@ import 'categories_page.dart';
 import 'product_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../shared/widgets/app_motion.dart';
 import '../../../../core/errors/error_text.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
@@ -127,44 +126,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     }
   }
 
-  /// Category chip: the same rounded pill as the status chips below it
-  /// (white with a grey border; selected = light indigo, indigo text).
-  Widget _categoryChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: AppPressable(
-        onTap: onTap,
-        selected: selected,
-        semanticLabel: label,
-        borderRadius: BorderRadius.circular(999),
-        color: selected ? AppColors.primarySoft : AppColors.surface,
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border.all(
-              color: selected ? AppColors.primaryBorder : AppColors.fieldBorder,
-            ),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            label,
-            style: AppTheme.font(
-              size: 13,
-              weight: FontWeight.w500,
-              color: selected ? AppColors.primaryText : AppColors.textLabel,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   double _priceTtc(ProductEntity p) => p.price * (1 + p.vatRate / 100);
 
   /// Stock figure: red when out, amber when at or below the minimum.
@@ -176,10 +137,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   Color? _categoryColor(ProductEntity p) => productCategoryColor(p);
 
+  AppStatus _status(ProductEntity p) => p.currentStock <= 0
+      ? AppStatus.outOfStock
+      : p.isLowStock
+      ? AppStatus.lowStock
+      : AppStatus.inStock;
+
   String _stockText(ProductEntity p, AppLocalizations l10n) =>
       p.currentStock <= 0
-          ? l10n.statusOutOfStock
-          : l10n.stockLeft('${p.currentStock}');
+      ? l10n.statusOutOfStock
+      : l10n.stockLeft('${p.currentStock}');
 
   String _margin(ProductEntity p) => p.price > 0
       ? '${((p.price - p.cost) / p.price * 100).toStringAsFixed(0)}%'
@@ -198,26 +165,58 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           // Phones hide the price column (no titles there to tell 7 from
           // 12.60): the price joins the category under the name.
           child: Builder(
-            builder: (context) => AppCellText(
-              p.name,
-              strong: true,
-              maxLines: 2,
-              sub: AppTableWidth.of(context) >= 600
-                  ? p.categoryName ?? l10n.noCategory
-                  : '${p.categoryName ?? l10n.noCategory} · ${formatDT(_priceTtc(p))}',
-              subLeading: dot == null ? null : AppColorDot(dot),
-            ),
+            builder: (context) {
+              if (AppTableWidth.of(context) >= 600) {
+                return AppCellText(
+                  p.name,
+                  strong: true,
+                  maxLines: 2,
+                  sub: p.categoryName ?? l10n.noCategory,
+                  subLeading: dot == null ? null : AppColorDot(dot),
+                );
+              }
+              // Phones (Stitch "Stock"): the name, then the category and the
+              // price incl. VAT in bold.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    keepUnitsTogether(p.name),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.font(size: 17, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${p.categoryName ?? l10n.noCategory}  •  ',
+                          style: AppTheme.font(
+                            size: 15,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: formatDT(_priceTtc(p)),
+                          style: AppTheme.font(
+                            size: 17,
+                            weight: FontWeight.w700,
+                            tabularFigures: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              );
+            },
           ),
         );
       },
-    ),
-    AppTableColumn(
-      label: l10n.colSku,
-      showFrom: 600,
-      maxWidth: 110,
-      measure: (p) => p.sku ?? '—',
-      sortValue: (p) => p.sku ?? '',
-      cell: (p) => AppCellText(p.sku ?? '—', color: AppColors.textSecondary),
     ),
     AppTableColumn(
       label: l10n.supplier,
@@ -231,46 +230,47 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       label: l10n.stock,
       numeric: true,
       measure: (p) => '${p.currentStock}',
-      phoneMeasure: (p) => _stockText(p, l10n),
+      phoneMeasure: (p) => _status(p).label(l10n),
       sortValue: (p) => p.currentStock,
-      cell: (p) => Builder(builder: (context) {
-        final phone = AppTableWidth.of(context) < 600;
-        final text = Text(
-          phone ? _stockText(p, l10n) : '${p.currentStock}',
-          maxLines: 1,
-          style: AppTheme.font(
-            size: 14,
-            weight: p.isLowStock || p.currentStock <= 0
-                ? FontWeight.w600
-                : FontWeight.w400,
-            color: _stockColor(p),
-            tabularFigures: true,
-          ),
-        );
-        if (!phone) return text;
-        // Phones: "7 left" over a small level bar (full at 3× the minimum).
-        final full = (p.minThreshold * 3).clamp(1, double.infinity);
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            text,
-            const SizedBox(height: 6),
-            SizedBox(
-              width: 56,
-              child: AppMeter(
-                value: (p.currentStock / full).clamp(0.04, 1).toDouble(),
-                color: p.currentStock <= 0
-                    ? AppColors.danger
-                    : p.isLowStock
-                        ? AppColors.warning
-                        : AppColors.success,
-                height: 5,
-              ),
+      cell: (p) => Builder(
+        builder: (context) {
+          final phone = AppTableWidth.of(context) < 600;
+          final text = Text(
+            phone ? _stockText(p, l10n) : '${p.currentStock}',
+            maxLines: 1,
+            style: AppTheme.font(
+              size: 14,
+              weight: p.isLowStock || p.currentStock <= 0
+                  ? FontWeight.w600
+                  : FontWeight.w400,
+              color: _stockColor(p),
+              tabularFigures: true,
             ),
-          ],
-        );
-      }),
+          );
+          if (!phone) return text;
+          // Phones (Stitch "Stock"): the status pill over "7 left".
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              AppStatusPill(_status(p)),
+              const SizedBox(height: 6),
+              Text(
+                l10n.stockLeft('${p.currentStock < 0 ? 0 : p.currentStock}'),
+                maxLines: 1,
+                style: AppTheme.font(
+                  size: 15,
+                  weight: FontWeight.w500,
+                  tabularFigures: true,
+                  color: p.currentStock <= 0 || p.isLowStock
+                      ? _stockColor(p)
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     ),
     AppTableColumn(
       label: l10n.colVat,
@@ -336,7 +336,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? const AppMainTopBar()
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchProducts,
@@ -393,45 +395,37 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       header: [
                         if (categories.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: SizedBox(
-                              height: 38,
-                              child: ListView(
-                                scrollDirection: Axis.horizontal,
-                                children: [
-                                  _categoryChip(
-                                    label: l10n.allCategories,
-                                    selected: state.categoryFilter == null,
-                                    onTap: () => ref
-                                        .read(productListProvider.notifier)
-                                        .filterByCategory(null),
-                                  ),
-                                  ...categories.map(
-                                    (c) => _categoryChip(
-                                      label: c.name,
-                                      selected: state.categoryFilter == c.id,
-                                      onTap: () => ref
-                                          .read(productListProvider.notifier)
-                                          .filterByCategory(
-                                            state.categoryFilter == c.id
-                                                ? null
-                                                : c.id,
-                                          ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            padding: const EdgeInsets.only(bottom: 14),
+                            child: AppFilterChips<String>(
+                              padding: EdgeInsets.zero,
+                              options: [
+                                AppChipOption(
+                                  value: '',
+                                  label: l10n.allCategories,
+                                ),
+                                for (final c in categories)
+                                  AppChipOption(value: c.id, label: c.name),
+                              ],
+                              selected: state.categoryFilter ?? '',
+                              onSelected: (id) => ref
+                                  .read(productListProvider.notifier)
+                                  .filterByCategory(id.isEmpty ? null : id),
                             ),
                           ),
                       ],
                       columns: _columns(l10n),
                       rows: state.products,
-                      initialSortColumn: 0,
+                      phoneTitle: l10n.stock,
+                      phoneCount: l10n.productsCount(state.products.length),
+                      phoneTabChips: false,
+                      // Most urgent first (Stitch): out of stock, low, then
+                      // the rest by quantity.
+                      initialSortColumn: 2,
                       onRowTap: _openDetail,
                       rowMenu: (p) => _rowMenu(p, l10n),
                       searchText: (p) =>
                           '${p.name} ${p.sku ?? ''} ${p.barcode ?? ''} ${p.supplierName ?? ''}',
-                      searchHint: l10n.searchProducts,
+                      searchHint: l10n.searchByNameOrCode,
                       tabs: AppTableFilter(
                         label: l10n.stock,
                         options: [
@@ -455,26 +449,29 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         ),
                         AppTableStat(
                           label: l10n.stockValue,
-                          value: formatDT(state.products.fold<double>(
+                          value: formatDT(
+                            state.products.fold<double>(
                               0,
                               (t, p) =>
                                   t +
                                   (p.currentStock > 0
                                       ? p.currentStock * p.cost
-                                      : 0))),
+                                      : 0),
+                            ),
+                          ),
                         ),
                         AppTableStat(
                           label: l10n.statusLowStock,
                           value:
                               '${state.products.where((p) => p.currentStock > 0 && p.isLowStock).length}',
-                          color: AppColors.warningText,
+                          tone: AppStatusTone.warning,
                           tab: 1,
                         ),
                         AppTableStat(
                           label: l10n.statusOutOfStock,
                           value:
                               '${state.products.where((p) => p.currentStock <= 0).length}',
-                          color: AppColors.dangerText,
+                          tone: AppStatusTone.danger,
                           tab: 2,
                         ),
                       ],
@@ -485,8 +482,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           ? null
                           : AppSidePanel(
                               closeLabel: l10n.close,
-                              onClose: () =>
-                                  setState(() => selectedId = null),
+                              onClose: () => setState(() => selectedId = null),
                               child: ProductDetailBody(
                                 productId: selectedId!,
                                 compact: true,
@@ -502,7 +498,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           ),
         ],
       ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.product),
+      floatingActionButton: AppAddFab(
+        onPressed: _create,
+        label: l10n.newProduct,
+      ),
     );
   }
 }
