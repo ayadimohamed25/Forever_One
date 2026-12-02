@@ -186,8 +186,8 @@ void main() {
         tester,
         AppFilterChips<String>(
           options: const [
-            AppFilterOption(value: 'all', label: 'All', count: 7),
-            AppFilterOption(value: 'unpaid', label: 'Unpaid', count: 6),
+            AppChipOption(value: 'all', label: 'All', count: 7),
+            AppChipOption(value: 'unpaid', label: 'Unpaid', count: 6),
           ],
           selected: 'all',
           onSelected: (v) => chosen = v,

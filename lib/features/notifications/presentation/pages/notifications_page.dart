@@ -78,6 +78,11 @@ Future<void> openNotificationItem(
       page = PaymentPage(
         saleId: n.entityId,
         party: n.title,
+        // An overdue payment knows how late it is.
+        dueDate: n.type == NotificationType.overduePayment && n.days != null
+            ? DateUtils.dateOnly(DateTime.now())
+                .subtract(Duration(days: n.days!))
+            : null,
       );
     case 'purchase':
       page = n.type == NotificationType.pendingDelivery

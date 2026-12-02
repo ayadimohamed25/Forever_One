@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
@@ -13,6 +14,7 @@ import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../shared/widgets/app_invoice_panel.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../../domain/repositories/sale_repository.dart';
 import '../../../../core/errors/error_text.dart';
@@ -44,7 +46,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   Future<void> _openInvoice(SaleEntity row, AppLocalizations l10n) async {
     final nav = Navigator.of(context, rootNavigator: true);
     final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card));
     await nav.push(MaterialPageRoute(
       builder: (_) => AppInvoicePage(
         title: row.reference ?? l10n.sale,
@@ -57,17 +59,18 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   nav.pop();
                   _openPayment(row, l10n);
                 },
-                child: Text(l10n.recordPayment),
+                child: Text(l10n.recordThePayment),
               ),
-        secondary: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 50), shape: shape),
+        secondary: FilledButton.tonal(
+          style: FilledButton.styleFrom(
+              shape: shape,
+              backgroundColor: AppColors.primarySoft,
+              foregroundColor: AppColors.primary),
           onPressed: () {
             nav.pop();
             _edit(row, l10n);
           },
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
+          child: Text(l10n.edit),
         ),
       ),
     ));
@@ -81,7 +84,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       );
 
   Widget _invoice(SaleEntity row, AppLocalizations l10n, {bool phone = false}) {
-    final st = _paymentStatus(row, l10n);
     return AppDetailLoader<SaleDetail>(
         // A payment or edit changes the row; reload the panel with it.
         key: ValueKey('${row.id}-${row.paid}-${row.total}'),
@@ -92,7 +94,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         builder: (d) => AppInvoicePanel(
           party: row.customerName,
           reference: row.reference,
-          status: AppBadge(label: st.label, tone: st.tone),
+          status: AppStatusPill(_status(row)),
           dates: [
             l10n.issuedOn(formatDate(row.createdAt)),
             if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
@@ -111,7 +113,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               FilledButton.icon(
                 onPressed: () => _openPayment(row, l10n),
                 icon: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(l10n.recordPayment),
+                label: Text(l10n.recordThePayment),
               ),
             OutlinedButton.icon(
               onPressed: () => _edit(row, l10n),
@@ -146,6 +148,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           saleId: s.id,
           party: s.customerName,
           reference: s.reference,
+          dueDate: s.dueDate,
         ),
       ),
     );
@@ -207,17 +210,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   /// One status per sale: overdue beats partially paid beats unpaid.
-  ({String label, BadgeTone tone}) _paymentStatus(
-    SaleEntity s,
-    AppLocalizations l10n,
-  ) {
-    if (s.isFullyPaid) return (label: l10n.paid, tone: BadgeTone.success);
-    if (s.isOverdue) return (label: l10n.overdue, tone: BadgeTone.danger);
-    if (s.paid > 0.009) {
-      return (label: l10n.partiallyPaid, tone: BadgeTone.warning);
-    }
-    return (label: l10n.unpaid, tone: BadgeTone.warning);
-  }
+  AppStatus _status(SaleEntity s) => s.isFullyPaid
+      ? AppStatus.paid
+      : s.isOverdue
+          ? AppStatus.overdue
+          : s.paid > 0.009
+              ? AppStatus.partiallyPaid
+              : AppStatus.unpaid;
 
   int _statusRank(SaleEntity s) => s.isFullyPaid
       ? 0
@@ -240,7 +239,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           maxLines: 2,
           sub: AppTableWidth.of(context) >= 760
               ? null
-              : formatDate(s.createdAt),
+              : formatDateShort(s.createdAt,
+                  Localizations.localeOf(context).toString()),
         ),
       ),
     ),
@@ -275,12 +275,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     AppTableColumn(
       label: l10n.status,
       chip: true,
-      measure: (s) => _paymentStatus(s, l10n).label,
+      measure: (s) => _status(s).label(l10n),
       sortValue: _statusRank,
-      cell: (s) {
-        final st = _paymentStatus(s, l10n);
-        return AppBadge(label: st.label, tone: st.tone);
-      },
+      cell: (s) => AppStatusPill(_status(s)),
     ),
   ];
 
@@ -323,7 +320,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? const AppMainTopBar()
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchSales,
@@ -371,8 +370,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 initialAscending: false,
                 phoneGroup: (s) => phoneDayGroup(l10n,
                     Localizations.localeOf(context).toString(), s.createdAt),
-                phoneLeading: (s) =>
-                    AppAvatar(s.customerName, size: 38, square: true),
+                phoneTitle: l10n.sales,
+                phoneCount: l10n.salesCount(state.sales.length),
+                phoneLeading: (s) => AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
                 rowMenu: (s) => _rowMenu(s, l10n),
                 searchText: (s) => '${s.customerName} ${s.reference ?? ''}',
@@ -394,19 +394,21 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   AppTableStat(
                     label: l10n.statInvoiced,
                     value: formatDT(state.sales.fold<double>(0, (t, s) => t + s.total)),
+                    icon: Icons.receipt_long_outlined,
                     tab: 0,
                   ),
                   AppTableStat(
                     label: l10n.paid,
                     value: formatDT(state.sales.fold<double>(0, (t, s) => t + s.paid)),
                     color: AppColors.successText,
+                    icon: Icons.check_circle_outline,
                     tab: 4,
                   ),
                   AppTableStat(
                     label: l10n.toCollect,
                     value: formatDT(state.sales.fold<double>(
                         0, (t, s) => t + (s.balance > 0 ? s.balance : 0))),
-                    color: AppColors.warningText,
+                    icon: Icons.hourglass_empty,
                     tab: 1,
                   ),
                   AppTableStat(
@@ -415,6 +417,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                         .where((s) => s.isOverdue)
                         .fold<double>(0, (t, s) => t + s.balance)),
                     color: AppColors.dangerText,
+                    icon: Icons.warning_amber_rounded,
                     tab: 3,
                   ),
                 ],

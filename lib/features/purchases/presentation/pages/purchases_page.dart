@@ -61,7 +61,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 },
                 child: Text(row.isPending
                     ? l10n.markAsReceived
-                    : l10n.recordPayment),
+                    : l10n.recordThePayment),
               )
             : null,
         secondary: OutlinedButton.icon(
@@ -124,7 +124,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
                 onPressed: () => _openPayment(row, l10n),
                 icon: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(l10n.recordPayment),
+                label: Text(l10n.recordThePayment),
               ),
             OutlinedButton.icon(
               onPressed: () => _edit(row, l10n),

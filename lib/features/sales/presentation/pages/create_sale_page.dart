@@ -1,12 +1,14 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
-import '../../../../shared/widgets/app_lines_table.dart';
-import '../../../../shared/widgets/app_widgets.dart';
+import '../../../../shared/widgets/app_form_kit.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_status_pill.dart';
+import '../../../stock/domain/entities/product_entity.dart';
+import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../stock/presentation/providers/product_provider.dart';
 import '../../../stock/presentation/providers/warehouse_provider.dart';
@@ -99,13 +101,15 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
     if (product == null) return;
 
     setState(() {
-      lines.add(SaleLineEntity(
-        productId: product.id,
-        productName: product.name,
-        quantity: _qty,
-        unitPrice: product.price,
-        vatRate: product.vatRate,
-      ));
+      lines.add(
+        SaleLineEntity(
+          productId: product.id,
+          productName: product.name,
+          quantity: _qty,
+          unitPrice: product.price,
+          vatRate: product.vatRate,
+        ),
+      );
       lineProductId = null;
       lineFormVersion++;
       qtyController.text = '1';
@@ -116,14 +120,16 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
     if (!_canSubmit) return;
 
     if (isEditing) {
-      final error = await ref.read(saleListProvider.notifier).edit(
-        id: widget.existingSaleId!,
-        customerId: customerId!,
-        warehouseId: warehouseId!,
-        reference: _orNull(referenceController),
-        notes: _orNull(notesController),
-        lines: lines,
-      );
+      final error = await ref
+          .read(saleListProvider.notifier)
+          .edit(
+            id: widget.existingSaleId!,
+            customerId: customerId!,
+            warehouseId: warehouseId!,
+            reference: _orNull(referenceController),
+            notes: _orNull(notesController),
+            lines: lines,
+          );
       if (!mounted) return;
       if (error == null) {
         Navigator.of(context).pop(true);
@@ -135,88 +141,51 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
       return;
     }
 
-    await ref.read(saleListProvider.notifier).submit(
-      customerId: customerId!,
-      warehouseId: warehouseId!,
-      reference: _orNull(referenceController),
-      notes: _orNull(notesController),
-      lines: lines,
-    );
+    await ref
+        .read(saleListProvider.notifier)
+        .submit(
+          customerId: customerId!,
+          warehouseId: warehouseId!,
+          reference: _orNull(referenceController),
+          notes: _orNull(notesController),
+          lines: lines,
+        );
   }
 
-  Widget _totalRow(String label, double value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: AppTheme.label)),
-          Text(
-            formatDT(value),
-            style: AppTheme.font(
-                size: 14, weight: FontWeight.w500, tabularFigures: true),
-          ),
-        ],
+  /// Changes a line's quantity (the stepper).
+  void _setQty(int i, int qty) {
+    final l = lines[i];
+    setState(
+      () => lines[i] = SaleLineEntity(
+        productId: l.productId,
+        productName: l.productName,
+        quantity: qty,
+        unitPrice: l.unitPrice,
+        vatRate: l.vatRate,
       ),
     );
   }
 
-  Widget _totalsBar(AppLocalizations l10n, bool isLoading) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // Same 720px column as the form above it on wide windows, so the
-          // total and the button line up with the fields.
-          padding: EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: ((MediaQuery.sizeOf(context).width - 720) / 2)
-                    .clamp(0, double.infinity) +
-                16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _totalRow(l10n.subtotalHt, subtotalHt),
-              _totalRow(l10n.totalVat, totalVat),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(height: 1),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.totalTtc,
-                      style: AppTheme.font(size: 14, weight: FontWeight.w600),
-                    ),
-                  ),
-                  Text(
-                    formatDT(totalTtc),
-                    style: AppTheme.font(
-                      size: 18,
-                      weight: FontWeight.w600,
-                      tabularFigures: true,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              isLoading
-                  ? const SizedBox(
-                height: 48,
-                child: Center(child: CircularProgressIndicator()),
-              )
-                  : AppBlockButton(child: FilledButton(
-                onPressed: _canSubmit ? () => _submit(l10n) : null,
-                child: Text(l10n.confirmSale),
-              )),
-            ],
-          ),
-        ),
+  /// "22 in stock" in green, or "Only 7 in stock" on amber when the line
+  /// takes the product to or under its minimum (or beyond its stock).
+  Widget? _stockNote(ProductEntity? p, int qty, AppLocalizations l10n) {
+    if (p == null) return null;
+    final left = p.currentStock;
+    if (qty > left || left <= p.minThreshold) {
+      return AppPillBox(
+        label: l10n.onlyNInStock(left < 0 ? 0 : left),
+        tone: left <= 0 || qty > left
+            ? AppStatusTone.danger
+            : AppStatusTone.warning,
+      );
+    }
+    return Text(
+      l10n.inStockN(left),
+      style: AppTheme.font(
+        size: 15,
+        weight: FontWeight.w500,
+        tabularFigures: true,
+        color: AppColors.successText,
       ),
     );
   }
@@ -240,137 +209,228 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
         _showSnack(l10n.saleCreated(formatAmount(next.lastTotal!)));
         Navigator.of(context).pop();
       }
-      if (next.error != null) _showSnack(errorText(next.error, l10n), isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
+
+    final customer = customers.where((c) => c.id == customerId).firstOrNull;
+    final warehouse = warehouses.where((w) => w.id == warehouseId).firstOrNull;
+    // One warehouse: it is the one (Stitch shows it set).
+    final activeWarehouses = warehouses.where((w) => w.isActive).toList();
+    if (warehouseId == null && activeWarehouses.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && warehouseId == null) {
+          setState(() => warehouseId = activeWarehouses.first.id);
+        }
+      });
+    }
+    final byId = {
+      for (final p in ref.watch(productListProvider).products) p.id: p,
+    };
+
+    String customerLine(CustomerEntity c) {
+      final owes = c.owesMoney
+          ? l10n.customerOwes(formatDT(c.balance))
+          : l10n.nothingOwed;
+      return c.creditLimit > 0
+          ? '$owes · ${l10n.customerLimit(formatDT(c.creditLimit))}'
+          : owes;
+    }
+
+    Future<void> pickCustomer() async {
+      final v = await showAppPicker<String>(
+        context: context,
+        title: l10n.selectCustomer,
+        selected: customerId,
+        items: [for (final c in customers) (c.id, c.name, customerLine(c))],
+      );
+      if (v != null) setState(() => customerId = v);
+    }
+
+    Future<void> pickWarehouse() async {
+      final v = await showAppPicker<String>(
+        context: context,
+        title: l10n.selectWarehouse,
+        selected: warehouseId,
+        items: [for (final w in activeWarehouses) (w.id, w.name, w.location)],
+      );
+      if (v != null) setState(() => warehouseId = v);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEditing ? l10n.editSale : l10n.newSale,
-        subtitle: lines.isEmpty
-            ? null
-            : '${l10n.linesCount(lines.length)} · ${formatDT(totalTtc)}',
-        icon: Icons.point_of_sale_outlined,
-        color: AppColors.sales,
-        showMenuButton: false,
+        close: !isEditing,
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          AppFormSection(
-            title: l10n.invoiceDetails,
-            children: [
-              AppDropdown<String>(
-                key: ValueKey('customers-${customers.length}'),
-                label: l10n.customer,
-                icon: Icons.person_outline,
-                value:
-                customers.any((c) => c.id == customerId) ? customerId : null,
-                items: [
-                  for (final c in customers)
-                    DropdownMenuItem<String>(
-                      value: c.id,
-                      child: Text(c.name, maxLines: 1),
+      body: GestureDetector(
+        // A tap outside a field closes the keyboard.
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                8,
+                AppSpacing.page,
+                24,
+              ),
+              children: [
+                AppSectionLabel(l10n.invoiceDetails, first: true),
+                AppFormCard(
+                  children: [
+                    if (customer == null)
+                      AppValueRow(
+                        label: l10n.customer,
+                        value: l10n.selectCustomer,
+                        placeholder: true,
+                        action: l10n.chooseAction,
+                        onTap: pickCustomer,
+                      )
+                    else
+                      AppValueRow(
+                        label: l10n.customer,
+                        value: customer.name,
+                        sub: customerLine(customer),
+                        action: l10n.change,
+                        onTap: pickCustomer,
+                      ),
+                    const Divider(height: 24),
+                    AppValueRow(
+                      label: l10n.warehouse,
+                      value: warehouse?.name ?? l10n.selectWarehouse,
+                      placeholder: warehouse == null,
+                      action: activeWarehouses.length <= 1
+                          ? null
+                          : warehouse == null
+                          ? l10n.chooseAction
+                          : l10n.change,
+                      onTap: activeWarehouses.length > 1 ? pickWarehouse : null,
                     ),
-                ],
-                onChanged: (v) => setState(() => customerId = v),
-              ),
-              AppDropdown<String>(
-                key: ValueKey('warehouses-${warehouses.length}'),
-                label: l10n.warehouse,
-                icon: Icons.warehouse_outlined,
-                value: warehouses.any((w) => w.id == warehouseId)
-                    ? warehouseId
-                    : null,
-                items: [
-                  for (final w in warehouses)
-                    DropdownMenuItem<String>(
-                      value: w.id,
-                      child: Text(w.name, maxLines: 1),
+                    const SizedBox(height: 12),
+                    AppFieldLabel(l10n.reference),
+                    AppFilledField(
+                      controller: referenceController,
+                      hint: '${l10n.reference} (${l10n.optional})',
                     ),
-                ],
-                onChanged: (v) => setState(() => warehouseId = v),
-              ),
-              AppTextField(
-                controller: referenceController,
-                label: '${l10n.reference} (${l10n.optional})',
-                icon: Icons.tag,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 24),
-
-          // White card, like every other block.
-          AppFormSection(
-            title: l10n.addProductLine,
-            children: [
-              AppDropdown<String>(
-                key: ValueKey('line-product-$lineFormVersion-${products.length}'),
-                label: l10n.product,
-                icon: Icons.inventory_2_outlined,
-                value: lineProductId,
-                items: [
-                  for (final p in products)
-                    DropdownMenuItem<String>(
-                      value: p.id,
-                      child: Text('${p.name} · ${formatDT(p.price)}',
-                          maxLines: 1),
-                    ),
-                ],
-                onChanged: (v) => setState(() => lineProductId = v),
-              ),
-              AppTextField(
-                controller: qtyController,
-                label: l10n.quantity,
-                icon: Icons.numbers,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
-              ),
-              AppBlockButton(height: 48, child: OutlinedButton.icon(
-                onPressed: _canAddLine ? _addLine : null,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.product),
-              )),
-            ],
-          ),
-
-          const SizedBox(height: 24),
-
-          AppLinesTable(
-            title: lines.isEmpty ? l10n.noLines : l10n.linesCount(lines.length),
-            emptyText: l10n.addAtLeastOneProduct,
-            priceLabel: l10n.price,
-            rows: [
-              for (final l in lines)
-                AppLineRow(
-                  product: l.productName,
-                  quantity: l.quantity,
-                  unitPrice: l.unitPrice,
-                  total: l.lineTotal,
+                  ],
                 ),
-            ],
-            onRemove: (i) => setState(() => lines.removeAt(i)),
+
+                AppSectionLabel(l10n.addProductLine),
+                AppFormCard(
+                  children: [
+                    AppFilledDropdown<String>(
+                      key: ValueKey(
+                        'line-product-$lineFormVersion-${products.length}',
+                      ),
+                      hint: l10n.selectProduct,
+                      value: lineProductId,
+                      items: [
+                        for (final p in products)
+                          DropdownMenuItem<String>(
+                            value: p.id,
+                            child: Text(
+                              '${p.name} · ${formatDT(p.price)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => lineProductId = v),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppFilledField(
+                            controller: qtyController,
+                            digitsOnly: true,
+                            textAlign: TextAlign.center,
+                            hint: l10n.quantity,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          height: 56,
+                          width: 110,
+                          child: FilledButton(
+                            onPressed: _canAddLine ? _addLine : null,
+                            style: FilledButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.card,
+                                ),
+                              ),
+                            ),
+                            child: Text(l10n.addAction),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                AppSectionLabel(
+                  lines.isEmpty
+                      ? l10n.lines
+                      : '${l10n.lines} · ${lines.length}',
+                ),
+                if (lines.isEmpty)
+                  AppFormCard(
+                    children: [
+                      Text(
+                        l10n.addAtLeastOneProduct,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.font(
+                          size: 15,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  for (var i = 0; i < lines.length; i++)
+                    AppFormLineCard(
+                      key: ValueKey('${lines[i].productId}-$i'),
+                      name: lines[i].productName,
+                      detail:
+                          '${formatDT(lines[i].unitPrice)} ${l10n.exclVatShort}',
+                      note: _stockNote(
+                        byId[lines[i].productId],
+                        lines[i].quantity,
+                        l10n,
+                      ),
+                      quantity: lines[i].quantity,
+                      onQuantity: (q) => _setQty(i, q),
+                      total: lines[i].lineTotalTtc,
+                      onRemove: () => setState(() => lines.removeAt(i)),
+                    ),
+
+                AppSectionLabel(l10n.notes),
+                AppFilledField(
+                  controller: notesController,
+                  hint: '${l10n.notes} (${l10n.optional})',
+                  maxLines: 3,
+                ),
+              ],
+            ),
           ),
-          AppFormSection(
-            title: l10n.notes,
-            children: [
-              AppTextField(
-                controller: notesController,
-                label: '${l10n.notes} (${l10n.optional})',
-                maxLines: 3,
-              ),
-            ],
-          ),
-        ],
-      ),
         ),
       ),
-      bottomNavigationBar: _totalsBar(l10n, saleState.isLoading),
+      bottomNavigationBar: AppTotalsBar(
+        subtotal: subtotalHt,
+        vat: totalVat,
+        total: totalTtc,
+        buttonLabel: l10n.confirmSale,
+        loading: saleState.isLoading,
+        onPressed: _canSubmit ? () => _submit(l10n) : null,
+      ),
     );
   }
 }

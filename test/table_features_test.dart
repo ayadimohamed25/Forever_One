@@ -91,8 +91,10 @@ void main() {
 
   testWidgets('phones show the tabs as chips with counts', (tester) async {
     await _pump(tester, 412);
-    expect(find.text('All 10'), findsOneWidget);
-    await tester.tap(find.text('Unpaid 4'));
+    expect(find.text('All (10)'), findsOneWidget);
+    await tester.ensureVisible(find.text('Unpaid (4)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unpaid (4)'));
     await tester.pumpAndSettle();
     expect(_cell('Client 0'), findsNothing);
   });

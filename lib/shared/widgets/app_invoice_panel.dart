@@ -4,7 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_motion.dart';
-import 'app_page_header.dart';
+import 'app_layout.dart';
 import 'app_side_panel.dart';
 
 /// One line of an invoice shown in a panel.
@@ -49,9 +49,147 @@ class AppInvoicePanel extends StatelessWidget {
     this.phone = false,
   });
 
+  static BoxDecoration get _card => BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
+      );
+
+  /// Phones (Stitch "Invoice"): who + status, the total with its progress,
+  /// the line items, then the totals, each in its own white card.
+  Widget _phone(BuildContext context, AppLocalizations l10n) {
+    final balance = total - paid;
+    final left = balance > 0.009 ? balance : 0.0;
+    Widget card(List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: AppSpacing.gap),
+          padding: const EdgeInsets.all(20),
+          decoration: _card,
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children),
+        );
+    Widget label(String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(text.toUpperCase(),
+              style: AppTheme.labelSm.copyWith(fontSize: 13)),
+        );
+    Widget sum(String a, String b, {bool strong = false, bool dark = false}) =>
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: strong ? 4 : 6),
+          child: Row(children: [
+            Expanded(
+              child: Text(a,
+                  style: strong
+                      ? AppTheme.heading(size: 20)
+                      : AppTheme.font(
+                          size: 16,
+                          color: dark
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary)),
+            ),
+            Text(b,
+                style: strong
+                    ? AppTheme.heading(size: 20, tabularFigures: true)
+                    : AppTheme.font(size: 16, tabularFigures: true)),
+          ]),
+        );
+
+    final sections = <Widget>[
+      card([
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Text(party, maxLines: 2, style: AppTheme.heading(size: 22)),
+          ),
+          const SizedBox(width: 12),
+          Padding(padding: const EdgeInsets.only(top: 3), child: status),
+        ]),
+        const SizedBox(height: 6),
+        Text(dates,
+            style: AppTheme.font(size: 15, color: AppColors.textSecondary)),
+      ]),
+      card([
+        label(l10n.totalAmount),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(formatDT(total),
+              style: AppTheme.heading(
+                  size: 34, height: 1.15, tabularFigures: true)),
+        ),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          child: LinearProgressIndicator(
+            value: total <= 0 ? 1 : (paid / total).clamp(0, 1).toDouble(),
+            minHeight: 8,
+            backgroundColor: AppColors.primarySoft,
+            valueColor: AlwaysStoppedAnimation(
+                left <= 0 ? AppColors.success : AppColors.primary),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: Text('${l10n.paid} ${formatDT(paid)}',
+                style: AppTheme.font(
+                    size: 15,
+                    tabularFigures: true,
+                    color: AppColors.textSecondary)),
+          ),
+          Text('${l10n.colBalance} ${formatDT(left)}',
+              style: AppTheme.font(
+                  size: 16, weight: FontWeight.w700, tabularFigures: true)),
+        ]),
+      ]),
+      if (lines.isNotEmpty)
+        card([
+          label(l10n.lineItems),
+          for (var i = 0; i < lines.length; i++)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                border: i == lines.length - 1
+                    ? null
+                    : const Border(
+                        bottom: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(children: [
+                Expanded(
+                  child: Text('${lines[i].name} × ${lines[i].quantity}',
+                      maxLines: 2, style: AppTheme.font(size: 16)),
+                ),
+                const SizedBox(width: 12),
+                Text(formatDT(lines[i].amount),
+                    style: AppTheme.font(
+                        size: 16,
+                        weight: FontWeight.w700,
+                        tabularFigures: true)),
+              ]),
+            ),
+        ]),
+      card([
+        sum(l10n.subtotalHt, formatDT(subtotal)),
+        sum(l10n.totalVat, formatDT(vat)),
+        sum(l10n.colTotalInclVat, formatDT(total), dark: true),
+        sum(l10n.paid, formatDT(paid)),
+        const Divider(height: 20),
+        sum(l10n.colBalance, formatDT(left), strong: true),
+      ]),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < sections.length; i++)
+          AppEntrance(index: i, stagger: AppMotion.stagger, child: sections[i]),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (phone) return _phone(context, l10n);
     final balance = total - paid;
 
     Widget amountRow(String label, String value,
@@ -102,45 +240,6 @@ class AppInvoicePanel extends StatelessWidget {
           children: [status, Text(dates, style: AppTheme.label)],
         ),
       ),
-      if (phone) ...[
-        Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(formatDT(total),
-                style: AppTheme.heading(
-                    size: 34,
-                    weight: FontWeight.w800,
-                    height: 1.1,
-                    tabularFigures: true)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        AppMeter(
-          value: total <= 0 ? 1 : (paid / total).clamp(0, 1).toDouble(),
-          color: AppColors.success,
-          height: 8,
-        ),
-        const SizedBox(height: 6),
-        Row(children: [
-          Expanded(
-            child: Text('${l10n.paid} ${formatDT(paid)}',
-                style: AppTheme.font(
-                    size: 13,
-                    weight: FontWeight.w600,
-                    tabularFigures: true,
-                    color: AppColors.successText)),
-          ),
-          if (balance > 0.009)
-            Text('${l10n.colBalance} ${formatDT(balance)}',
-                style: AppTheme.font(
-                    size: 13,
-                    weight: FontWeight.w600,
-                    tabularFigures: true,
-                    color: AppColors.warningText)),
-        ]),
-      ],
       Container(
         margin: const EdgeInsets.only(top: 16),
         padding: const EdgeInsets.all(14),
@@ -197,10 +296,9 @@ class AppInvoicePanel extends StatelessWidget {
   }
 }
 
-/// Phones: an invoice on its own screen (mobile board 3): the content in a
-/// card, and the actions in a bar fixed at the bottom, in thumb reach.
-/// [secondary] (Edit) sits on the left, [primary] (Record payment) fills
-/// the rest.
+/// Phones: an invoice on its own screen (Stitch "Invoice"): the invoice
+/// number as the title, the cards, then [primary] (Record payment) and
+/// [secondary] (Edit) full width under them.
 class AppInvoicePage extends StatelessWidget {
   final String title;
   final Widget body;
@@ -217,50 +315,24 @@ class AppInvoicePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasBar = primary != null || secondary != null;
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: title,
-        icon: Icons.receipt_long_outlined,
-        color: AppColors.primary,
-        showMenuButton: false,
-      ),
+      appBar: AppDetailTopBar(title: title),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
+        padding: EdgeInsets.fromLTRB(AppSpacing.page, AppSpacing.sm,
+            AppSpacing.page, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.border),
-              borderRadius: BorderRadius.circular(AppRadius.card),
-            ),
-            child: body,
-          ),
+          body,
+          if (primary != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(height: 56, child: primary),
+          ],
+          if (secondary != null) ...[
+            const SizedBox(height: AppSpacing.gap),
+            SizedBox(height: 56, child: secondary),
+          ],
         ],
       ),
-      bottomNavigationBar: !hasBar
-          ? null
-          : Container(
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: SafeArea(
-                top: false,
-                child: SizedBox(
-                  height: 50,
-                  child: Row(children: [
-                    ?secondary,
-                    if (secondary != null && primary != null)
-                      const SizedBox(width: 10),
-                    if (primary != null) Expanded(child: primary!),
-                  ]),
-                ),
-              ),
-            ),
     );
   }
 }

@@ -344,7 +344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get check => 'Check';
 
   @override
-  String get recordThePayment => 'Record the payment';
+  String get recordThePayment => 'Record payment';
 
   @override
   String get scanDocument => 'Scan a document';
@@ -1956,4 +1956,175 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get sortNewestFirst => 'newest first';
+
+  @override
+  String get sortOldestFirst => 'oldest first';
+
+  @override
+  String get sortHighestFirst => 'highest first';
+
+  @override
+  String get sortLowestFirst => 'lowest first';
+
+  @override
+  String get sortAZ => 'A → Z';
+
+  @override
+  String get sortZA => 'Z → A';
+
+  @override
+  String salesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String customersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers',
+      one: '1 customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purchasesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count purchases',
+      one: '1 purchase',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String suppliersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suppliers',
+      one: '1 supplier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String warehousesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count warehouses',
+      one: '1 warehouse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users',
+      one: '1 user',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Overdue · $days days',
+      one: 'Overdue · 1 day',
+      zero: 'Overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalAmount => 'Total amount';
+
+  @override
+  String get lineItems => 'Line items';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get selectCustomer => 'Select a customer';
+
+  @override
+  String get selectWarehouse => 'Select a warehouse';
+
+  @override
+  String get selectProduct => 'Select a product';
+
+  @override
+  String get addAction => 'Add';
+
+  @override
+  String customerOwes(String amount) {
+    return 'Owes $amount';
+  }
+
+  @override
+  String customerLimit(String amount) {
+    return 'limit $amount';
+  }
+
+  @override
+  String get nothingOwed => 'Nothing owed';
+
+  @override
+  String inStockN(int count) {
+    return '$count in stock';
+  }
+
+  @override
+  String onlyNInStock(int count) {
+    return 'Only $count in stock';
+  }
+
+  @override
+  String get decrease => 'Decrease';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get chooseAction => 'Choose';
 }

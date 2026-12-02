@@ -77,7 +77,7 @@ void main() {
       (tester) async {
     await _pump(tester, 412);
     expect(find.text('Status'), findsNothing); // no separate column title
-    final amount = tester.getRect(find.text(keepUnitsTogether('222.56 DT')));
+    final amount = tester.getRect(find.textContaining('222.56', findRichText: true));
     final chip = tester.getRect(find.byType(AppBadge).first);
     expect(chip.top, greaterThan(amount.bottom - 1)); // stacked below
     expect((chip.right - amount.right).abs(), lessThan(1.5)); // same right edge
@@ -92,7 +92,7 @@ void main() {
     // away: no separate status column eating the name's room.
     final cell = tester.getRect(find
         .ancestor(
-            of: find.text(keepUnitsTogether('222.56 DT')),
+            of: find.textContaining('222.56', findRichText: true),
             matching: find.byType(SizedBox))
         .first);
     expect(cell.left - nameCol.right, closeTo(10, 1));

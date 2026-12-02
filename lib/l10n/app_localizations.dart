@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordThePayment.
   ///
   /// In en, this message translates to:
-  /// **'Record the payment'**
+  /// **'Record payment'**
   String get recordThePayment;
 
   /// No description provided for @scanDocument.
@@ -3559,6 +3559,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No overdue payment} =1{1 overdue payment} other{{count} overdue payments}}'**
   String overduePayments(int count);
+
+  /// No description provided for @sortNewestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'newest first'**
+  String get sortNewestFirst;
+
+  /// No description provided for @sortOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'oldest first'**
+  String get sortOldestFirst;
+
+  /// No description provided for @sortHighestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'highest first'**
+  String get sortHighestFirst;
+
+  /// No description provided for @sortLowestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'lowest first'**
+  String get sortLowestFirst;
+
+  /// No description provided for @sortAZ.
+  ///
+  /// In en, this message translates to:
+  /// **'A → Z'**
+  String get sortAZ;
+
+  /// No description provided for @sortZA.
+  ///
+  /// In en, this message translates to:
+  /// **'Z → A'**
+  String get sortZA;
+
+  /// No description provided for @salesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sale} other{{count} sales}}'**
+  String salesCount(int count);
+
+  /// No description provided for @customersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 customer} other{{count} customers}}'**
+  String customersCount(int count);
+
+  /// No description provided for @purchasesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 purchase} other{{count} purchases}}'**
+  String purchasesCount(int count);
+
+  /// No description provided for @suppliersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 supplier} other{{count} suppliers}}'**
+  String suppliersCount(int count);
+
+  /// No description provided for @warehousesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 warehouse} other{{count} warehouses}}'**
+  String warehousesCount(int count);
+
+  /// No description provided for @usersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 user} other{{count} users}}'**
+  String usersCount(int count);
+
+  /// No description provided for @categoriesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 category} other{{count} categories}}'**
+  String categoriesCount(int count);
+
+  /// No description provided for @productsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product} other{{count} products}}'**
+  String productsCount(int count);
+
+  /// No description provided for @overdueDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Overdue} =1{Overdue · 1 day} other{Overdue · {days} days}}'**
+  String overdueDays(int days);
+
+  /// No description provided for @totalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get totalAmount;
+
+  /// No description provided for @lineItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Line items'**
+  String get lineItems;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @selectCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a customer'**
+  String get selectCustomer;
+
+  /// No description provided for @selectWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a warehouse'**
+  String get selectWarehouse;
+
+  /// No description provided for @selectProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a product'**
+  String get selectProduct;
+
+  /// No description provided for @addAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addAction;
+
+  /// No description provided for @customerOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes {amount}'**
+  String customerOwes(String amount);
+
+  /// No description provided for @customerLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'limit {amount}'**
+  String customerLimit(String amount);
+
+  /// No description provided for @nothingOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing owed'**
+  String get nothingOwed;
+
+  /// No description provided for @inStockN.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in stock'**
+  String inStockN(int count);
+
+  /// No description provided for @onlyNInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} in stock'**
+  String onlyNInStock(int count);
+
+  /// No description provided for @decrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decrease;
+
+  /// No description provided for @increase.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increase;
+
+  /// No description provided for @chooseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get chooseAction;
 }
 
 class _AppLocalizationsDelegate

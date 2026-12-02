@@ -88,10 +88,9 @@ void main() {
         find.text('Barquettes aluminium 500ml'));
     expect(para.text.toPlainText(), 'Barquettes aluminium 500ml');
 
-    final chip = tester.getRect(find.byType(AppBadge).first);
-    final menu = tester.getRect(find.byKey(const Key('menu')).first);
-    expect(menu.left - chip.right, lessThanOrEqualTo(24),
-        reason: 'no empty gap between the status chip and the menu');
+    // Phone rows have no ⋮ (Stitch): a long press opens the same actions.
+    expect(find.byKey(const Key('menu')), findsNothing);
+    expect(find.byType(AppBadge), findsWidgets);
     // Phone: no toolbar, simple scrolling (no pagination); the search field
     // sits at the top of the list instead.
     expect(find.byType(TextField), findsOneWidget);

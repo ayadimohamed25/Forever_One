@@ -1,13 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat, toBeginningOfSentenceCase;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_motion.dart';
 import 'app_pressable.dart';
+import 'app_layout.dart' as kit;
 import 'app_shell.dart';
+import 'app_status_pill.dart';
+import 'app_widgets.dart' show AppRowMenu;
 
 /// Lower case without accents, for sorting text the way people expect
 /// (é, è, ê → e; ç → c; …).
@@ -121,8 +125,21 @@ class AppTableStat {
   final String value;
   final Color? color;
   final int? tab;
-  const AppTableStat(
-      {required this.label, required this.value, this.color, this.tab});
+
+  /// Phones: a small icon in the card's corner (Stitch summary tiles).
+  final IconData? icon;
+
+  /// Phones: tints the card (Low stock amber, Overdue red). Null: taken
+  /// from [color] (warning / danger text colours tint, others don't).
+  final AppStatusTone? tone;
+  const AppTableStat({
+    required this.label,
+    required this.value,
+    this.color,
+    this.tab,
+    this.icon,
+    this.tone,
+  });
 }
 
 /// Width of the table currently laid out, readable by cells:
@@ -131,14 +148,25 @@ class AppTableStat {
 /// the Date column shows it).
 class AppTableWidth extends InheritedWidget {
   final double width;
-  const AppTableWidth({super.key, required this.width, required super.child});
+
+  /// The table is in its phone layout (one card per row).
+  final bool phone;
+  const AppTableWidth(
+      {super.key, required this.width, this.phone = false, required super.child});
 
   static double of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppTableWidth>()?.width ??
       MediaQuery.sizeOf(context).width;
 
+  /// Whether cells are drawn in a phone row card (bigger type, as on the
+  /// Stitch list screens).
+  static bool isPhone(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppTableWidth>()?.phone ??
+      MediaQuery.sizeOf(context).width < 600;
+
   @override
-  bool updateShouldNotify(AppTableWidth old) => old.width != width;
+  bool updateShouldNotify(AppTableWidth old) =>
+      old.width != width || old.phone != phone;
 }
 
 /// The shared list table.
@@ -202,6 +230,14 @@ class AppDataTable<T> extends StatefulWidget {
   /// Phones: a widget before the name (an initials avatar, a category tile).
   final Widget Function(T row)? phoneLeading;
 
+  /// Phones: the page title at the top of the list ("Sales") with a count
+  /// pill ("67 sales"), under the main top bar, as on the Stitch screens.
+  final String? phoneTitle;
+  final String? phoneCount;
+
+  /// Phones: a scan button in the search field (Stock).
+  final VoidCallback? onScan;
+
   const AppDataTable({
     super.key,
     required this.columns,
@@ -225,6 +261,9 @@ class AppDataTable<T> extends StatefulWidget {
     this.onSelectionHidden,
     this.phoneGroup,
     this.phoneLeading,
+    this.phoneTitle,
+    this.phoneCount,
+    this.onScan,
   });
 
   /// Width of the side panel on wide screens.
@@ -275,8 +314,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   static const double _gap = 12;
   static const double _phoneGap = 10;
 
-  /// Hairline between rows inside a phone card (lighter than its frame).
-  static const Color _rowRule = Color(0xFFF0F1F4);
 
   @override
   void initState() {
@@ -471,7 +508,9 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           final a = widths[stackInto] ?? 0, b = widths[stackChip] ?? 0;
           widths[stackInto] = a > b ? a : b;
         }
-        final hasMenu = widget.rowMenu != null;
+        // Phones show no ⋮ (Stitch rows): a long press opens the same
+        // actions in a sheet.
+        final hasMenu = wide && widget.rowMenu != null;
         final isSelected = widget.isSelected;
         if (panelOpen &&
             isSelected != null &&
@@ -559,13 +598,15 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           final selected =
               panelOpen && isSelected != null && isSelected(item);
           final content = Container(
-            constraints: const BoxConstraints(minHeight: 58),
-            padding: EdgeInsets.only(left: _hPad, right: hasMenu ? 0 : _hPad),
+            constraints: BoxConstraints(minHeight: wide ? 58 : 76),
+            padding: wide
+                ? EdgeInsets.only(left: _hPad, right: hasMenu ? 0 : _hPad)
+                : const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Row(
               children: [
                 if (!wide && widget.phoneLeading != null) ...[
                   widget.phoneLeading!(item),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                 ],
                 Expanded(
                   child: rowCells((i) => i == stackInto && stackChip != null
@@ -574,7 +615,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             widget.columns[i].cell(item),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             widget.columns[stackChip].cell(item),
                           ],
                         )
@@ -608,35 +649,24 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
               child: tappable,
             );
           } else {
-            // Phones: rows sit in rounded cards (one per day group). Flutter
-            // can't round a border whose sides differ, so the frame is an
-            // outer layer in the border colour and the rows are inset by
-            // 1px; rows inside a card are split by a lighter hairline.
-            const r = Radius.circular(AppRadius.card);
-            const inner = Radius.circular(AppRadius.card - 1);
-            cell = Container(
-              padding: EdgeInsets.fromLTRB(1, first ? 1 : 0, 1, last ? 1 : 0),
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.vertical(
-                  top: first ? r : Radius.zero,
-                  bottom: last ? r : Radius.zero,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.vertical(
-                  top: first ? inner : Radius.zero,
-                  bottom: last ? inner : Radius.zero,
-                ),
-                child: ColoredBox(
+            // Phones: every row is its own white card (Stitch list screens).
+            final menu = widget.rowMenu;
+            cell = Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
                   color: AppColors.surface,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      tappable,
-                      if (!last) const Divider(height: 1, thickness: 1, color: _rowRule),
-                    ],
+                  borderRadius: BorderRadius.circular(AppRadius.sheet),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: AppColors.cardShadow,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.sheet - 1),
+                  child: GestureDetector(
+                    onLongPress: menu == null
+                        ? null
+                        : () => _showRowActions(context, menu(item)),
+                    child: tappable,
                   ),
                 ),
               ),
@@ -678,26 +708,47 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                 widget.filters.isNotEmpty ||
                 widget.onAdd != null);
 
+        String sortText() {
+          final c = _sortColumn;
+          if (c == null || c >= widget.columns.length) return l10n.sortBy;
+          final key = widget.columns[c].sortValue;
+          final sample = all.isEmpty || key == null ? null : key(all.first);
+          final dir = sample is DateTime
+              ? (_ascending ? l10n.sortOldestFirst : l10n.sortNewestFirst)
+              : sample is num
+                  ? (_ascending ? l10n.sortLowestFirst : l10n.sortHighestFirst)
+                  : (_ascending ? l10n.sortAZ : l10n.sortZA);
+          return '${widget.columns[c].label} ($dir)';
+        }
+
         final items = <Widget>[
+          if (!wide && widget.phoneTitle != null)
+            _PhoneTitle(widget.phoneTitle!, count: widget.phoneCount),
           // Phones: the search field right under the title (the web has it
           // in the toolbar). Same local filter on both.
           if (!wide && widget.searchText != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _PhoneSearch(
+              child: kit.AppSearchField(
                 hint: widget.searchHint ?? l10n.search,
                 onChanged: (v) => setState(() => _query = v),
+                onScan: widget.onScan,
               ),
             ),
           ...widget.header,
           if (widget.summary.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: _SummaryStrip(
-                stats: widget.summary,
-                compact: !wide,
-                onTab: tabs == null ? null : _selectTab,
-              ),
+              padding: EdgeInsets.only(bottom: wide ? 16 : 14),
+              child: wide
+                  ? _SummaryStrip(
+                      stats: widget.summary,
+                      compact: false,
+                      onTab: tabs == null ? null : _selectTab,
+                    )
+                  : _PhoneSummary(
+                      stats: widget.summary,
+                      onTab: tabs == null ? null : _selectTab,
+                    ),
             ),
           if (showToolbar)
             _Toolbar(
@@ -716,32 +767,29 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
               onAdd: widget.onAdd,
               addLabel: widget.addLabel,
             ),
-          if (!wide && (tabs != null || sortable.isNotEmpty))
+          if (!wide && tabs != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: tabs == null
-                        ? const SizedBox.shrink()
-                        : _TabChips(
-                            labels: [for (final o in tabs.options) o.label],
-                            counts: tabCounts,
-                            selected: _tab,
-                            onSelect: _selectTab,
-                          ),
-                  ),
-                  if (sortable.isNotEmpty)
-                    _SortButton(
-                      labels: {
-                        for (final i in sortable) i: widget.columns[i].label
-                      },
-                      column: _sortColumn,
-                      ascending: _ascending,
-                      onSort: _toggleSort,
-                    ),
+              padding: const EdgeInsets.only(bottom: 4),
+              child: kit.AppFilterChips<int>(
+                padding: EdgeInsets.zero,
+                options: [
+                  for (var i = 0; i < tabs.options.length; i++)
+                    kit.AppChipOption(
+                        value: i,
+                        label: tabs.options[i].label,
+                        count: tabCounts[i]),
                 ],
+                selected: _tab,
+                onSelected: _selectTab,
               ),
+            ),
+          if (!wide && sortable.isNotEmpty)
+            _SortLine(
+              text: sortText(),
+              labels: {for (final i in sortable) i: widget.columns[i].label},
+              column: _sortColumn,
+              ascending: _ascending,
+              onSort: _toggleSort,
             ),
           if (tabsOnTop)
             _TabStrip(
@@ -787,6 +835,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
 
         final list = AppTableWidth(
           width: contentWidth,
+          phone: !wide,
           child: ListView.builder(
             controller: _scroll,
             physics: const AlwaysScrollableScrollPhysics(),
@@ -1022,160 +1071,97 @@ class _TabStrip extends StatelessWidget {
   }
 }
 
-/// Phones: the same tabs as a row of chips above the list.
-class _TabChips extends StatelessWidget {
-  final List<String> labels;
-  final List<int> counts;
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  const _TabChips({
-    required this.labels,
-    required this.counts,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: labels.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final on = i == selected;
-          return AppPressable(
-            onTap: () => onSelect(i),
-            selected: on,
-            semanticLabel: '${labels[i]} ${counts[i]}',
-            borderRadius: BorderRadius.circular(999),
-            color: on ? AppColors.primarySoft : AppColors.surface,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                    color: on ? AppColors.primaryBorder : AppColors.fieldBorder),
-              ),
-              alignment: Alignment.center,
-              child: Text('${labels[i]} ${counts[i]}',
-                  style: AppTheme.font(
-                    size: 13,
-                    weight: FontWeight.w500,
-                    color: on ? AppColors.primaryText : AppColors.textLabel,
-                  )),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// Phones: a filled search field (grey, rounded) with a clear button.
-class _PhoneSearch extends StatefulWidget {
-  final String hint;
-  final ValueChanged<String> onChanged;
-  const _PhoneSearch({required this.hint, required this.onChanged});
-
-  @override
-  State<_PhoneSearch> createState() => _PhoneSearchState();
-}
-
-class _PhoneSearchState extends State<_PhoneSearch> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return TextField(
-      controller: _controller,
-      onChanged: (v) {
-        setState(() {});
-        widget.onChanged(v);
-      },
-      textInputAction: TextInputAction.search,
-      style: AppTheme.font(size: 15),
-      decoration: InputDecoration(
-        hintText: widget.hint,
-        hintStyle: AppTheme.font(size: 15, color: AppColors.iconMuted),
-        filled: true,
-        fillColor: const Color(0xFFECEEF2),
-        isDense: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        prefixIcon:
-            const Icon(Icons.search, size: 20, color: AppColors.iconMuted),
-        suffixIcon: _controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: l10n.clearSearch,
-                icon: const Icon(Icons.close, size: 18),
-                onPressed: () {
-                  _controller.clear();
-                  setState(() {});
-                  widget.onChanged('');
-                },
-              ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-      ),
-    );
-  }
-}
-
-/// Phones: the day label above a card of rows ("TODAY").
-class _GroupLabel extends StatelessWidget {
-  final String label;
-  final bool first;
-  const _GroupLabel(this.label, {required this.first});
+/// Phones: the page title with its count pill ("Sales  67 sales").
+class _PhoneTitle extends StatelessWidget {
+  final String title;
+  final String? count;
+  const _PhoneTitle(this.title, {this.count});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(4, first ? 0 : 16, 4, 6),
-      child: Semantics(
-        header: true,
-        child: Text(
-          label.toUpperCase(),
-          style: AppTheme.font(
-            size: 12,
-            weight: FontWeight.w600,
-            color: AppColors.iconMuted,
-            letterSpacing: 0.5,
+      padding: const EdgeInsets.only(top: 4, bottom: 16),
+      child: Row(
+        children: [
+          Flexible(
+            child: Semantics(
+              header: true,
+              child: Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.heading(size: 28, height: 34 / 28)),
+            ),
           ),
-        ),
+          if (count != null && count!.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Text(count!,
+                  maxLines: 1,
+                  style: AppTheme.font(
+                      size: 14,
+                      weight: FontWeight.w600,
+                      color: AppColors.primaryText,
+                      tabularFigures: true)),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// Phones: sorting without column titles. Lists the sortable columns; the
-/// current one carries its direction arrow, and picking it again flips it.
-class _SortButton extends StatelessWidget {
+/// Phones: the summary figures as cards two per row; a warning or danger
+/// figure tints its card (a zero never does).
+class _PhoneSummary extends StatelessWidget {
+  final List<AppTableStat> stats;
+  final ValueChanged<int>? onTab;
+  const _PhoneSummary({required this.stats, required this.onTab});
+
+  @override
+  Widget build(BuildContext context) {
+    return kit.AppSummaryGrid(cards: [
+      for (final s in stats)
+        () {
+          final zero = _SummaryStrip._isZero(s.value);
+          final tone = zero
+              ? null
+              : s.tone ??
+                  (s.color == AppColors.dangerText
+                      ? AppStatusTone.danger
+                      : s.color == AppColors.warningText
+                          ? AppStatusTone.warning
+                          : null);
+          return kit.AppSummaryCard(
+            label: s.label,
+            value: s.value,
+            tone: tone,
+            icon: s.icon,
+            dense: true,
+            showArrow: false,
+            valueColor: tone == null && !zero ? s.color : null,
+            onTap: s.tab == null || onTab == null ? null : () => onTab!(s.tab!),
+          );
+        }(),
+    ]);
+  }
+}
+
+/// Phones: "⇅ Date (newest first) ⌄", the current order; tapping lists the
+/// sortable columns, and picking the current one again flips it.
+class _SortLine extends StatelessWidget {
+  final String text;
   final Map<int, String> labels;
   final int? column;
   final bool ascending;
   final ValueChanged<int> onSort;
 
-  const _SortButton({
+  const _SortLine({
+    required this.text,
     required this.labels,
     required this.column,
     required this.ascending,
@@ -1185,8 +1171,8 @@ class _SortButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
+    return Align(
+      alignment: Alignment.centerLeft,
       child: PopupMenuButton<int>(
         tooltip: l10n.sortBy,
         onSelected: onSort,
@@ -1200,7 +1186,7 @@ class _SortButton extends StatelessWidget {
                   Expanded(
                     child: Text(e.value,
                         style: AppTheme.font(
-                          size: 14,
+                          size: 15,
                           weight: e.key == column
                               ? FontWeight.w600
                               : FontWeight.w400,
@@ -1216,15 +1202,90 @@ class _SortButton extends StatelessWidget {
               ),
             ),
         ],
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.fieldBorder),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(2, 10, 8, 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.swap_vert, size: 20, color: AppColors.textSecondary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.font(
+                        size: 15,
+                        weight: FontWeight.w500,
+                        color: AppColors.textSecondary)),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.expand_more, size: 20, color: AppColors.textSecondary),
+            ],
           ),
-          child: const Icon(Icons.swap_vert, size: 18, color: AppColors.icon),
+        ),
+      ),
+    );
+  }
+}
+
+/// Phones: the row's ⋮ actions in a bottom sheet (long press on a row).
+void _showRowActions(BuildContext context, Widget menu) {
+  if (menu is! AppRowMenu) return;
+  HapticFeedback.selectionClick();
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final a in menu.actions)
+            ListTile(
+              minTileHeight: 52,
+              leading: Icon(a.icon,
+                  color: a.color ??
+                      (a.destructive ? AppColors.danger : AppColors.icon)),
+              title: Text(a.label,
+                  style: AppTheme.font(
+                      size: 16,
+                      color: a.color ??
+                          (a.destructive
+                              ? AppColors.danger
+                              : AppColors.textPrimary))),
+              onTap: () {
+                Navigator.of(sheet).pop();
+                a.onTap();
+              },
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Phones: the day label above a card of rows ("TODAY").
+class _GroupLabel extends StatelessWidget {
+  final String label;
+  final bool first;
+  const _GroupLabel(this.label, {required this.first});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4, first ? 8 : 12, 4, 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label.toUpperCase(),
+          style: AppTheme.font(
+            size: 13,
+            weight: FontWeight.w600,
+            color: AppColors.textSecondary,
+            letterSpacing: 0.6,
+          ),
         ),
       ),
     );
@@ -1541,25 +1602,51 @@ class AppCellText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final main = Text(
-      keepUnitsTogether(text),
-      maxLines: maxLines,
-      overflow: TextOverflow.ellipsis,
-      textAlign: numeric ? TextAlign.right : TextAlign.left,
-      style: AppTheme.font(
-        size: 14,
-        weight: strong ? FontWeight.w500 : FontWeight.w400,
-        color: color ?? AppColors.textPrimary,
-        tabularFigures: numeric,
-        height: 1.3,
-      ),
+    final phone = AppTableWidth.isPhone(context);
+    final style = AppTheme.font(
+      size: phone ? (strong || numeric ? 17 : 15) : 14,
+      weight: phone
+          ? (numeric
+              ? FontWeight.w700
+              : strong
+                  ? FontWeight.w600
+                  : FontWeight.w400)
+          : (strong ? FontWeight.w500 : FontWeight.w400),
+      color: color ?? AppColors.textPrimary,
+      tabularFigures: numeric,
+      height: 1.3,
     );
+    // Phones: the amount big, its "DT" small and grey ("75.92 DT").
+    final money = phone && numeric && RegExp(r'[\s ]DT$').hasMatch(text);
+    final main = money
+        ? Text.rich(
+            TextSpan(children: [
+              TextSpan(text: text.substring(0, text.length - 3)),
+              TextSpan(
+                  text: ' DT',
+                  style: AppTheme.font(
+                      size: 12,
+                      weight: FontWeight.w500,
+                      color: AppColors.textSecondary)),
+            ]),
+            maxLines: 1,
+            textAlign: TextAlign.right,
+            style: style,
+          )
+        : Text(
+            keepUnitsTogether(text),
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            textAlign: numeric ? TextAlign.right : TextAlign.left,
+            style: style,
+          );
     if (sub == null || sub!.isEmpty) return main;
     final subText = Text(
       sub!,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: AppTheme.font(size: 12, color: AppColors.textSecondary),
+      style: AppTheme.font(
+          size: phone ? 15 : 12, color: AppColors.textSecondary),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1609,21 +1696,10 @@ class AppAvatar extends StatelessWidget {
 
   /// Soft background / text pairs; a name always gets the same one, so a
   /// customer is recognisable by colour from list to detail.
-  static const _tints = [
-    (Color(0xFFEEF2FF), Color(0xFF3730A3)),
-    (Color(0xFFECFDF3), Color(0xFF067647)),
-    (Color(0xFFFFF4ED), Color(0xFFB93815)),
-    (Color(0xFFF4F3FF), Color(0xFF5925DC)),
-    (Color(0xFFEFF8FF), Color(0xFF175CD3)),
-  ];
-
-  static (Color, Color) tintOf(String name) {
-    var h = 0;
-    for (final c in name.codeUnits) {
-      h = (h * 31 + c) & 0x7fffffff;
-    }
-    return _tints[h % _tints.length];
-  }
+  /// Stitch: navy initials on light navy, the same for everyone (colour
+  /// is kept for statuses).
+  static (Color, Color) tintOf(String name) =>
+      (AppColors.primarySoft, AppColors.primary);
 
   static String initialsOf(String name) {
     final parts = name

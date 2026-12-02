@@ -334,10 +334,22 @@ class AppSummaryCard extends StatelessWidget {
     this.tone,
     this.valueColor,
     this.onTap,
+    this.icon,
+    this.dense = false,
+    this.showArrow = true,
   });
 
   final String label;
   final String value;
+
+  /// A small icon in the top-right corner (Sales: Invoiced, Paid…).
+  final IconData? icon;
+
+  /// Smaller padding and figure, for four cards above a list.
+  final bool dense;
+
+  /// The → after the label when the card is tappable.
+  final bool showArrow;
 
   /// A line under the figure ("8 overdue invoices").
   final String? caption;
@@ -355,7 +367,7 @@ class AppSummaryCard extends StatelessWidget {
     final fg = c?.fg ?? AppColors.textPrimary;
 
     final card = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: EdgeInsets.all(dense ? 14 : AppSpacing.lg),
       decoration: BoxDecoration(
         color: c?.bg ?? AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -383,17 +395,21 @@ class AppSummaryCard extends StatelessWidget {
                   style: AppTheme.labelLg.copyWith(
                       color: c?.fg ?? AppColors.textSecondary)),
             ),
-            if (onTap != null)
-              Icon(Icons.arrow_forward, size: 20, color: c?.fg ?? AppColors.icon),
+            if (onTap != null && showArrow)
+              Icon(Icons.arrow_forward, size: 20, color: c?.fg ?? AppColors.icon)
+            else if (icon != null)
+              Icon(icon, size: 20, color: c?.fg ?? AppColors.iconMuted),
           ]),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: dense ? 6 : AppSpacing.sm),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(value,
                 maxLines: 1,
-                style: AppTheme.currencyDisplay
-                    .copyWith(color: valueColor ?? fg)),
+                style: AppTheme.currencyDisplay.copyWith(
+                    fontSize: dense ? 22 : null,
+                    height: dense ? 28 / 22 : null,
+                    color: valueColor ?? fg)),
           ),
           if (caption != null && caption!.isNotEmpty) ...[
             const SizedBox(height: 2),
@@ -429,6 +445,11 @@ class AppSummaryGrid extends StatelessWidget {
     final rows = <Widget>[];
     for (var i = 0; i < cards.length; i += 2) {
       if (rows.isNotEmpty) rows.add(const SizedBox(height: AppSpacing.gap));
+      // An odd last card takes the whole row.
+      if (i + 1 >= cards.length) {
+        rows.add(SizedBox(width: double.infinity, child: cards[i]));
+        break;
+      }
       rows.add(IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -449,8 +470,8 @@ class AppSummaryGrid extends StatelessWidget {
 
 /// One filter: its label, how many rows it keeps (null hides the count) and
 /// the value handed back when chosen.
-class AppFilterOption<T> {
-  const AppFilterOption({required this.value, required this.label, this.count});
+class AppChipOption<T> {
+  const AppChipOption({required this.value, required this.label, this.count});
   final T value;
   final String label;
   final int? count;
@@ -468,7 +489,7 @@ class AppFilterChips<T> extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(horizontal: AppSpacing.page),
   });
 
-  final List<AppFilterOption<T>> options;
+  final List<AppChipOption<T>> options;
   final T selected;
   final ValueChanged<T> onSelected;
   final EdgeInsets padding;

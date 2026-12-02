@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart' show DateFormat;
 // Shared display formats, so money and dates look identical on every screen.
 
 String _two(int n) => n.toString().padLeft(2, '0');
@@ -33,3 +34,7 @@ String formatDate(DateTime date) =>
 /// 17/09/2026 · 14:05
 String formatDateTime(DateTime date) =>
     '${formatDate(date)} · ${_two(date.hour)}:${_two(date.minute)}';
+
+/// "17 Nov 2026" / "17 nov. 2026": the date under a name in phone lists.
+String formatDateShort(DateTime date, [String? locale]) =>
+    DateFormat('d MMM y', locale).format(date);
