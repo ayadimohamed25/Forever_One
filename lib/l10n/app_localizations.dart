@@ -3481,6 +3481,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{shown} of {total} entries'**
   String auditEntriesFiltered(int shown, int total);
+
+  /// No description provided for @statusInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock'**
+  String get statusInStock;
+
+  /// No description provided for @statusDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get statusDelivered;
+
+  /// No description provided for @scanCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code'**
+  String get scanCode;
 }
 
 class _AppLocalizationsDelegate

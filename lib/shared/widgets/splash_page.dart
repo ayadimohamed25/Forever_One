@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_logo.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -19,16 +20,7 @@ class SplashPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                child: const Icon(Icons.all_inclusive,
-                    size: 30, color: AppColors.accent),
-              ),
+              const AppLogo(size: 64, semanticLabel: null),
               const SizedBox(height: 20),
               Text('Forever One',
                   style: AppTheme.font(

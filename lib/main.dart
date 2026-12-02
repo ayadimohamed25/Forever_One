@@ -4,6 +4,7 @@ import 'core/di/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
+import 'features/auth/presentation/widgets/session_activity_guard.dart';
 import 'l10n/app_localizations.dart';
 
 void main() {
@@ -40,6 +41,8 @@ class _MyAppState extends ConsumerState<MyApp> {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) =>
+          SessionActivityGuard(child: child ?? const SizedBox.shrink()),
     );
   }
 }

@@ -1,29 +1,61 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-/// Shape and spacing scale.
+/// Shape scale (Stitch "Precision Enterprise Mobile"): structured
+/// rectangles, never capsule buttons.
 class AppRadius {
   AppRadius._();
-  static const double card = 12;
-  static const double control = 10; // inputs and buttons
-  static const double chip = 6;
+
+  /// Cards and data modules (rounded-lg).
+  static const double card = 8;
+
+  /// Inputs and buttons (rounded-md).
+  static const double control = 6;
+
+  /// Status pills and small counters (rounded DEFAULT).
+  static const double chip = 4;
+
+  /// Bottom sheets and dialogs, top corners (rounded-xl).
+  static const double sheet = 12;
+
+  /// Filter chips and the count badge: fully rounded.
+  static const double pill = 999;
 }
 
+/// Spacing scale: 4 · 8 · 12 · 16 · 24.
 class AppSpacing {
   AppSpacing._();
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+
+  /// Page side margin on a phone.
   static const double page = 16;
+
+  /// Gap between cards.
   static const double gap = 12;
+
+  /// Minimum touch target.
+  static const double touch = 44;
+
+  /// Bottom gap under a list, so the floating add button never covers the
+  /// last row (button 56 + margin 16 + air).
+  static const double fabClearance = 88;
 }
 
 class AppTheme {
   AppTheme._();
 
+  /// The one font of the app, bundled (assets/fonts), so it renders the same
+  /// offline. Figures use it too, with tabular numerals.
+  static const fontFamily = 'Inter';
+
   /// Money and KPI figures use tabular numerals so columns line up.
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
-  /// An Inter style. google_fonts loads one file per weight, so asking for
-  /// the weight here gets the real face instead of a faked bold.
+  /// An Inter style.
   static TextStyle font({
     double size = 14,
     FontWeight weight = FontWeight.w400,
@@ -32,7 +64,8 @@ class AppTheme {
     double? height,
     bool tabularFigures = false,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamily: fontFamily,
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -42,8 +75,8 @@ class AppTheme {
     );
   }
 
-  /// A heading style: Plus Jakarta Sans for titles and large figures; body
-  /// text and table numbers stay in Inter.
+  /// A heading style. Same family as the body (Inter), bolder and slightly
+  /// tighter; kept as its own entry point for the titles.
   static TextStyle heading({
     double size = 20,
     FontWeight weight = FontWeight.w700,
@@ -51,15 +84,57 @@ class AppTheme {
     double? height,
     bool tabularFigures = false,
   }) {
-    return GoogleFonts.plusJakartaSans(
-      fontSize: size,
-      fontWeight: weight,
+    return font(
+      size: size,
+      weight: weight,
       color: color,
       letterSpacing: -0.01 * size,
       height: height,
-      fontFeatures: tabularFigures ? tabular : null,
+      tabularFigures: tabularFigures,
     );
   }
+
+  // ── Stitch type scale ──
+  // headline-lg-mobile 24/32 700 · headline-md 20/28 600 · headline-sm 18/24
+  // 600 · title-md 16/22 600 · title-sm 14/20 600 · body-lg 16/24 ·
+  // body-md 14/20 · body-sm 12/16 · label-lg 14/20 500 · label-md 12/16 500
+  // · label-sm 11/14 600 +0.04em · currency-display 24/30 700 ·
+  // currency-row 15/20 600.
+
+  static TextStyle get headlineLg => heading(size: 24, height: 32 / 24);
+  static TextStyle get headlineMd =>
+      heading(size: 20, weight: FontWeight.w600, height: 28 / 20);
+  static TextStyle get headlineSm =>
+      heading(size: 18, weight: FontWeight.w600, height: 24 / 18);
+  static TextStyle get titleMd =>
+      font(size: 16, weight: FontWeight.w600, height: 22 / 16);
+  static TextStyle get titleSm =>
+      font(size: 14, weight: FontWeight.w600, height: 20 / 14);
+  static TextStyle get bodyLg => font(size: 16, height: 24 / 16);
+  static TextStyle get bodyMd => font(size: 14, height: 20 / 14);
+  static TextStyle get bodySm =>
+      font(size: 12, height: 16 / 12, color: AppColors.textSecondary);
+  static TextStyle get labelLg =>
+      font(size: 14, weight: FontWeight.w500, height: 20 / 14);
+  static TextStyle get labelMd =>
+      font(size: 12, weight: FontWeight.w500, height: 16 / 12);
+
+  /// Small caps-style labels (summary card titles, drawer sections).
+  static TextStyle get labelSm => font(
+        size: 11,
+        weight: FontWeight.w600,
+        height: 14 / 11,
+        letterSpacing: 0.44,
+        color: AppColors.textSecondary,
+      );
+
+  /// A large money figure (summary cards, totals).
+  static TextStyle get currencyDisplay =>
+      font(size: 24, weight: FontWeight.w700, height: 30 / 24, tabularFigures: true);
+
+  /// A money figure in a list row.
+  static TextStyle get currencyRow =>
+      font(size: 15, weight: FontWeight.w600, height: 20 / 15, tabularFigures: true);
 
   // ── Type scale: page title 20 (28 on wide), section 16, body 14, caption 12 ──
 
@@ -70,14 +145,13 @@ class AppTheme {
 
   /// The big money figure of a hero card.
   static TextStyle get hero =>
-      heading(size: 40, height: 1.1, tabularFigures: true);
+      heading(size: 32, height: 1.15, tabularFigures: true);
 
   /// Kept name: the dashboard greeting is now a page-title-sized line.
   static TextStyle get greeting => pageTitle;
 
   /// Large KPI figure on a card.
-  static TextStyle get kpi =>
-      heading(size: 24, height: 1.15, tabularFigures: true);
+  static TextStyle get kpi => currencyDisplay;
 
   static TextStyle get sectionTitle =>
       heading(size: 16, weight: FontWeight.w600, height: 1.3);
@@ -145,6 +219,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       colorScheme: scheme,
       textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.canvas,
@@ -259,29 +334,28 @@ class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        elevation: 2,
-        focusElevation: 2,
-        hoverElevation: 3,
-        highlightElevation: 2,
-        extendedTextStyle: buttonText,
+        elevation: 3,
+        focusElevation: 3,
+        hoverElevation: 4,
+        highlightElevation: 3,
+        extendedTextStyle: font(size: 15, weight: FontWeight.w600, color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
       ),
 
       chipTheme: ChipThemeData(
+        // Inactive: white, grey text, 1px border. Active: navy, white text.
         backgroundColor: AppColors.surface,
-        selectedColor: AppColors.primarySoft,
+        selectedColor: AppColors.primary,
         disabledColor: AppColors.fill,
-        side: const BorderSide(color: AppColors.fieldBorder),
+        side: const BorderSide(color: AppColors.border),
         showCheckmark: false,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.chip),
-        ),
-        labelStyle: font(size: 13, weight: FontWeight.w500, color: AppColors.textLabel),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        shape: const StadiumBorder(),
+        labelStyle: font(size: 14, weight: FontWeight.w500, color: AppColors.textSecondary),
         secondaryLabelStyle:
-            font(size: 13, weight: FontWeight.w600, color: AppColors.primary),
+            font(size: 14, weight: FontWeight.w600, color: Colors.white),
       ),
 
       dialogTheme: DialogThemeData(
@@ -289,7 +363,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.card),
+          borderRadius: BorderRadius.circular(AppRadius.sheet),
         ),
         titleTextStyle: font(size: 18, weight: FontWeight.w600),
         contentTextStyle:
@@ -300,9 +374,10 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        modalBarrierColor: AppColors.scrim,
         shape: RoundedRectangleBorder(
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
+              BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
         ),
       ),
 
@@ -377,11 +452,12 @@ class AppTheme {
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 64,
-        indicatorColor: AppColors.primarySoft,
-        indicatorShape: const StadiumBorder(),
+        height: 68,
+        // The active tab is told by its navy icon and bold label, no pill.
+        indicatorColor: Colors.transparent,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((s) => font(
-              size: 11,
+              size: 12,
               weight: s.contains(WidgetState.selected)
                   ? FontWeight.w600
                   : FontWeight.w500,
@@ -390,11 +466,18 @@ class AppTheme {
                   : AppColors.textSecondary,
             )),
         iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-              size: 22,
+              size: 24,
               color: s.contains(WidgetState.selected)
                   ? AppColors.primary
                   : AppColors.iconMuted,
             )),
+      ),
+
+      drawerTheme: const DrawerThemeData(
+        backgroundColor: AppColors.sidebar,
+        surfaceTintColor: Colors.transparent,
+        scrimColor: AppColors.scrim,
+        shape: RoundedRectangleBorder(),
       ),
 
       listTileTheme: const ListTileThemeData(

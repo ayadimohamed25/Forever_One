@@ -177,9 +177,13 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// The "add" action of a list page as a floating button, on phones only.
-/// From 840px the same action moves into the header ([AppHeaderAddButton]),
-/// next to the content instead of floating far away in the window corner.
+/// The "add" action of a list page as a floating button, on phones only:
+/// navy, "+ New …" (always the app's "New …" label). From 840px the same
+/// action moves into the header ([AppHeaderAddButton]), next to the content
+/// instead of floating far away in the window corner.
+///
+/// So that it never covers the last row, the list under it ends with
+/// [AppSpacing.fabClearance] of bottom padding.
 class AppAddFab extends StatelessWidget {
   final VoidCallback onPressed;
   final String label;
@@ -199,8 +203,9 @@ class AppAddFab extends StatelessWidget {
       onPressed: onPressed,
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
-      icon: const Icon(Icons.add),
+      icon: const Icon(Icons.add, size: 22),
       label: Text(label),
+      extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
     );
   }
 }

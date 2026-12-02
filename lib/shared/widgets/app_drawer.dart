@@ -120,11 +120,17 @@ class AppNavList extends ConsumerWidget {
   /// Icon-only rail mode: every item as an icon, no groups.
   final bool collapsed;
 
+  /// Phone drawer: every group open, as a small uppercase section label
+  /// over icon rows (the Stitch side drawer). The web sidebar keeps its
+  /// collapsible groups.
+  final bool flat;
+
   const AppNavList({
     super.key,
     required this.location,
     this.onNavigated,
     this.collapsed = false,
+    this.flat = false,
   });
 
   @override
@@ -143,6 +149,34 @@ class AppNavList extends ConsumerWidget {
     }
 
     final children = <Widget>[];
+
+    if (flat) {
+      for (final d in navItems(NavGroup.overview, user)) {
+        children.add(_FlatItem(
+          icon: d.icon,
+          label: d.sidebarLabel(l10n),
+          selected: d.route == current,
+          onTap: () => go(d),
+        ));
+      }
+      for (final g in _collapsibleGroups) {
+        final items = navItems(g, user);
+        if (items.isEmpty) continue;
+        children.add(_SectionLabel(navGroupLabel(g, l10n)));
+        for (final d in items) {
+          children.add(_FlatItem(
+            icon: d.icon,
+            label: d.sidebarLabel(l10n),
+            selected: d.route == current,
+            onTap: () => go(d),
+          ));
+        }
+      }
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        children: children,
+      );
+    }
 
     if (collapsed) {
       for (final g in [NavGroup.overview, ..._collapsibleGroups]) {
@@ -196,6 +230,85 @@ class AppNavList extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       children: children,
+    );
+  }
+}
+
+/// Drawer section label: "SALES", "PURCHASING"… (not a button).
+class _SectionLabel extends StatelessWidget {
+  final String label;
+  const _SectionLabel(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
+        child: Text(label.toUpperCase(),
+            style: AppTheme.labelSm.copyWith(color: AppColors.sidebarTextMuted)),
+      ),
+    );
+  }
+}
+
+/// A drawer row: icon and label, 48 high. The current screen is outlined
+/// and tinted, with a chevron.
+class _FlatItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FlatItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: AppPressable(
+        onTap: onTap,
+        selected: selected,
+        semanticLabel: label,
+        color: selected ? AppColors.sidebarActive : Colors.transparent,
+        hoverColor: AppColors.sidebarHover,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: selected
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(color: AppColors.sidebarActiveBorder),
+                )
+              : null,
+          child: Row(children: [
+            Icon(icon,
+                size: 22,
+                color: selected
+                    ? AppColors.primaryBorder
+                    : AppColors.sidebarText),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.font(
+                      size: 15,
+                      weight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? Colors.white : AppColors.sidebarText)),
+            ),
+            if (selected)
+              const Icon(Icons.chevron_right,
+                  size: 18, color: AppColors.sidebarTextMuted),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -661,12 +774,12 @@ class AppDrawer extends StatelessWidget {
         child: Column(
           children: [
             _DrawerUser(onNavigated: close),
-            const Divider(height: 1, color: AppColors.sidebarActive),
-            const SizedBox(height: 8),
+            const Divider(height: 1, color: AppColors.sidebarRule),
             Expanded(
-              child: AppNavList(location: location, onNavigated: close),
+              child: AppNavList(
+                  location: location, onNavigated: close, flat: true),
             ),
-            const Divider(height: 1, color: AppColors.sidebarActive),
+            const Divider(height: 1, color: AppColors.sidebarRule),
             const _DrawerFooter(),
           ],
         ),
@@ -707,8 +820,9 @@ class _DrawerUser extends ConsumerWidget {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(12),
+                color: AppColors.sidebarActive,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(color: AppColors.sidebarActiveBorder),
               ),
               child: Text(user?.initials ?? '?',
                   style: AppTheme.heading(size: 15, color: Colors.white)),
@@ -734,8 +848,11 @@ class _DrawerUser extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right,
-                size: 20, color: AppColors.sidebarTextMuted),
+            IconButton(
+              onPressed: onNavigated,
+              tooltip: l10n.close,
+              icon: const Icon(Icons.close, color: AppColors.sidebarText),
+            ),
           ]),
         ),
       ),
@@ -751,49 +868,46 @@ class _DrawerFooter extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(localeProvider);
+    // EN / FR on the left, then Logout as a full-width outlined red button
+    // (Stitch side drawer).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 10, 12, 12),
-      child: Column(children: [
-        Row(children: [
-          const Icon(Icons.language_outlined,
-              size: 18, color: AppColors.sidebarTextMuted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(l10n.language,
-                style:
-                    AppTheme.font(size: 14, color: AppColors.sidebarText)),
-          ),
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: AppColors.sidebarHover,
-              borderRadius: BorderRadius.circular(AppRadius.chip),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              label: l10n.language,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  border: Border.all(color: AppColors.sidebarRule),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _LangChip(
+                      code: 'en', label: 'EN', current: locale.languageCode),
+                  _LangChip(
+                      code: 'fr', label: 'FR', current: locale.languageCode),
+                ]),
+              ),
             ),
-            child: Row(children: [
-              _LangChip(code: 'en', label: 'EN', current: locale.languageCode),
-              _LangChip(code: 'fr', label: 'FR', current: locale.languageCode),
-            ]),
           ),
-        ]),
-        const SizedBox(height: 6),
-        AppPressable(
-          onTap: () => confirmLogout(context, ref, l10n),
-          semanticLabel: l10n.logout,
-          hoverColor: AppColors.sidebarHover,
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            height: 44,
-            child: Row(children: [
-              const Icon(Icons.logout_outlined,
-                  size: 18, color: AppColors.sidebarTextMuted),
-              const SizedBox(width: 10),
-              Text(l10n.logout,
-                  style: AppTheme.font(
-                      size: 14, color: AppColors.sidebarText)),
-            ]),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => confirmLogout(context, ref, l10n),
+            icon: const Icon(Icons.logout, size: 20),
+            label: Text(l10n.logout),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.dangerOnInk,
+              backgroundColor: AppColors.dangerOnInkSoft,
+              side: const BorderSide(color: AppColors.dangerOnInkBorder),
+              minimumSize: const Size.fromHeight(48),
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }

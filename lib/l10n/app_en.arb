@@ -647,4 +647,7 @@
   ,"@auditEntries": {"placeholders":{"count":{"type":"int"}}}
   ,"auditEntriesFiltered": "{shown} of {total} entries"
   ,"@auditEntriesFiltered": {"placeholders":{"shown":{"type":"int"},"total":{"type":"int"}}}
+  ,"statusInStock": "In stock"
+  ,"statusDelivered": "Delivered"
+  ,"scanCode": "Scan a code"
 }

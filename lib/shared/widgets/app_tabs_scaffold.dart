@@ -26,12 +26,14 @@ class AppTabsScaffold extends ConsumerWidget {
 
     // (branch index, icon, selected icon, label) for each permitted tab.
     final tabs = <(int, IconData, IconData, String)>[];
+    // Home is a house on every screen (owner's rule; Stitch drew a grid or a
+    // shop). The others follow the approved Stitch bar.
     const icons = [
       (Icons.home_outlined, Icons.home),
-      (Icons.receipt_long_outlined, Icons.receipt_long),
+      (Icons.point_of_sale_outlined, Icons.point_of_sale),
       (Icons.inventory_2_outlined, Icons.inventory_2),
-      (Icons.people_outline, Icons.people),
-      (Icons.grid_view_outlined, Icons.grid_view_rounded),
+      (Icons.groups_outlined, Icons.groups),
+      (Icons.more_horiz, Icons.more_horiz),
     ];
     final labels = [
       l10n.tabHome,
@@ -56,8 +58,12 @@ class AppTabsScaffold extends ConsumerWidget {
       body: AppTabRootScope(active: showBar, child: navigationShell),
       bottomNavigationBar: showBar
           ? DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: AppColors.border)),
+              // Level 3 sticky bar: white, hairline on top, low shadow.
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: const Border(
+                    top: BorderSide(color: AppColors.border)),
+                boxShadow: AppColors.barShadow,
               ),
               child: NavigationBar(
                 selectedIndex: current,

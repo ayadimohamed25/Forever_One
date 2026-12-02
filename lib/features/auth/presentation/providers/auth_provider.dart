@@ -11,8 +11,8 @@ import '../../domain/repositories/auth_repository.dart';
 final apiClientProvider = Provider((ref) => ApiClient());
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  final dio = ref.read(apiClientProvider).dio;
-  return AuthRepositoryImpl(AuthRemoteDatasource(dio));
+  final api = ref.read(apiClientProvider);
+  return AuthRepositoryImpl(AuthRemoteDatasource(api.dio), session: api.session);
 });
 
 final loginUsecaseProvider = Provider((ref) {
@@ -22,8 +22,10 @@ final loginUsecaseProvider = Provider((ref) {
 /// Where the session stands. The router waits while it is [unknown] so a
 /// restoring user is never bounced to the login screen and back.
 ///
-///   app start ──► unknown ──restore()──► authenticated
-///                    │                        │ logout() / 401
+///   app start ──► unknown ──restore()──► authenticated ⟲ token renewed
+///                    │                        │       silently while in use
+///                    │                        │ logout() / renewal refused
+///                    │                        │ / 8 h without activity
 ///                    └──── no token / 401 ──► unauthenticated ◄─┘
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -123,6 +125,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> handleUnauthorized() async {
     if (state.status != AuthStatus.authenticated) return;
     debugPrint('[auth] 401 from the API, signing out');
+    await logout();
+  }
+
+  /// 8 hours without activity: same as a logout.
+  Future<void> sessionTimedOut() async {
+    if (state.status != AuthStatus.authenticated) return;
+    debugPrint('[auth] no activity for 8 hours, signing out');
     await logout();
   }
 }

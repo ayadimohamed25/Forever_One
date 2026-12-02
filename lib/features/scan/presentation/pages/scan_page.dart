@@ -324,7 +324,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                     doc.rawText.isEmpty ? l10n.noTextDetected : doc.rawText,
                     style: const TextStyle(
                         fontSize: 12,
-                        fontFamily: 'monospace',
+                        fontFeatures: AppTheme.tabular,
                         color: AppColors.textSecondary),
                   ),
                 ),

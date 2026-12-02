@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../shared/widgets/app_logo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/di/locale_provider.dart';
@@ -93,16 +94,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         // Logo
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(AppRadius.card),
-                            ),
-                            child: const Icon(Icons.all_inclusive,
-                                size: 26, color: Colors.white),
-                          ),
+                          child: const AppLogo(size: 48, semanticLabel: null),
                         ),
                         const SizedBox(height: 20),
                         Text(l10n.appTitle,

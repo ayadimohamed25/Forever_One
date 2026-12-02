@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/network/session_store.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -9,15 +9,16 @@ import '../models/user_model.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDatasource remote;
-  final _storage = const FlutterSecureStorage();
+  final SessionStore _session;
 
-  AuthRepositoryImpl(this.remote);
+  AuthRepositoryImpl(this.remote, {SessionStore? session})
+      : _session = session ?? SessionStore();
 
   @override
   Future<Either<Failure, UserEntity>> login(String email, String password) async {
     try {
       final data = await remote.login(email, password);
-      await _storage.write(key: 'auth_token', value: data['token']);
+      await _session.start('${data['token']}');
 
       return Right(UserModel.fromJson(Map<String, dynamic>.from(data['user'])));
     } on DioException catch (e) {
@@ -30,13 +31,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    await _storage.delete(key: 'auth_token');
+    await _session.clear();
   }
 
   @override
   Future<Either<Failure, UserEntity>> restoreSession() async {
-    final token = await _storage.read(key: 'auth_token');
+    final token = await _session.readToken();
     if (token == null || token.isEmpty) {
+      return const Left(SessionExpiredFailure());
+    }
+    // Away for more than 8 hours: the session is over, whatever the token.
+    if (await _session.isIdleTooLong()) {
+      await _session.clear();
       return const Left(SessionExpiredFailure());
     }
     try {
@@ -48,7 +54,7 @@ class AuthRepositoryImpl implements AuthRepository {
       final status = e.response?.statusCode;
       if (status == 401 || status == 403) {
         // Only a rejected token ends the session. A network error keeps it.
-        await _storage.delete(key: 'auth_token');
+        await _session.clear();
         return const Left(SessionExpiredFailure());
       }
       return const Left(NetworkFailure());
@@ -72,7 +78,7 @@ class AuthRepositoryImpl implements AuthRepository {
         'phone': phone,
         'city': city,
       });
-      await _storage.write(key: 'auth_token', value: data['token']);
+      await _session.start('${data['token']}');
       return Right(UserModel.fromJson(Map<String, dynamic>.from(data['user'])));
     } on DioException catch (e) {
       final code = e.response?.data is Map

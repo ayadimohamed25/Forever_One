@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import 'app_pressable.dart';
+import 'app_status_pill.dart';
+
+export 'app_status_pill.dart';
 
 // ═════════════════════════ Status ═════════════════════════
 
 /// Status tones. Neutral is only for counts or information with no status.
-enum BadgeTone { success, warning, danger, neutral, accent }
+/// New code shows a status with [AppStatusPill], whose colour is fixed by
+/// the status itself.
+enum BadgeTone { success, warning, danger, neutral, accent, info }
 
 /// Foreground / background pair for a tone.
 ({Color fg, Color bg}) badgeColors(BadgeTone tone) {
@@ -15,6 +20,8 @@ enum BadgeTone { success, warning, danger, neutral, accent }
       return (fg: AppColors.successText, bg: AppColors.successSoft);
     case BadgeTone.warning:
       return (fg: AppColors.warningText, bg: AppColors.warningSoft);
+    case BadgeTone.info:
+      return (fg: AppColors.infoText, bg: AppColors.infoSoft);
     case BadgeTone.danger:
       return (fg: AppColors.dangerText, bg: AppColors.dangerSoft);
     case BadgeTone.accent:
@@ -36,12 +43,16 @@ BadgeTone toneForColor(Color color) {
   if (color == AppColors.danger || color == AppColors.dangerText) {
     return BadgeTone.danger;
   }
+  if (color == AppColors.info || color == AppColors.infoText) {
+    return BadgeTone.info;
+  }
   if (color == AppColors.accent) return BadgeTone.accent;
   return BadgeTone.neutral;
 }
 
-/// Status chip: a rounded pill with a dot in the status colour, 12px medium
-/// text on a tinted background.
+/// Older status chip, drawn exactly like [AppStatusPill] (radius 4, tinted
+/// fill, 1px border). Screens move to [AppStatusPill] as they are redesigned,
+/// so the colour comes from the status instead of each call site.
 /// Labels are always sentence case ("Partially paid"); see [statusLabel].
 class AppBadge extends StatelessWidget {
   final String label;
@@ -57,39 +68,14 @@ class AppBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = badgeColors(tone);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.bg,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null)
-            Icon(icon, size: 12, color: c.fg)
-          else
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(color: c.fg, shape: BoxShape.circle),
-            ),
-          const SizedBox(width: 6),
-          // Shrinks with an ellipsis instead of overflowing when space is
-          // short (large accessibility text, a long translated label).
-          Flexible(
-            child: Text(
-              label,
-              style:
-                  AppTheme.font(size: 12, weight: FontWeight.w500, color: c.fg),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
+    final pillTone = switch (tone) {
+      BadgeTone.success => AppStatusTone.success,
+      BadgeTone.warning => AppStatusTone.warning,
+      BadgeTone.danger => AppStatusTone.danger,
+      BadgeTone.info || BadgeTone.accent => AppStatusTone.info,
+      BadgeTone.neutral => AppStatusTone.neutral,
+    };
+    return AppPillBox(label: label, tone: pillTone, icon: icon);
   }
 }
 
@@ -710,7 +696,12 @@ class AppFormSection extends StatelessWidget {
               if (title != null) ...[
                 Row(
                   children: [
-                    Expanded(child: Text(title!, style: AppTheme.sectionTitle)),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(title!, style: AppTheme.titleMd),
+                      ),
+                    ),
                     ?trailing,
                   ],
                 ),
@@ -985,9 +976,11 @@ class AppSegmentedControl<T> extends StatelessWidget {
   }
 }
 
-/// Bottom bar holding the primary action of a full-page form.
-/// Below 840px the action spans the width (thumb reach); from 840px it sits
-/// at the right, up to 320 wide, like a desktop dialog's primary button.
+/// Fixed bottom bar holding the primary action of a full-page form (Save).
+/// White, hairline on top and a low shadow (Stitch level 3), above the
+/// system navigation (safe area). Below 840px the action spans the width
+/// (thumb reach); from 840px it sits at the right, up to 320 wide, like a
+/// desktop dialog's primary button. See [AppFixedActionButton].
 class AppBottomActionBar extends StatelessWidget {
   final Widget child;
 
@@ -999,9 +992,10 @@ class AppBottomActionBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
+          border: const Border(top: BorderSide(color: AppColors.fieldBorder)),
+          boxShadow: AppColors.barShadow,
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: wide
@@ -1018,6 +1012,61 @@ class AppBottomActionBar extends StatelessWidget {
                 ),
               )
             : SizedBox(width: double.infinity, height: 48, child: child),
+      ),
+    );
+  }
+}
+
+/// The fixed bottom action of a form: one navy button in an
+/// [AppBottomActionBar]. Shows a spinner and ignores taps while [loading].
+/// Use as the Scaffold's bottomNavigationBar.
+class AppFixedActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final IconData? icon;
+
+  const AppFixedActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget content = loading
+        ? const SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+                strokeWidth: 2.4, color: Colors.white),
+          )
+        : Text(label);
+    return AppBottomActionBar(
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: loading,
+        child: icon != null && !loading
+            ? FilledButton.icon(
+                onPressed: onPressed,
+                icon: Icon(icon, size: 20),
+                label: content,
+                style: FilledButton.styleFrom(
+                    textStyle: AppTheme.font(size: 16, weight: FontWeight.w600)),
+              )
+            : FilledButton(
+                onPressed: loading ? null : onPressed,
+                style: FilledButton.styleFrom(
+                  textStyle: AppTheme.font(size: 16, weight: FontWeight.w600),
+                  // Keeps the navy while saving, instead of the disabled grey.
+                  disabledBackgroundColor:
+                      loading ? AppColors.primary : null,
+                ),
+                child: content,
+              ),
       ),
     );
   }

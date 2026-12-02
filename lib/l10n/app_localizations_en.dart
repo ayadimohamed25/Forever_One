@@ -1875,4 +1875,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String auditEntriesFiltered(int shown, int total) {
     return '$shown of $total entries';
   }
+
+  @override
+  String get statusInStock => 'In stock';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get scanCode => 'Scan a code';
 }

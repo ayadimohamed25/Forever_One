@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'auth_interceptor.dart';
+import 'session_store.dart';
 
 class ApiClient {
   static const _fromDefine = String.fromEnvironment('API_BASE_URL');
@@ -17,14 +18,48 @@ class ApiClient {
 
   final Dio dio;
 
-  /// Called when the API rejects the stored token (401). Set by the auth
-  /// provider; null until then, in which case 401s just surface as errors.
+  /// The token and the user's last activity, shared with the auth layer.
+  final SessionStore session;
+
+  /// Called when the session has ended (token refused, or 8 hours without
+  /// activity). Set by the auth provider; null until then, in which case
+  /// 401s just surface as errors.
   Future<void> Function()? onUnauthorized;
 
-  ApiClient() : dio = Dio() {
+  ApiClient({SessionStore? session})
+      : dio = Dio(),
+        session = session ?? SessionStore() {
     dio.options.baseUrl = baseUrl;
     dio.options.connectTimeout = const Duration(seconds: 20);
     dio.options.receiveTimeout = const Duration(seconds: 90);
-    dio.interceptors.add(AuthInterceptor(onUnauthorized: () async => onUnauthorized?.call()));
+    dio.interceptors.add(AuthInterceptor(
+      session: this.session,
+      onUnauthorized: () async => onUnauthorized?.call(),
+      renew: _renewToken,
+      retry: dio.fetch,
+    ));
+  }
+
+  /// Plain Dio for the renewal call, so it never goes through the
+  /// interceptor that triggered it.
+  late final Dio _renewDio = Dio(BaseOptions(
+    baseUrl: baseUrl,
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
+  ));
+
+  Future<String?> _renewToken(String token) async {
+    try {
+      final response = await _renewDio.post(
+        '/auth/refresh',
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      final data = response.data;
+      return data is Map ? data['token']?.toString() : null;
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) return null;
+      rethrow;
+    }
   }
 }

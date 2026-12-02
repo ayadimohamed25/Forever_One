@@ -84,7 +84,10 @@ void main() {
     final logout = tester.getTopLeft(find.text('Logout')).dy;
     expect(user, lessThan(overview));
     expect(logout, greaterThan(overview));
-    expect(find.text('Language'), findsOneWidget);
+    // Language switch (EN / FR) above the logout button.
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('FR'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('EN')).dy, lessThan(logout));
   });
 
   testWidgets('phones get a menu button and a drawer, no sidebar',
@@ -96,29 +99,23 @@ void main() {
     await tester.tap(find.byTooltip('Open menu'));
     await tester.pumpAndSettle();
     expect(find.byType(AppDrawer), findsOneWidget);
-    // The current page's group (Inventory) opens by itself; the others are
-    // closed; a group with nothing the user may open is hidden.
-    expect(find.text('Products'), findsWidgets);
+    // Phone drawer (Stitch): every group open, as an uppercase section
+    // label over its items. Only what the user may open is listed, and a
+    // group with nothing permitted is hidden.
+    expect(find.text('INVENTORY'), findsOneWidget);
+    expect(find.text('ADMINISTRATION'), findsOneWidget);
+    expect(find.text('PURCHASING'), findsNothing);
     expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('Users'), findsNothing);
-    expect(find.text('Purchasing'), findsNothing);
-
-    await tester.tap(find.text('Administration'));
-    await tester.pumpAndSettle();
-    // Only permitted items are listed.
     expect(find.text('Users'), findsOneWidget);
     expect(find.text('Audit log'), findsNothing);
-    // One group at a time: opening Administration closed Inventory.
-    expect(find.text('Categories'), findsNothing);
+    // Sections keep the sidebar order: Inventory above Administration.
+    expect(tester.getTopLeft(find.text('INVENTORY')).dy,
+        lessThan(tester.getTopLeft(find.text('ADMINISTRATION')).dy));
 
-    // Reopening Inventory closes Administration; closing it works too.
-    await tester.tap(find.text('Inventory'));
+    // × in the drawer header closes it.
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Categories'), findsOneWidget);
-    expect(find.text('Users'), findsNothing);
-    await tester.tap(find.text('Inventory'));
-    await tester.pumpAndSettle();
-    expect(find.text('Categories'), findsNothing);
+    expect(find.text('INVENTORY'), findsNothing);
   });
 
   testWidgets('from 840px the sidebar is permanent and the menu button goes',

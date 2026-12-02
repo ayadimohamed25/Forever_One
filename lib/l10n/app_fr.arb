@@ -607,4 +607,7 @@
   ,"reportTypeDirector": "Rapport de direction"
   ,"auditEntries": "{count, plural, =1{1 entrée} other{{count} entrées}}"
   ,"auditEntriesFiltered": "{shown} sur {total} entrées"
+  ,"statusInStock": "En stock"
+  ,"statusDelivered": "Livré"
+  ,"scanCode": "Scanner un code"
 }
