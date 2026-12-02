@@ -111,9 +111,9 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       return AppBadge(label: l10n.statusOverLimit, tone: BadgeTone.danger);
     }
     if (c.owesMoney) {
-      return AppBadge(label: l10n.unpaid, tone: BadgeTone.warning);
+      return const AppStatusPill(AppStatus.unpaid);
     }
-    return AppBadge(label: l10n.statusUpToDate, tone: BadgeTone.success);
+    return const AppStatusPill(AppStatus.upToDate);
   }
 
   // Order: name, information, amounts, Status, ⋮.
@@ -248,7 +248,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               icon: state.hasSearched ? Icons.search_off : Icons.people_outline,
               title: state.hasSearched ? l10n.noResults : l10n.noCustomers,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.customer,
+              actionLabel: state.hasSearched ? null : l10n.newCustomer,
               onAction: _create,
             )
           : RefreshIndicator(
@@ -256,7 +256,9 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               child: AppDataTable<CustomerEntity>(
                 columns: _columns(l10n),
                 rows: state.customers,
-                initialSortColumn: 0,
+                // Who owes the most first (Stitch).
+                initialSortColumn: 3,
+                initialAscending: false,
                 onRowTap: _openDetail,
                 rowMenu: (c) => _rowMenu(c, l10n),
                 searchText: (c) =>
@@ -310,10 +312,10 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                         ),
                       ),
                 onAdd: _create,
-                addLabel: l10n.customer,
+                addLabel: l10n.newCustomer,
               ),
             ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.customer),
+      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.newCustomer),
     );
   }
 }

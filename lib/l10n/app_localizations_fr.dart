@@ -558,7 +558,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchProducts => 'Rechercher un produit...';
 
   @override
-  String get searchCustomers => 'Rechercher un client...';
+  String get searchCustomers => 'Nom, téléphone…';
 
   @override
   String get searchSuppliers => 'Rechercher un fournisseur...';
@@ -2209,4 +2209,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hintPhone => 'ex. 20 123 456';
+
+  @override
+  String amountOfLimit(String amount, String limit) {
+    return '$amount sur $limit';
+  }
+
+  @override
+  String get purchasesPerMonth => 'Achats par mois';
+
+  @override
+  String get recentInvoices => 'Factures récentes';
+
+  @override
+  String get hintBusinessName => 'Nom de la société ou de la personne';
+
+  @override
+  String get hintEmail => 'nom@societe.tn';
+
+  @override
+  String get selectSupplier => 'Choisir un fournisseur';
+
+  @override
+  String get delivery => 'Livraison';
+
+  @override
+  String get hintSupplierName => 'Nom de la société';
+
+  @override
+  String get hintContactPerson => 'Personne à contacter';
 }

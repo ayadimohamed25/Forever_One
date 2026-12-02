@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../providers/supplier_provider.dart';
 import '../widgets/supplier_detail_body.dart';
@@ -18,17 +18,10 @@ class SupplierDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final s = ref.watch(supplierDetailProvider).supplier;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: l10n.supplierDetails,
-        subtitle: s?.id == supplierId ? s?.name : null,
-        icon: Icons.local_shipping_outlined,
-        color: AppColors.purchases,
-        showMenuButton: false,
-      ),
+      appBar: AppDetailTopBar(title: l10n.supplierDetails),
       body: RefreshIndicator(
         onRefresh: () =>
             ref.read(supplierDetailProvider.notifier).load(supplierId),
@@ -37,15 +30,18 @@ class SupplierDetailPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border.all(color: AppColors.border),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
+              if (MediaQuery.sizeOf(context).width < 840)
+                SupplierDetailBody(supplierId: supplierId)
+              else
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                  ),
+                  child: SupplierDetailBody(supplierId: supplierId),
                 ),
-                child: SupplierDetailBody(supplierId: supplierId),
-              ),
             ],
           ),
         ),

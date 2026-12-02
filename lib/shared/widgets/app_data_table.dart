@@ -1704,7 +1704,11 @@ class AppAvatar extends StatelessWidget {
 
   /// Rounded square (phone list rows, detail headers) instead of a circle.
   final bool square;
-  const AppAvatar(this.name, {super.key, this.size = 32, this.square = false});
+
+  /// Navy with white initials (detail page headers, Stitch).
+  final bool filled;
+  const AppAvatar(this.name,
+      {super.key, this.size = 32, this.square = false, this.filled = false});
 
   /// Soft background / text pairs; a name always gets the same one, so a
   /// customer is recognisable by colour from list to detail.
@@ -1726,7 +1730,8 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = tintOf(name);
+    final (bg, fg) =
+        filled ? (AppColors.primary, Colors.white) : tintOf(name);
     return Container(
       width: size,
       height: size,

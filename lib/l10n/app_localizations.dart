@@ -1133,7 +1133,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchCustomers.
   ///
   /// In en, this message translates to:
-  /// **'Search customers...'**
+  /// **'Search by name, phone…'**
   String get searchCustomers;
 
   /// No description provided for @searchSuppliers.
@@ -3877,6 +3877,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. 20 123 456'**
   String get hintPhone;
+
+  /// No description provided for @amountOfLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of {limit}'**
+  String amountOfLimit(String amount, String limit);
+
+  /// No description provided for @purchasesPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases per month'**
+  String get purchasesPerMonth;
+
+  /// No description provided for @recentInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent invoices'**
+  String get recentInvoices;
+
+  /// No description provided for @hintBusinessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Business or person name'**
+  String get hintBusinessName;
+
+  /// No description provided for @hintEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'name@company.tn'**
+  String get hintEmail;
+
+  /// No description provided for @selectSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a supplier'**
+  String get selectSupplier;
+
+  /// No description provided for @delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get delivery;
+
+  /// No description provided for @hintSupplierName.
+  ///
+  /// In en, this message translates to:
+  /// **'Company name'**
+  String get hintSupplierName;
+
+  /// No description provided for @hintContactPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact person'**
+  String get hintContactPerson;
 }
 
 class _AppLocalizationsDelegate

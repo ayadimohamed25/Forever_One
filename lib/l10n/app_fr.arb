@@ -189,7 +189,7 @@
 
      ,"search": "Rechercher",
      "searchProducts": "Rechercher un produit...",
-     "searchCustomers": "Rechercher un client...",
+     "searchCustomers": "Nom, téléphone…",
      "searchSuppliers": "Rechercher un fournisseur...",
      "edit": "Modifier",
      "editProduct": "Modifier le produit",
@@ -673,4 +673,13 @@
   ,"hintAddress": "Rue, ville"
   ,"hintManager": "Nom du responsable"
   ,"hintPhone": "ex. 20 123 456"
+  ,"amountOfLimit": "{amount} sur {limit}"
+  ,"purchasesPerMonth": "Achats par mois"
+  ,"recentInvoices": "Factures récentes"
+  ,"hintBusinessName": "Nom de la société ou de la personne"
+  ,"hintEmail": "nom@societe.tn"
+  ,"selectSupplier": "Choisir un fournisseur"
+  ,"delivery": "Livraison"
+  ,"hintSupplierName": "Nom de la société"
+  ,"hintContactPerson": "Personne à contacter"
 }

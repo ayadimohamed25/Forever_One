@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../widgets/purchase_status.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../finance/presentation/pages/payment_page.dart';
 import '../../domain/entities/purchase_entity.dart';
@@ -87,7 +89,6 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
   Widget _invoice(PurchaseEntity row, AppLocalizations l10n,
       {bool phone = false}) {
-    final st = _status(row, l10n);
     return AppDetailLoader<PurchaseDetail>(
         key: ValueKey('${row.id}-${row.paid}-${row.total}-${row.status}'),
         id: row.id,
@@ -98,7 +99,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         builder: (d) => AppInvoicePanel(
           party: row.supplierName,
           reference: row.reference,
-          status: AppBadge(label: st.label, tone: st.tone),
+          status: PurchaseStatusPill(_status(row)),
           dates: [
             l10n.issuedOn(formatDate(row.createdAt)),
             if (row.isPending && row.expectedDate != null)
@@ -234,33 +235,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     }
   }
 
-  /// ONE combined status per purchase (delivery + payment), most urgent
-  /// first: cancelled, not yet delivered (late or pending), then payment.
-  ({String label, BadgeTone tone, int rank}) _status(
-    PurchaseEntity p,
-    AppLocalizations l10n,
-  ) {
-    if (p.status == 'cancelled') {
-      return (label: l10n.cancelled, tone: BadgeTone.neutral, rank: 0);
-    }
-    if (p.isPending) {
-      final late = (p.daysUntilExpected ?? 1) < 0;
-      return late
-          ? (label: l10n.statusLateDelivery, tone: BadgeTone.danger, rank: 5)
-          : (
-              label: l10n.statusPendingDelivery,
-              tone: BadgeTone.accent,
-              rank: 4,
-            );
-    }
-    if (p.isFullyPaid) {
-      return (label: l10n.paid, tone: BadgeTone.success, rank: 1);
-    }
-    if (p.paid > 0.009) {
-      return (label: l10n.partiallyPaid, tone: BadgeTone.warning, rank: 2);
-    }
-    return (label: l10n.statusToPay, tone: BadgeTone.warning, rank: 3);
-  }
+  AppStatus? _status(PurchaseEntity p) => purchaseStatusOf(
+        status: p.status,
+        total: p.total,
+        paid: p.paid,
+        expectedDate: p.expectedDate,
+      );
 
   // Order: name, information, amounts, Status, ⋮.
   List<AppTableColumn<PurchaseEntity>> _columns(AppLocalizations l10n) => [
@@ -309,12 +289,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     AppTableColumn(
       label: l10n.status,
       chip: true,
-      measure: (p) => _status(p, l10n).label,
-      sortValue: (p) => _status(p, l10n).rank,
-      cell: (p) {
-        final st = _status(p, l10n);
-        return AppBadge(label: st.label, tone: st.tone);
-      },
+      measure: (p) => purchaseStatusLabel(_status(p), l10n),
+      sortValue: (p) => purchaseStatusRank(_status(p)),
+      cell: (p) => PurchaseStatusPill(_status(p)),
     ),
   ];
 
@@ -362,7 +339,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppDetailTopBar(
+              title: l10n.purchases,
+              subtitle: subtitle,
+            )
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchPurchases,
@@ -432,6 +414,10 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                       l10n.paid,
                       (p) => p.status != 'cancelled' && p.isFullyPaid,
                     ),
+                    AppFilterOption(
+                      l10n.statusLateDelivery,
+                      (p) => _status(p) == AppStatus.lateDelivery,
+                    ),
                   ],
                 ),
                 summary: [
@@ -444,17 +430,17 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                   ),
                   AppTableStat(
                     label: l10n.statusToPay,
+                    tone: AppStatusTone.warning,
                     value: formatDT(state.purchases
                         .where((p) => p.status != 'cancelled')
                         .fold<double>(
                             0, (t, p) => t + (p.balance > 0 ? p.balance : 0))),
-                    color: AppColors.warningText,
                     tab: 2,
                   ),
                   AppTableStat(
                     label: l10n.statusPendingDelivery,
                     value: '${state.purchases.where((p) => p.isPending).length}',
-                    color: AppColors.info,
+                    tone: AppStatusTone.info,
                     tab: 1,
                   ),
                 ],

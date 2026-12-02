@@ -199,7 +199,7 @@
    "days": "days"
      ,"search": "Search",
      "searchProducts": "Search products...",
-     "searchCustomers": "Search customers...",
+     "searchCustomers": "Search by name, phone…",
      "searchSuppliers": "Search suppliers...",
      "edit": "Edit",
      "editProduct": "Edit product",
@@ -730,4 +730,14 @@
   ,"hintAddress": "Street, city"
   ,"hintManager": "Manager name"
   ,"hintPhone": "e.g. 20 123 456"
+  ,"amountOfLimit": "{amount} of {limit}"
+  ,"@amountOfLimit": { "placeholders": { "amount": { "type": "String" }, "limit": { "type": "String" } } }
+  ,"purchasesPerMonth": "Purchases per month"
+  ,"recentInvoices": "Recent invoices"
+  ,"hintBusinessName": "Business or person name"
+  ,"hintEmail": "name@company.tn"
+  ,"selectSupplier": "Select a supplier"
+  ,"delivery": "Delivery"
+  ,"hintSupplierName": "Company name"
+  ,"hintContactPerson": "Contact person"
 }

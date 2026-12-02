@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../providers/supplier_provider.dart';
@@ -105,17 +106,27 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
   }
 
   // Delivery reliability is shown on the supplier's detail page only.
-  Widget _statusBadge(SupplierEntity s, AppLocalizations l10n) => s.owesMoney
-      ? AppBadge(label: l10n.statusToPay, tone: BadgeTone.warning)
-      : AppBadge(label: l10n.statusNoBalance, tone: BadgeTone.success);
+  Widget _statusBadge(SupplierEntity s, AppLocalizations l10n) =>
+      AppStatusPill(s.owesMoney ? AppStatus.toPay : AppStatus.settled);
 
   // Order: name, information, amounts, Status, ⋮.
   List<AppTableColumn<SupplierEntity>> _columns(AppLocalizations l10n) => [
     AppTableColumn(
       label: l10n.supplier,
       sortValue: (s) => s.name.toLowerCase(),
-      cell: (s) =>
-          AppCellText(s.name, strong: true, maxLines: 2, sub: s.contactPerson),
+      // The phone sits under the contact when the Phone column is hidden.
+      cell: (s) => Builder(
+        builder: (context) => AppCellText(
+          s.name,
+          strong: true,
+          maxLines: 2,
+          sub: [
+            if ((s.contactPerson ?? '').isNotEmpty) s.contactPerson!,
+            if (AppTableWidth.of(context) < 760 && (s.phone ?? '').isNotEmpty)
+              s.phone!,
+          ].join(' · '),
+        ),
+      ),
     ),
     AppTableColumn(
       label: l10n.phone,
@@ -186,7 +197,9 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? AppDetailTopBar(title: l10n.suppliers, subtitle: subtitle)
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchSuppliers,
@@ -203,8 +216,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
               subtitle: subtitle,
               icon: Icons.local_shipping_outlined,
               color: AppColors.purchases,
-              actions: [
-              ],
+              actions: [],
             ),
       body: state.isLoading
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -222,7 +234,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                   : Icons.local_shipping_outlined,
               title: state.hasSearched ? l10n.noResults : l10n.noSuppliers,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.supplier,
+              actionLabel: state.hasSearched ? null : l10n.newSupplier,
               onAction: _create,
             )
           : RefreshIndicator(
@@ -232,6 +244,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 rows: state.suppliers,
                 initialSortColumn: 0,
                 onRowTap: _openDetail,
+                phoneLeading: (s) => AppAvatar(s.name, size: 38, square: true),
                 rowMenu: (s) => _rowMenu(s, l10n),
                 searchText: (s) =>
                     '${s.name} ${s.contactPerson ?? ''} ${s.phone ?? ''}',
@@ -241,10 +254,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                   options: [
                     AppFilterOption(l10n.filterAll),
                     AppFilterOption(l10n.statusToPay, (s) => s.owesMoney),
-                    AppFilterOption(
-                      l10n.statusNoBalance,
-                      (s) => !s.owesMoney,
-                    ),
+                    AppFilterOption(l10n.statusNoBalance, (s) => !s.owesMoney),
                   ],
                 ),
                 summary: [
@@ -255,9 +265,13 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                   ),
                   AppTableStat(
                     label: l10n.amountOwed,
-                    value: formatDT(state.suppliers.fold<double>(
-                        0, (t, s) => t + (s.balance > 0 ? s.balance : 0))),
-                    color: AppColors.warningText,
+                    value: formatDT(
+                      state.suppliers.fold<double>(
+                        0,
+                        (t, s) => t + (s.balance > 0 ? s.balance : 0),
+                      ),
+                    ),
+                    tone: AppStatusTone.warning,
                     tab: 1,
                   ),
                 ],
@@ -276,10 +290,10 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                         ),
                       ),
                 onAdd: _create,
-                addLabel: l10n.supplier,
+                addLabel: l10n.newSupplier,
               ),
             ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.supplier),
+      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.newSupplier),
     );
   }
 }

@@ -78,8 +78,8 @@ class AppFieldLabel extends StatelessWidget {
       );
 }
 
-InputDecoration _filled(String? hint) =>
-    appFieldDecoration(hint: hint).copyWith(
+InputDecoration _filled(String? hint, {String? suffix}) =>
+    appFieldDecoration(hint: hint, suffix: suffix).copyWith(
         hintStyle: AppTheme.font(size: 17, color: AppColors.textMuted));
 
 /// A light navy filled text field.
@@ -94,8 +94,11 @@ class AppFilledField extends StatelessWidget {
     this.maxLines = 1,
     this.digitsOnly = false,
     this.decimal = false,
+    this.suffix,
   });
 
+  /// A unit after the value ("DT"), always visible.
+  final String? suffix;
   final TextEditingController controller;
   final String? hint;
   final TextInputType? keyboardType;
@@ -123,7 +126,7 @@ class AppFilledField extends StatelessWidget {
       maxLines: maxLines,
       onChanged: onChanged,
       style: AppTheme.font(size: 17, tabularFigures: digitsOnly || decimal),
-      decoration: _filled(hint),
+      decoration: _filled(hint, suffix: suffix),
     );
   }
 }

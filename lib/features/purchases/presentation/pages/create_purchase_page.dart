@@ -4,8 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
-import '../../../../shared/widgets/app_lines_table.dart';
+import '../../../../shared/widgets/app_form_kit.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../stock/presentation/providers/product_provider.dart';
 import '../../../stock/presentation/providers/warehouse_provider.dart';
@@ -22,14 +22,12 @@ class CreatePurchasePage extends ConsumerStatefulWidget {
   const CreatePurchasePage({super.key, this.existingPurchaseId});
 
   @override
-  ConsumerState<CreatePurchasePage> createState() =>
-      _CreatePurchasePageState();
+  ConsumerState<CreatePurchasePage> createState() => _CreatePurchasePageState();
 }
 
 class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
   String? supplierId;
   String? warehouseId;
-  String? lineProductId;
   String status = 'received';
 
   /// Bumped after each added line so the product picker resets to empty.
@@ -37,8 +35,6 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
 
   final referenceController = TextEditingController();
   final notesController = TextEditingController();
-  final qtyController = TextEditingController(text: '1');
-  final costController = TextEditingController();
   final List<PurchaseLineEntity> lines = [];
 
   bool get isEditing => widget.existingPurchaseId != null;
@@ -71,22 +67,12 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
   void dispose() {
     referenceController.dispose();
     notesController.dispose();
-    qtyController.dispose();
-    costController.dispose();
     super.dispose();
   }
 
   double get subtotalHt => lines.fold(0, (sum, l) => sum + l.lineTotal);
   double get totalVat => lines.fold(0, (sum, l) => sum + l.vatAmount);
   double get totalTtc => subtotalHt + totalVat;
-
-  int get _qty => int.tryParse(qtyController.text.trim()) ?? 0;
-
-  /// Accepts "8.2" and "8,2" — French keyboards use a comma.
-  double? get _cost =>
-      double.tryParse(costController.text.trim().replaceAll(',', '.'));
-
-  bool get _canAddLine => lineProductId != null && _qty > 0;
 
   bool get _canSubmit =>
       supplierId != null && warehouseId != null && lines.isNotEmpty;
@@ -98,55 +84,66 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
     AppSnack.show(context, message, error: isError);
   }
 
-  void _selectProduct(String? id) {
-    final product = ref
+  /// "Add a product": pick one, it arrives with quantity 1 and its usual
+  /// cost; both stay editable on the line.
+  Future<void> _addProduct(AppLocalizations l10n) async {
+    final products = ref
         .read(productListProvider)
         .products
-        .where((p) => p.id == id)
-        .firstOrNull;
+        .where((p) => p.isActive)
+        .toList();
+    final id = await showAppPicker<String>(
+      context: context,
+      title: l10n.selectProduct,
+      selected: null,
+      items: [
+        for (final p in products)
+          (p.id, p.name, '${l10n.unitCost}: ${formatDT(p.cost)}'),
+      ],
+    );
+    final product = products.where((p) => p.id == id).firstOrNull;
+    if (product == null || !mounted) return;
     setState(() {
-      lineProductId = id;
-      // Pre-fill with the product's usual cost; the user can still change it.
-      if (product != null) costController.text = product.cost.toStringAsFixed(2);
+      lines.add(
+        PurchaseLineEntity(
+          productId: product.id,
+          productName: product.name,
+          quantity: 1,
+          unitCost: product.cost,
+          vatRate: product.vatRate,
+        ),
+      );
+      lineFormVersion++;
     });
   }
 
-  void _addLine() {
-    if (!_canAddLine) return;
-    final product = ref
-        .read(productListProvider)
-        .products
-        .where((p) => p.id == lineProductId)
-        .firstOrNull;
-    if (product == null) return;
-
-    setState(() {
-      lines.add(PurchaseLineEntity(
-        productId: product.id,
-        productName: product.name,
-        quantity: _qty,
-        unitCost: _cost ?? product.cost,
-        vatRate: product.vatRate,
-      ));
-      lineProductId = null;
-      lineFormVersion++;
-      qtyController.text = '1';
-      costController.clear();
-    });
+  void _setLine(int i, {int? quantity, double? unitCost}) {
+    final l = lines[i];
+    setState(
+      () => lines[i] = PurchaseLineEntity(
+        productId: l.productId,
+        productName: l.productName,
+        quantity: quantity ?? l.quantity,
+        unitCost: unitCost ?? l.unitCost,
+        vatRate: l.vatRate,
+      ),
+    );
   }
 
   Future<void> _submit(AppLocalizations l10n) async {
     if (!_canSubmit) return;
 
     if (isEditing) {
-      final error = await ref.read(purchaseListProvider.notifier).edit(
-        id: widget.existingPurchaseId!,
-        supplierId: supplierId!,
-        warehouseId: warehouseId!,
-        reference: _orNull(referenceController),
-        notes: _orNull(notesController),
-        lines: lines,
-      );
+      final error = await ref
+          .read(purchaseListProvider.notifier)
+          .edit(
+            id: widget.existingPurchaseId!,
+            supplierId: supplierId!,
+            warehouseId: warehouseId!,
+            reference: _orNull(referenceController),
+            notes: _orNull(notesController),
+            lines: lines,
+          );
       if (!mounted) return;
       if (error == null) {
         Navigator.of(context).pop(true);
@@ -158,91 +155,16 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
       return;
     }
 
-    await ref.read(purchaseListProvider.notifier).submit(
-      supplierId: supplierId!,
-      warehouseId: warehouseId!,
-      reference: _orNull(referenceController),
-      notes: _orNull(notesController),
-      status: status,
-      lines: lines,
-    );
-  }
-
-  Widget _totalRow(String label, double value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: AppTheme.label)),
-          Text(
-            formatDT(value),
-            style: AppTheme.font(
-                size: 14, weight: FontWeight.w500, tabularFigures: true),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _totalsBar(AppLocalizations l10n, bool isLoading) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          // Same 720px column as the form above it on wide windows, so the
-          // total and the button line up with the fields.
-          padding: EdgeInsets.symmetric(
-            vertical: 12,
-            horizontal: ((MediaQuery.sizeOf(context).width - 720) / 2)
-                    .clamp(0, double.infinity) +
-                16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _totalRow(l10n.subtotalHt, subtotalHt),
-              _totalRow(l10n.totalVat, totalVat),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Divider(height: 1),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.totalTtc,
-                      style: AppTheme.font(size: 14, weight: FontWeight.w600),
-                    ),
-                  ),
-                  Text(
-                    formatDT(totalTtc),
-                    style: AppTheme.font(
-                      size: 18,
-                      weight: FontWeight.w600,
-                      tabularFigures: true,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              isLoading
-                  ? const SizedBox(
-                height: 48,
-                child: Center(child: CircularProgressIndicator()),
-              )
-                  : AppBlockButton(child: FilledButton(
-                onPressed: _canSubmit ? () => _submit(l10n) : null,
-                child: Text(l10n.confirmPurchase),
-              )),
-            ],
-          ),
-        ),
-      ),
-    );
+    await ref
+        .read(purchaseListProvider.notifier)
+        .submit(
+          supplierId: supplierId!,
+          warehouseId: warehouseId!,
+          reference: _orNull(referenceController),
+          notes: _orNull(notesController),
+          status: status,
+          lines: lines,
+        );
   }
 
   @override
@@ -250,11 +172,7 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
     final l10n = AppLocalizations.of(context)!;
     final suppliers = ref.watch(supplierListProvider).suppliers;
     final warehouses = ref.watch(warehouseListProvider).warehouses;
-    final products = ref
-        .watch(productListProvider)
-        .products
-        .where((p) => p.isActive)
-        .toList();
+    ref.watch(productListProvider);
     final purchaseState = ref.watch(purchaseListProvider);
 
     ref.listen(purchaseListProvider, (previous, next) {
@@ -264,171 +182,318 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
         _showSnack(l10n.purchaseRecorded(formatAmount(next.lastTotal!)));
         Navigator.of(context).pop();
       }
-      if (next.error != null) _showSnack(errorText(next.error, l10n), isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
+
+    final supplier = suppliers.where((x) => x.id == supplierId).firstOrNull;
+    final warehouse = warehouses.where((w) => w.id == warehouseId).firstOrNull;
+    final activeWarehouses = warehouses.where((w) => w.isActive).toList();
+    // One warehouse: it is the one (as on New sale).
+    if (warehouseId == null && activeWarehouses.length == 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && warehouseId == null) {
+          setState(() => warehouseId = activeWarehouses.first.id);
+        }
+      });
+    }
+
+    Future<void> pickSupplier() async {
+      final v = await showAppPicker<String>(
+        context: context,
+        title: l10n.selectSupplier,
+        selected: supplierId,
+        items: [for (final x in suppliers) (x.id, x.name, x.contactPerson)],
+      );
+      if (v != null) setState(() => supplierId = v);
+    }
+
+    Future<void> pickWarehouse() async {
+      final v = await showAppPicker<String>(
+        context: context,
+        title: l10n.selectWarehouse,
+        selected: warehouseId,
+        items: [for (final w in activeWarehouses) (w.id, w.name, w.location)],
+      );
+      if (v != null) setState(() => warehouseId = v);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEditing ? l10n.editPurchase : l10n.newPurchase,
-        subtitle: lines.isEmpty
-            ? null
-            : '${l10n.linesCount(lines.length)} · ${formatDT(totalTtc)}',
-        icon: Icons.shopping_cart_outlined,
-        color: AppColors.purchases,
-        showMenuButton: false,
+        close: !isEditing,
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.page),
-        children: [
-          AppFormSection(
-            title: l10n.invoiceDetails,
-            children: [
-              AppDropdown<String>(
-                key: ValueKey('suppliers-${suppliers.length}'),
-                label: l10n.supplier,
-                icon: Icons.local_shipping_outlined,
-                value:
-                suppliers.any((s) => s.id == supplierId) ? supplierId : null,
-                items: [
-                  for (final s in suppliers)
-                    DropdownMenuItem<String>(
-                      value: s.id,
-                      child: Text(s.name, maxLines: 1),
+      body: GestureDetector(
+        // A tap outside a field closes the keyboard.
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                8,
+                AppSpacing.page,
+                24,
+              ),
+              children: [
+                AppSectionLabel(l10n.invoiceDetails, first: true),
+                AppFormCard(
+                  children: [
+                    AppValueRow(
+                      label: l10n.supplier,
+                      value: supplier?.name ?? l10n.selectSupplier,
+                      placeholder: supplier == null,
+                      action: supplier == null
+                          ? l10n.chooseAction
+                          : l10n.change,
+                      onTap: pickSupplier,
                     ),
-                ],
-                onChanged: (v) => setState(() => supplierId = v),
-              ),
-              AppDropdown<String>(
-                key: ValueKey('warehouses-${warehouses.length}'),
-                label: l10n.warehouse,
-                icon: Icons.warehouse_outlined,
-                value: warehouses.any((w) => w.id == warehouseId)
-                    ? warehouseId
-                    : null,
-                items: [
-                  for (final w in warehouses)
-                    DropdownMenuItem<String>(
-                      value: w.id,
-                      child: Text(w.name, maxLines: 1),
+                    const Divider(height: 24),
+                    AppValueRow(
+                      label: l10n.warehouse,
+                      value: warehouse?.name ?? l10n.selectWarehouse,
+                      placeholder: warehouse == null,
+                      action: activeWarehouses.length <= 1
+                          ? null
+                          : warehouse == null
+                          ? l10n.chooseAction
+                          : l10n.change,
+                      onTap: activeWarehouses.length > 1 ? pickWarehouse : null,
                     ),
-                ],
-                onChanged: (v) => setState(() => warehouseId = v),
-              ),
-              AppTextField(
-                controller: referenceController,
-                label: '${l10n.reference} (${l10n.optional})',
-                icon: Icons.tag,
-              ),
-              // Delivery status is chosen when creating; editing keeps it.
-              if (isEditing)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppBadge(
-                    label: status == 'received'
-                        ? l10n.received
-                        : l10n.pendingDelivery,
-                    tone: status == 'received'
-                        ? BadgeTone.success
-                        : BadgeTone.warning,
+                    const Divider(height: 32),
+                    AppFieldLabel(l10n.reference),
+                    AppFilledField(
+                      controller: referenceController,
+                      hint: '${l10n.reference} (${l10n.optional})',
+                    ),
+                    const Divider(height: 32),
+                    AppFieldLabel(l10n.delivery),
+                    // Delivery is chosen when creating; editing keeps it.
+                    if (isEditing)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: AppStatusPill(
+                          status == 'received'
+                              ? AppStatus.received
+                              : AppStatus.pendingDelivery,
+                        ),
+                      )
+                    else
+                      AppSegmentedControl<String>(
+                        options: [
+                          (value: 'received', label: l10n.received, icon: null),
+                          (
+                            value: 'draft',
+                            label: l10n.pendingDelivery,
+                            icon: null,
+                          ),
+                        ],
+                        selected: status,
+                        onChanged: (v) => setState(() => status = v),
+                      ),
+                  ],
+                ),
+                AppSectionLabel(
+                  lines.isEmpty
+                      ? l10n.products
+                      : '${l10n.products} · ${l10n.linesCount(lines.length)}',
+                ),
+                if (lines.isEmpty)
+                  AppFormCard(
+                    children: [
+                      Text(
+                        l10n.addAtLeastOneProduct,
+                        textAlign: TextAlign.center,
+                        style: AppTheme.font(
+                          size: 15,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  for (var i = 0; i < lines.length; i++)
+                    _PurchaseLineCard(
+                      key: ValueKey(
+                        '${lines[i].productId}-$i-$lineFormVersion',
+                      ),
+                      line: lines[i],
+                      onQuantity: (q) => _setLine(i, quantity: q),
+                      onCost: (c) => _setLine(i, unitCost: c),
+                      onRemove: () => setState(() {
+                        lines.removeAt(i);
+                        lineFormVersion++;
+                      }),
+                    ),
+                const SizedBox(height: 2),
+                SizedBox(
+                  height: 56,
+                  child: TextButton.icon(
+                    onPressed: () => _addProduct(l10n),
+                    style: TextButton.styleFrom(
+                      backgroundColor: AppColors.primarySoft,
+                      foregroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.sheet),
+                      ),
+                      textStyle: AppTheme.font(
+                        size: 16,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.addProductLine),
                   ),
-                )
-              else
-                AppSegmentedControl<String>(
-                  options: [
-                    (
-                    value: 'received',
-                    label: l10n.received,
-                    icon: Icons.check_circle_outline
-                    ),
-                    (
-                    value: 'draft',
-                    label: l10n.pendingDelivery,
-                    icon: Icons.schedule
+                ),
+                AppSectionLabel(l10n.notes),
+                AppFilledField(
+                  controller: notesController,
+                  hint: '${l10n.notes} (${l10n.optional})',
+                  maxLines: 3,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: AppTotalsBar(
+        subtotal: subtotalHt,
+        vat: totalVat,
+        total: totalTtc,
+        buttonLabel: l10n.confirmPurchase,
+        loading: purchaseState.isLoading,
+        onPressed: _canSubmit ? () => _submit(l10n) : null,
+      ),
+    );
+  }
+}
+
+/// One purchase line (Stitch): name and line total, then quantity and unit
+/// cost side by side, both editable.
+class _PurchaseLineCard extends StatefulWidget {
+  const _PurchaseLineCard({
+    super.key,
+    required this.line,
+    required this.onQuantity,
+    required this.onCost,
+    required this.onRemove,
+  });
+
+  final PurchaseLineEntity line;
+  final ValueChanged<int> onQuantity;
+  final ValueChanged<double> onCost;
+  final VoidCallback onRemove;
+
+  @override
+  State<_PurchaseLineCard> createState() => _PurchaseLineCardState();
+}
+
+class _PurchaseLineCardState extends State<_PurchaseLineCard> {
+  late final qty = TextEditingController(text: '${widget.line.quantity}');
+  late final cost = TextEditingController(
+    text: widget.line.unitCost.toStringAsFixed(2),
+  );
+
+  @override
+  void dispose() {
+    qty.dispose();
+    cost.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppColors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.line.productName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.font(size: 17, weight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                formatDT(widget.line.lineTotal),
+                style: AppTheme.font(
+                  size: 17,
+                  weight: FontWeight.w700,
+                  tabularFigures: true,
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.removeLine,
+                onPressed: widget.onRemove,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close, color: AppColors.iconMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppFieldLabel(l10n.quantity),
+                    AppFilledField(
+                      controller: qty,
+                      digitsOnly: true,
+                      onChanged: (v) {
+                        final q = int.tryParse(v.trim());
+                        if (q != null && q > 0) widget.onQuantity(q);
+                      },
                     ),
                   ],
-                  selected: status,
-                  onChanged: (v) => setState(() => status = v),
                 ),
-            ],
-          ),
-
-          AppFormSection(
-            title: l10n.addProductLine,
-            children: [
-              AppDropdown<String>(
-                key: ValueKey('line-product-$lineFormVersion-${products.length}'),
-                label: l10n.product,
-                icon: Icons.inventory_2_outlined,
-                value: lineProductId,
-                items: [
-                  for (final p in products)
-                    DropdownMenuItem<String>(
-                      value: p.id,
-                      child: Text(p.name, maxLines: 1),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppFieldLabel(l10n.unitCost),
+                    AppFilledField(
+                      controller: cost,
+                      decimal: true,
+                      suffix: 'DT',
+                      onChanged: (v) {
+                        // Accepts "8.2" and "8,2": French keyboards use a comma.
+                        final c = double.tryParse(
+                          v.trim().replaceAll(',', '.'),
+                        );
+                        if (c != null && c >= 0) widget.onCost(c);
+                      },
                     ),
-                ],
-                onChanged: _selectProduct,
-              ),
-              AppTextField(
-                controller: qtyController,
-                label: l10n.quantity,
-                icon: Icons.numbers,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
-              ),
-              AppTextField(
-                controller: costController,
-                label: l10n.unitCost,
-                icon: Icons.sell_outlined,
-                keyboardType:
-                const TextInputType.numberWithOptions(decimal: true),
-                suffix: 'DT',
-              ),
-              AppBlockButton(height: 48, child: OutlinedButton.icon(
-                onPressed: _canAddLine ? _addLine : null,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.product),
-              )),
-            ],
-          ),
-
-          const SizedBox(height: 24),
-
-          AppLinesTable(
-            title: lines.isEmpty ? l10n.noLines : l10n.linesCount(lines.length),
-            emptyText: l10n.addAtLeastOneProduct,
-            priceLabel: l10n.cost,
-            rows: [
-              for (final l in lines)
-                AppLineRow(
-                  product: l.productName,
-                  quantity: l.quantity,
-                  unitPrice: l.unitCost,
-                  total: l.lineTotal,
+                  ],
                 ),
-            ],
-            onRemove: (i) => setState(() => lines.removeAt(i)),
-          ),
-          AppFormSection(
-            title: l10n.notes,
-            children: [
-              AppTextField(
-                controller: notesController,
-                label: '${l10n.notes} (${l10n.optional})',
-                maxLines: 3,
               ),
             ],
           ),
         ],
       ),
-        ),
-      ),
-      bottomNavigationBar: _totalsBar(l10n, purchaseState.isLoading),
     );
   }
 }

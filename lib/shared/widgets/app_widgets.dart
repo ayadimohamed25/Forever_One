@@ -964,11 +964,10 @@ class AppSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.fieldBorder),
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(
         children: [
@@ -981,28 +980,28 @@ class AppSegmentedControl<T> extends StatelessWidget {
                 semanticLabel: o.label,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
                   decoration: BoxDecoration(
-                    color: o.value == selected ? AppColors.primarySoft : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
+                    color: o.value == selected ? AppColors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.control),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (o.icon != null) ...[
                         Icon(o.icon,
-                            size: 16,
-                            color: o.value == selected ? AppColors.primary : AppColors.textSecondary),
-                        const SizedBox(width: 6),
+                            size: 20,
+                            color: o.value == selected ? Colors.white : AppColors.textSecondary),
+                        const SizedBox(width: 8),
                       ],
                       Flexible(
                         child: Text(
                           o.label,
                           textAlign: TextAlign.center,
                           style: AppTheme.font(
-                            size: 13,
-                            weight: o.value == selected ? FontWeight.w600 : FontWeight.w500,
-                            color: o.value == selected ? AppColors.primary : AppColors.textSecondary,
+                            size: 16,
+                            weight: FontWeight.w600,
+                            color: o.value == selected ? Colors.white : AppColors.textSecondary,
                           ),
                         ),
                       ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../../domain/repositories/supplier_repository.dart';
@@ -52,19 +52,28 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
     taxIdController = TextEditingController(text: e?.taxId ?? '');
     bankController = TextEditingController(text: e?.bankAccount ?? '');
     notesController = TextEditingController(text: e?.notes ?? '');
-    leadTimeController =
-        TextEditingController(text: (e?.leadTimeDays ?? 0).toString());
-    paymentTermsController =
-        TextEditingController(text: (e?.paymentTermsDays ?? 0).toString());
+    leadTimeController = TextEditingController(
+      text: (e?.leadTimeDays ?? 0).toString(),
+    );
+    paymentTermsController = TextEditingController(
+      text: (e?.paymentTermsDays ?? 0).toString(),
+    );
     nameController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     for (final c in [
-      nameController, contactController, phoneController, emailController,
-      addressController, taxIdController, bankController, notesController,
-      leadTimeController, paymentTermsController,
+      nameController,
+      contactController,
+      phoneController,
+      emailController,
+      addressController,
+      taxIdController,
+      bankController,
+      notesController,
+      leadTimeController,
+      paymentTermsController,
     ]) {
       c.dispose();
     }
@@ -77,18 +86,20 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
     if (!canSave) return;
     String? orNull(TextEditingController c) =>
         c.text.trim().isEmpty ? null : c.text.trim();
-    Navigator.of(context).pop(SupplierInput(
-      name: nameController.text.trim(),
-      phone: orNull(phoneController),
-      email: orNull(emailController),
-      address: orNull(addressController),
-      taxId: orNull(taxIdController),
-      contactPerson: orNull(contactController),
-      paymentTermsDays: int.tryParse(paymentTermsController.text) ?? 0,
-      bankAccount: orNull(bankController),
-      notes: orNull(notesController),
-      leadTimeDays: int.tryParse(leadTimeController.text) ?? 0,
-    ));
+    Navigator.of(context).pop(
+      SupplierInput(
+        name: nameController.text.trim(),
+        phone: orNull(phoneController),
+        email: orNull(emailController),
+        address: orNull(addressController),
+        taxId: orNull(taxIdController),
+        contactPerson: orNull(contactController),
+        paymentTermsDays: int.tryParse(paymentTermsController.text) ?? 0,
+        bankAccount: orNull(bankController),
+        notes: orNull(notesController),
+        leadTimeDays: int.tryParse(leadTimeController.text) ?? 0,
+      ),
+    );
   }
 
   @override
@@ -97,12 +108,10 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editSupplier : l10n.newSupplier,
         subtitle: isEdit ? widget.existing!.name : null,
-        icon: Icons.local_shipping_outlined,
-        color: AppColors.primary,
-        showMenuButton: false,
+        close: true,
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -111,6 +120,8 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
+              // Same layout as New customer: every contact field in
+              // General info.
               AppFormSection(
                 title: l10n.generalInfo,
                 children: [
@@ -118,37 +129,36 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                     controller: nameController,
                     label: l10n.name,
                     required: true,
+                    hint: l10n.hintSupplierName,
                     autofocus: !isEdit,
                   ),
                   AppTextField(
                     controller: contactController,
                     label: l10n.contactPerson,
+                    hint: l10n.hintContactPerson,
                   ),
                   AppTextField(
-                    controller: taxIdController,
-                    label: l10n.taxId,
+                    controller: phoneController,
+                    label: l10n.phone,
+                    hint: l10n.hintPhone,
+                    keyboardType: TextInputType.phone,
                   ),
-                ],
-              ),
-              AppFormSection(
-                title: l10n.contact,
-                children: [
-                  _pair(
-                    AppTextField(
-                      controller: phoneController,
-                      label: l10n.phone,
-                      keyboardType: TextInputType.phone,
-                    ),
-                    AppTextField(
-                      controller: emailController,
-                      label: l10n.email,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
+                  AppTextField(
+                    controller: emailController,
+                    label: l10n.email,
+                    hint: l10n.hintEmail,
+                    keyboardType: TextInputType.emailAddress,
                   ),
                   AppTextField(
                     controller: addressController,
                     label: l10n.address,
+                    hint: l10n.hintAddress,
                     maxLines: 2,
+                  ),
+                  AppTextField(
+                    controller: taxIdController,
+                    label: l10n.taxId,
+                    hint: l10n.taxId,
                   ),
                 ],
               ),
@@ -161,7 +171,8 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                       Expanded(
                         child: AppTextField(
                           controller: leadTimeController,
-                          label: l10n.leadTimeDays,
+                          label: l10n.leadTime,
+                          hint: '3',
                           keyboardType: TextInputType.number,
                           suffix: l10n.days,
                         ),
@@ -171,6 +182,7 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                         child: AppTextField(
                           controller: paymentTermsController,
                           label: l10n.paymentTerms,
+                          hint: '30',
                           keyboardType: TextInputType.number,
                           suffix: l10n.days,
                         ),
@@ -180,6 +192,7 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                   AppTextField(
                     controller: bankController,
                     label: l10n.bankAccount,
+                    hint: 'TN59 …',
                   ),
                 ],
               ),
@@ -189,38 +202,19 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                   AppTextField(
                     controller: notesController,
                     label: l10n.notes,
+                    hint: l10n.hintNotes,
                     maxLines: 3,
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text('* ${l10n.requiredField}',
-                  style: AppTheme.font(size: 12, color: AppColors.textSecondary)),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: AppBottomActionBar(
-        child: FilledButton(
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
-        ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }
-
-  /// Two short fields side by side when there is room, stacked on narrow
-  /// phones.
-  Widget _pair(Widget a, Widget b) => LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 420
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: a),
-                  const SizedBox(width: 12),
-                  Expanded(child: b),
-                ],
-              )
-            : Column(children: [a, const SizedBox(height: 14), b]),
-      );
 }

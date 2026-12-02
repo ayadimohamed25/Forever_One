@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../providers/customer_provider.dart';
 import '../widgets/customer_detail_body.dart';
@@ -18,17 +18,10 @@ class CustomerDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final c = ref.watch(customerDetailProvider).customer;
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
-        title: l10n.customerDetails,
-        subtitle: c?.id == customerId ? c?.name : null,
-        icon: Icons.person_outline,
-        color: AppColors.finance,
-        showMenuButton: false,
-      ),
+      appBar: AppDetailTopBar(title: l10n.customerDetails),
       body: RefreshIndicator(
         onRefresh: () =>
             ref.read(customerDetailProvider.notifier).load(customerId),
@@ -37,15 +30,18 @@ class CustomerDetailPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  border: Border.all(color: AppColors.border),
-                  borderRadius: BorderRadius.circular(AppRadius.card),
+              if (MediaQuery.sizeOf(context).width < 840)
+                CustomerDetailBody(customerId: customerId)
+              else
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                  ),
+                  child: CustomerDetailBody(customerId: customerId),
                 ),
-                child: CustomerDetailBody(customerId: customerId),
-              ),
             ],
           ),
         ),

@@ -555,7 +555,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchProducts => 'Search products...';
 
   @override
-  String get searchCustomers => 'Search customers...';
+  String get searchCustomers => 'Search by name, phone…';
 
   @override
   String get searchSuppliers => 'Search suppliers...';
@@ -2200,4 +2200,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hintPhone => 'e.g. 20 123 456';
+
+  @override
+  String amountOfLimit(String amount, String limit) {
+    return '$amount of $limit';
+  }
+
+  @override
+  String get purchasesPerMonth => 'Purchases per month';
+
+  @override
+  String get recentInvoices => 'Recent invoices';
+
+  @override
+  String get hintBusinessName => 'Business or person name';
+
+  @override
+  String get hintEmail => 'name@company.tn';
+
+  @override
+  String get selectSupplier => 'Select a supplier';
+
+  @override
+  String get delivery => 'Delivery';
+
+  @override
+  String get hintSupplierName => 'Company name';
+
+  @override
+  String get hintContactPerson => 'Contact person';
 }

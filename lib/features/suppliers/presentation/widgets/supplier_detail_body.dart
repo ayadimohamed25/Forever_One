@@ -11,6 +11,10 @@ import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../shared/widgets/app_motion.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../../../../shared/widgets/app_widgets.dart';
+import '../../../../shared/widgets/app_detail_kit.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_pressable.dart';
+import '../../../purchases/presentation/widgets/purchase_status.dart';
 import '../../../finance/presentation/pages/payment_page.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../../domain/entities/supplier_purchase_entity.dart';
@@ -64,8 +68,11 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
     _load();
   }
 
-  Future<void> _openPurchase(SupplierPurchaseEntity p, SupplierEntity s,
-      AppLocalizations l10n) async {
+  Future<void> _openPurchase(
+    SupplierPurchaseEntity p,
+    SupplierEntity s,
+    AppLocalizations l10n,
+  ) async {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (_) => PaymentPage(
@@ -84,17 +91,199 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
   Color _reliabilityColor(double rate) => rate >= 0.8
       ? AppColors.success
       : rate >= 0.5
-          ? AppColors.warning
-          : AppColors.danger;
+      ? AppColors.warning
+      : AppColors.danger;
 
-  Widget _badge(SupplierPurchaseEntity p, AppLocalizations l10n) {
-    if (p.isFullyPaid) {
-      return AppBadge(label: l10n.paid, tone: BadgeTone.success);
-    }
-    if (p.paid > 0.009) {
-      return AppBadge(label: l10n.partiallyPaid, tone: BadgeTone.warning);
-    }
-    return AppBadge(label: l10n.statusToPay, tone: BadgeTone.warning);
+  /// The same status as the Purchases list (delivery first, then payment).
+  Widget _badge(SupplierPurchaseEntity p, AppLocalizations l10n) =>
+      PurchaseStatusPill(
+        purchaseStatusOf(
+          status: p.status,
+          total: p.total,
+          paid: p.paid,
+          expectedDate: p.expectedDate,
+        ),
+      );
+
+  /// Phones (Stitch "Supplier details"): one card per subject.
+  Widget _phone(
+    SupplierEntity s,
+    List<SupplierPurchaseEntity> purchases,
+    double? rate,
+    AppLocalizations l10n,
+  ) {
+    final commercial = <(String, String)>[
+      (
+        l10n.paymentTerms,
+        s.paymentTermsDays <= 0
+            ? l10n.paymentTermsCash
+            : l10n.paymentTermsDays(s.paymentTermsDays),
+      ),
+      (l10n.leadTime, '${s.leadTimeDays} ${l10n.days}'),
+      if ((s.taxId ?? '').trim().isNotEmpty) (l10n.taxId, s.taxId!),
+      if ((s.bankAccount ?? '').trim().isNotEmpty)
+        (l10n.bankAccount, s.bankAccount!),
+    ];
+    final contact = <(String, String)>[
+      if ((s.phone ?? '').isNotEmpty) (l10n.phone, s.phone!),
+      if ((s.email ?? '').isNotEmpty) (l10n.email, s.email!),
+      if ((s.address ?? '').isNotEmpty) (l10n.address, s.address!),
+      if ((s.notes ?? '').trim().isNotEmpty) (l10n.notes, s.notes!),
+    ];
+
+    final cards = <Widget>[
+      AppDetailHeader(
+        name: s.name,
+        subtitle: s.contactPerson,
+        actions: [
+          if ((s.phone ?? '').isNotEmpty)
+            (
+              icon: Icons.call_outlined,
+              label: l10n.callAction,
+              onTap: () => _launch(Uri(scheme: 'tel', path: s.phone)),
+            ),
+          if ((s.email ?? '').isNotEmpty)
+            (
+              icon: Icons.mail_outline,
+              label: l10n.emailAction,
+              onTap: () => _launch(Uri(scheme: 'mailto', path: s.email)),
+            ),
+          (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(s)),
+        ],
+      ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: AppSummaryCard(
+              label: l10n.amountOwed,
+              value: formatDT(s.balance > 0 ? s.balance : 0),
+              valueColor: s.owesMoney ? AppColors.warningText : null,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.gap),
+          Expanded(
+            child: AppSummaryCard(label: l10n.orders, value: '${s.orderCount}'),
+          ),
+        ],
+      ),
+      AppDetailCard(
+        title: l10n.deliveryReliability,
+        trailing: rate == null
+            ? null
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  '${(rate * 100).toStringAsFixed(0)}% · ${l10n.onTimeDeliveries(s.onTimeDeliveries, s.trackedDeliveries)}',
+                  maxLines: 1,
+                  style: AppTheme.font(
+                    size: 14,
+                    color: AppColors.textSecondary,
+                    tabularFigures: true,
+                  ),
+                ),
+              ),
+        child: rate == null
+            ? Text(
+                l10n.noDeliveryData,
+                style: AppTheme.font(size: 15, color: AppColors.textSecondary),
+              )
+            : AppMeter(value: rate, color: _reliabilityColor(rate), height: 10),
+      ),
+      AppDetailCard(
+        title: l10n.commercialInfo,
+        child: Column(children: appDetailRows(commercial)),
+      ),
+      if (contact.isNotEmpty)
+        AppDetailCard(
+          title: l10n.contact,
+          child: Column(children: appDetailRows(contact)),
+        ),
+      AppDetailCard(
+        title: l10n.purchaseHistory,
+        child: purchases.isEmpty
+            ? Text(
+                l10n.noPurchaseHistory,
+                style: AppTheme.font(size: 15, color: AppColors.textSecondary),
+              )
+            : Column(
+                children: [
+                  for (var i = 0; i < purchases.length; i++)
+                    AppPressable(
+                      onTap: () => _openPurchase(purchases[i], s, l10n),
+                      semanticLabel:
+                          '${purchases[i].reference ?? ''} ${formatDT(purchases[i].total)}',
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          border: i == purchases.length - 1
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: AppColors.border),
+                                ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    (purchases[i].reference ?? '').isNotEmpty
+                                        ? purchases[i].reference!
+                                        : formatDate(purchases[i].createdAt),
+                                    style: AppTheme.font(
+                                      size: 16,
+                                      weight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  if ((purchases[i].reference ?? '').isNotEmpty)
+                                    Text(
+                                      formatDate(purchases[i].createdAt),
+                                      style: AppTheme.font(
+                                        size: 14,
+                                        color: AppColors.textSecondary,
+                                        tabularFigures: true,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  formatDT(purchases[i].total),
+                                  style: AppTheme.font(
+                                    size: 17,
+                                    weight: FontWeight.w700,
+                                    tabularFigures: true,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                _badge(purchases[i], l10n),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.gap),
+          AppEntrance(index: i, stagger: AppMotion.stagger, child: cards[i]),
+        ],
+      ],
+    );
   }
 
   @override
@@ -115,65 +304,82 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
     }
 
     final rate = s.reliabilityRate;
-    final months = lastMonths(
-      [for (final p in state.purchases) (p.createdAt, p.total)],
-    );
+    final months = lastMonths([
+      for (final p in state.purchases) (p.createdAt, p.total),
+    ]);
     final locale = Localizations.localeOf(context).toString();
-    final purchases =
-        widget.compact ? state.purchases.take(5).toList() : state.purchases;
+    final purchases = widget.compact
+        ? state.purchases.take(5).toList()
+        : state.purchases;
+
+    if (!widget.compact && MediaQuery.sizeOf(context).width < 840) {
+      return _phone(s, purchases, rate, l10n);
+    }
 
     final sections = <Widget>[
-      Row(children: [
-        AppAvatar(s.name, size: 48),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(right: widget.compact ? 32 : 0),
-                child: Text(s.name, maxLines: 2, style: AppTheme.heading(size: 18)),
-              ),
-              if ((s.contactPerson ?? '').isNotEmpty)
-                Text(s.contactPerson!, style: AppTheme.label),
-            ],
+      Row(
+        children: [
+          AppAvatar(s.name, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(right: widget.compact ? 32 : 0),
+                  child: Text(
+                    s.name,
+                    maxLines: 2,
+                    style: AppTheme.heading(size: 18),
+                  ),
+                ),
+                if ((s.contactPerson ?? '').isNotEmpty)
+                  Text(s.contactPerson!, style: AppTheme.label),
+              ],
+            ),
           ),
-        ),
-      ]),
+        ],
+      ),
       const SizedBox(height: 14),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton.icon(
-          onPressed: () => _edit(s),
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
-        ),
-        if ((s.phone ?? '').isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () => _launch(Uri(scheme: 'tel', path: s.phone)),
-            icon: const Icon(Icons.call_outlined, size: 18),
-            label: Text(l10n.phone),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          FilledButton.icon(
+            onPressed: () => _edit(s),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(l10n.edit),
           ),
-        if ((s.email ?? '').isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () => _launch(Uri(scheme: 'mailto', path: s.email)),
-            icon: const Icon(Icons.mail_outline, size: 18),
-            label: Text(l10n.email),
-          ),
-      ]),
+          if ((s.phone ?? '').isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _launch(Uri(scheme: 'tel', path: s.phone)),
+              icon: const Icon(Icons.call_outlined, size: 18),
+              label: Text(l10n.phone),
+            ),
+          if ((s.email ?? '').isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => _launch(Uri(scheme: 'mailto', path: s.email)),
+              icon: const Icon(Icons.mail_outline, size: 18),
+              label: Text(l10n.email),
+            ),
+        ],
+      ),
       const SizedBox(height: 16),
-      Row(children: [
-        Expanded(
-          child: AppStatTile(
-            label: l10n.amountOwed,
-            value: formatDT(s.balance > 0 ? s.balance : 0),
-            color: s.owesMoney ? AppColors.warningText : null,
+      Row(
+        children: [
+          Expanded(
+            child: AppStatTile(
+              label: l10n.amountOwed,
+              value: formatDT(s.balance > 0 ? s.balance : 0),
+              color: s.owesMoney ? AppColors.warningText : null,
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: AppStatTile(label: l10n.orders, value: '${s.orderCount}'),
-        ),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: AppStatTile(label: l10n.orders, value: '${s.orderCount}'),
+          ),
+        ],
+      ),
       AppPanelSection(
         title: l10n.deliveryReliability,
         trailing: rate == null
@@ -181,22 +387,22 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
             : Text(
                 '${(rate * 100).toStringAsFixed(0)}% · ${l10n.onTimeDeliveries(s.onTimeDeliveries, s.trackedDeliveries)}',
                 style: AppTheme.font(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    tabularFigures: true,
-                    color: AppColors.textOn(_reliabilityColor(rate))),
+                  size: 12,
+                  weight: FontWeight.w600,
+                  tabularFigures: true,
+                  color: AppColors.textOn(_reliabilityColor(rate)),
+                ),
               ),
         child: rate == null
             ? Text(l10n.noDeliveryData, style: AppTheme.label)
-            : AppMeter(
-                value: rate, color: _reliabilityColor(rate), height: 8),
+            : AppMeter(value: rate, color: _reliabilityColor(rate), height: 8),
       ),
       AppPanelSection(
         title: l10n.purchases,
         child: AppMonthBars(
           values: months.values,
           labels: [
-            for (final m in months.months) DateFormat.MMM(locale).format(m)
+            for (final m in months.months) DateFormat.MMM(locale).format(m),
           ],
           semanticLabel: l10n.purchases,
         ),
@@ -208,72 +414,90 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(l10n.noPurchaseHistory, style: AppTheme.label),
               )
-            : Column(children: [
-                for (final p in purchases)
-                  InkWell(
-                    onTap: () => _openPurchase(p, s, l10n),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                            bottom: BorderSide(color: AppColors.border)),
-                      ),
-                      child: Row(children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(formatDT(p.total), style: AppTheme.money),
-                              Text(
-                                  [
-                                    if ((p.reference ?? '').isNotEmpty)
-                                      p.reference!,
-                                    formatDate(p.createdAt),
-                                  ].join(' · '),
-                                  style: AppTheme.label),
-                            ],
+            : Column(
+                children: [
+                  for (final p in purchases)
+                    InkWell(
+                      onTap: () => _openPurchase(p, s, l10n),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: AppColors.border),
                           ),
                         ),
-                        _badge(p, l10n),
-                      ]),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    formatDT(p.total),
+                                    style: AppTheme.money,
+                                  ),
+                                  Text(
+                                    [
+                                      if ((p.reference ?? '').isNotEmpty)
+                                        p.reference!,
+                                      formatDate(p.createdAt),
+                                    ].join(' · '),
+                                    style: AppTheme.label,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            _badge(p, l10n),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-              ]),
+                ],
+              ),
       ),
       if (!widget.compact)
         AppPanelSection(
           title: l10n.commercialInfo,
-          child: Column(children: [
-            if (s.taxId != null && s.taxId!.isNotEmpty)
-              AppInfoRow(
+          child: Column(
+            children: [
+              if (s.taxId != null && s.taxId!.isNotEmpty)
+                AppInfoRow(
                   icon: Icons.badge_outlined,
                   label: l10n.taxId,
-                  value: s.taxId!),
-            AppInfoRow(
+                  value: s.taxId!,
+                ),
+              AppInfoRow(
                 icon: Icons.schedule,
                 label: l10n.leadTime,
-                value: '${s.leadTimeDays} ${l10n.days}'),
-            AppInfoRow(
-              icon: Icons.payments_outlined,
-              label: l10n.paymentTerms,
-              value: s.paymentTermsDays <= 0
-                  ? l10n.paymentTermsCash
-                  : l10n.paymentTermsDays(s.paymentTermsDays),
-            ),
-            if (s.bankAccount != null && s.bankAccount!.isNotEmpty)
+                value: '${s.leadTimeDays} ${l10n.days}',
+              ),
               AppInfoRow(
+                icon: Icons.payments_outlined,
+                label: l10n.paymentTerms,
+                value: s.paymentTermsDays <= 0
+                    ? l10n.paymentTermsCash
+                    : l10n.paymentTermsDays(s.paymentTermsDays),
+              ),
+              if (s.bankAccount != null && s.bankAccount!.isNotEmpty)
+                AppInfoRow(
                   icon: Icons.account_balance_outlined,
                   label: l10n.bankAccount,
-                  value: s.bankAccount!),
-            if ((s.address ?? '').isNotEmpty)
-              AppInfoRow(
+                  value: s.bankAccount!,
+                ),
+              if ((s.address ?? '').isNotEmpty)
+                AppInfoRow(
                   icon: Icons.place_outlined,
                   label: l10n.address,
-                  value: s.address!),
-            if (s.notes != null && s.notes!.isNotEmpty)
-              AppInfoRow(
-                  icon: Icons.notes, label: l10n.notes, value: s.notes!),
-          ]),
+                  value: s.address!,
+                ),
+              if (s.notes != null && s.notes!.isNotEmpty)
+                AppInfoRow(
+                  icon: Icons.notes,
+                  label: l10n.notes,
+                  value: s.notes!,
+                ),
+            ],
+          ),
         ),
     ];
 

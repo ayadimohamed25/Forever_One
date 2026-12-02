@@ -134,24 +134,39 @@ class AppMonthBars extends StatelessWidget {
   final double height;
   final String semanticLabel;
 
+  /// Phones (Stitch): the amount above each bar; the biggest month navy.
+  final List<String>? valueLabels;
+  final double labelSize;
+
   const AppMonthBars({
     super.key,
     required this.values,
     required this.labels,
     required this.semanticLabel,
     this.height = 80,
+    this.valueLabels,
+    this.labelSize = 11,
   });
 
   @override
   Widget build(BuildContext context) {
     final maxV = values.fold<double>(0, (m, v) => v > m ? v : m);
+    final withValues = valueLabels != null;
+    // Plain bars: the current month is navy. With amounts: the biggest one.
+    final navyIndex = withValues
+        ? values.indexWhere((v) => v == maxV && v > 0)
+        : values.length - 1;
     return Semantics(
       label: semanticLabel,
       child: ExcludeSemantics(
         child: Column(
           children: [
             SizedBox(
-              height: height,
+              // Room for the amount line, at the user's text size.
+              height: height +
+                  (withValues
+                      ? MediaQuery.textScalerOf(context).scale(13) * 1.5 + 8
+                      : 0),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -167,15 +182,40 @@ class AppMonthBars extends StatelessWidget {
                             const Duration(milliseconds: 700) +
                                 AppMotion.stagger * i),
                         curve: AppMotion.curve,
-                        builder: (context, f, _) => Container(
-                          height: values[i] <= 0 ? 2 : (height * f).clamp(2, height),
-                          decoration: BoxDecoration(
-                            color: i == values.length - 1
-                                ? AppColors.primary
-                                : AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
+                        builder: (context, f, _) {
+                          final bar = Container(
+                            height: values[i] <= 0
+                                ? 2
+                                : (height * f).clamp(2, height),
+                            decoration: BoxDecoration(
+                              color: i == navyIndex
+                                  ? AppColors.primary
+                                  : AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          );
+                          if (!withValues) return bar;
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (values[i] > 0)
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(valueLabels![i],
+                                      maxLines: 1,
+                                      style: AppTheme.font(
+                                          size: 13,
+                                          weight: FontWeight.w600,
+                                          tabularFigures: true,
+                                          color: i == navyIndex
+                                              ? AppColors.textPrimary
+                                              : AppColors.textSecondary)),
+                                ),
+                              const SizedBox(height: 6),
+                              bar,
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -191,7 +231,10 @@ class AppMonthBars extends StatelessWidget {
                     child: Text(labels[i],
                         textAlign: TextAlign.center,
                         style: AppTheme.font(
-                            size: 11, color: AppColors.textSecondary)),
+                            size: labelSize,
+                            color: withValues
+                                ? AppColors.textPrimary
+                                : AppColors.textSecondary)),
                   ),
                 ],
               ],
