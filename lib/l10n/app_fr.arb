@@ -24,7 +24,7 @@
 
   "products": "Produits",
   "warehouses": "Dépôts",
-  "movements": "Mouvements",
+  "movements": "Mouvements de stock",
   "customers": "Clients",
   "suppliers": "Fournisseurs",
   "sales": "Ventes",
@@ -560,7 +560,6 @@
   ,"statusReorderSoon": "À recommander"
   ,"activeFilter": "Actif"
   ,"navOverview": "Vue d'ensemble"
-  ,"navInvoices": "Factures"
   ,"navGroupSales": "Ventes"
   ,"navGroupPurchasing": "Achats"
   ,"navGroupInventory": "Stock"

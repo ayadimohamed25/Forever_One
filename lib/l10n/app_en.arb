@@ -25,7 +25,7 @@
 
   "products": "Products",
   "warehouses": "Warehouses",
-  "movements": "Movements",
+  "movements": "Stock movements",
   "customers": "Customers",
   "suppliers": "Suppliers",
   "sales": "Sales",
@@ -592,7 +592,6 @@
   ,"statusReorderSoon": "Reorder soon"
   ,"activeFilter": "Active"
   ,"navOverview": "Overview"
-  ,"navInvoices": "Invoices"
   ,"navGroupSales": "Sales"
   ,"navGroupPurchasing": "Purchasing"
   ,"navGroupInventory": "Inventory"

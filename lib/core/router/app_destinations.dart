@@ -112,7 +112,6 @@ final List<AppDestination> appDestinations = [
     permission: 'view_sales',
     group: NavGroup.sales,
     navOrder: 0,
-    navLabel: (l) => l.navInvoices,
   ),
   AppDestination(
     route: '/purchases',

@@ -3,12 +3,14 @@
 Small inconsistencies in the Stitch mobile designs ("Forever One Mobile") that are NOT regenerated. When the design is implemented in Flutter, apply one rule everywhere instead of copying the screen. Data on every screen comes from the API, never from the mock-ups.
 
 ## Status colours: one set everywhere
-- Unpaid / Partially paid / Low stock / To pay: amber (warning).
-- Paid / In stock / Up to date: green (success).
+Implemented once as `AppStatusPill` (lib/shared/widgets/app_status_pill.dart); the colour comes from the status, never from the screen.
+- Unpaid / Low stock / To pay: amber (warning).
+- Partially paid / Pending delivery: blue (info). Decision (2026-12-02): Partially paid is blue, not amber.
+- Paid / In stock / Active / Settled / Up to date: green (success).
 - Overdue / Out of stock / Late delivery: red (danger).
 - Neutral information (Delivered, Received): grey.
 - Seen wrong in Stitch:
-  - "Unpaid" and "Partially paid" pills grey-blue on **Customer details** and **Invoice FAC-2026-0065**; "Partially paid" grey-blue on **Sales** (the other Sales pills are amber).
+  - "Unpaid" pills grey-blue on **Customer details** and **Invoice FAC-2026-0065** (rule: amber). "Partially paid" there and on **Sales** must be the standard blue pill.
   - "Low stock" pills and the "Low stock" summary card grey-blue on **Stock** and **Insights** (amber on Home and Notifications).
   - "Paid" pill grey on **Home** recent activity (green elsewhere).
   - Late delivery dot amber on **Notifications** (rule: red).
@@ -24,6 +26,7 @@ Small inconsistencies in the Stitch mobile designs ("Forever One Mobile") that a
 - Same for "My profile" (Stitch: "My Profile"), "Audit log" (Stitch: "Audit Log"), "New product" (Stitch: "New Product") and "Customer details" (Stitch: "Customer Details").
 - One wording per action: Invoice says "Record a payment", Payment says "Record the payment". Use the app's label on both.
 - Add buttons: "New sale", "New product", but Customers shows "Customer". Use the app's labels ("New …") consistently.
+- Drawer (decision 2026-12-02): "Sales", not "Invoices" (same name as the bottom bar and the screen title), and "Stock movements", not "Movements".
 
 ## Bottom bar
 - Home tab icon: a house, the same on every screen (Stitch: grid on Home, shop on the other four).

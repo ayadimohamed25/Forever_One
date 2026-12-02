@@ -74,7 +74,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warehouses => 'Warehouses';
 
   @override
-  String get movements => 'Movements';
+  String get movements => 'Stock movements';
 
   @override
   String get customers => 'Customers';
@@ -1698,9 +1698,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navOverview => 'Overview';
-
-  @override
-  String get navInvoices => 'Invoices';
 
   @override
   String get navGroupSales => 'Sales';

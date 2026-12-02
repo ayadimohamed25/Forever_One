@@ -227,7 +227,7 @@ abstract class AppLocalizations {
   /// No description provided for @movements.
   ///
   /// In en, this message translates to:
-  /// **'Movements'**
+  /// **'Stock movements'**
   String get movements;
 
   /// No description provided for @customers.
@@ -3199,12 +3199,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Overview'**
   String get navOverview;
-
-  /// No description provided for @navInvoices.
-  ///
-  /// In en, this message translates to:
-  /// **'Invoices'**
-  String get navInvoices;
 
   /// No description provided for @navGroupSales.
   ///
