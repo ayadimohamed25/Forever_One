@@ -3,7 +3,7 @@ import '../../../../core/errors/failures.dart';
 import '../entities/sale_entity.dart';
 import '../entities/sale_line_entity.dart';
 
-typedef SaleTotals = ({double subtotalHt, double totalVat, double total});
+typedef SaleTotals = ({double subtotalHt, double totalVat, double total, String? number});
 typedef SaleDetail = ({SaleEntity sale, List<SaleLineEntity> lines});
 
 abstract class SaleRepository {

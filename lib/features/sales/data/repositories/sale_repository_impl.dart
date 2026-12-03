@@ -75,6 +75,7 @@ class SaleRepositoryImpl implements SaleRepository {
       subtotalHt: double.tryParse('${data['subtotal_ht'] ?? 0}') ?? 0,
       totalVat: double.tryParse('${data['total_vat'] ?? 0}') ?? 0,
       total: double.tryParse('${data['total'] ?? 0}') ?? 0,
+      number: data['number']?.toString(),
       ));
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'SAVE_FAILED')));

@@ -10,6 +10,7 @@ class PurchaseModel {
       id: '${json['id']}',
       supplierName: '${json['supplier_name'] ?? ''}',
       reference: json['reference']?.toString(),
+      number: json['number']?.toString(),
       subtotalHt: _d(json['subtotal_ht']),
       totalVat: _d(json['total_vat']),
       total: _d(json['total']),

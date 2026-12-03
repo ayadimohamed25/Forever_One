@@ -2,6 +2,7 @@ class SaleEntity {
   final String id;
   final String customerName;
   final String? reference;
+  final String? number;
   final double subtotalHt;
   final double totalVat;
   final double total;
@@ -14,6 +15,7 @@ class SaleEntity {
     required this.id,
     required this.customerName,
     this.reference,
+    this.number,
     this.subtotalHt = 0,
     this.totalVat = 0,
     required this.total,
@@ -38,4 +40,9 @@ class SaleEntity {
 
   bool get isOverdue =>
       !isFullyPaid && daysUntilDue != null && daysUntilDue! < 0;
+
+  /// The invoice / order number given by the backend (FAC-2026-0072,
+  /// BC-2026-0012); the typed reference only for very old rows.
+  String? get displayNumber =>
+      (number ?? '').isNotEmpty ? number : reference;
 }

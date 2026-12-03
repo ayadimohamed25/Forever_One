@@ -124,8 +124,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Future<void> _addProduct() async {
     final input = await openProductForm(context, ref);
     if (input == null) return;
-    await ref.read(productListProvider.notifier).add(input);
-    if (mounted) _reload();
+    final saved = await ref.read(productListProvider.notifier).add(input);
+    if (!mounted) return;
+    if ((saved?.sku ?? '').isNotEmpty) {
+      AppSnack.show(
+          context, AppLocalizations.of(context)!.productSavedWithCode(saved!.sku!));
+    }
+    _reload();
   }
 
   Widget _header(UserEntity? user, ReportState report, AppLocalizations l10n,
@@ -228,12 +233,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         ),
       if (_can(user, 'manage_products'))
         OutlinedButton.icon(
-          onPressed: () async {
-            final input = await openProductForm(context, ref);
-            if (input == null) return;
-            await ref.read(productListProvider.notifier).add(input);
-            if (mounted) _reload();
-          },
+          onPressed: _addProduct,
           icon: const Icon(Icons.add_box_outlined, size: 18),
           label: Text(l10n.newProduct),
         ),

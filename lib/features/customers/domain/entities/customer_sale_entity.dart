@@ -5,6 +5,7 @@ class CustomerSaleEntity {
   final String status;
   final DateTime createdAt;
   final String? reference;
+  final String? number;
   final DateTime? dueDate;
 
   const CustomerSaleEntity({
@@ -14,6 +15,7 @@ class CustomerSaleEntity {
     required this.status,
     required this.createdAt,
     this.reference,
+    this.number,
     this.dueDate,
   });
 
@@ -28,4 +30,9 @@ class CustomerSaleEntity {
     return DateTime(d.year, d.month, d.day)
         .isBefore(DateTime(now.year, now.month, now.day));
   }
+
+  /// The invoice / order number given by the backend (FAC-2026-0072,
+  /// BC-2026-0012); the typed reference only for very old rows.
+  String? get displayNumber =>
+      (number ?? '').isNotEmpty ? number : reference;
 }

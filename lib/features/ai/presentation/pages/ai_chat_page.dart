@@ -63,6 +63,8 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     ref.read(aiProvider.notifier).ask(question.trim(), locale: locale);
     questionController.clear();
     FocusScope.of(context).unfocus();
+    // The question appears straight away, under the earlier answers.
+    _scrollToEnd();
   }
 
   void _scrollToEnd() {
@@ -576,8 +578,22 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                   : ListView.builder(
                       controller: scrollController,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                      itemCount: state.messages.length,
+                      // While waiting, the question already shows as the
+                      // last bubble, with the "analysing" line under it.
+                      itemCount: state.messages.length +
+                          (state.isLoading && state.pendingQuestion != null
+                              ? 1
+                              : 0),
                       itemBuilder: (context, index) {
+                        if (index == state.messages.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [_userBubble(state.pendingQuestion!)],
+                            ),
+                          );
+                        }
                         final m = state.messages[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 20),

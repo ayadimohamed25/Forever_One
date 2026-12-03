@@ -50,7 +50,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     final canPay = !row.isFullyPaid && row.status != 'cancelled';
     await nav.push(MaterialPageRoute(
       builder: (_) => AppInvoicePage(
-        title: row.reference ?? l10n.purchase,
+        title: row.displayNumber ?? l10n.purchase,
         body: _invoice(row, l10n, phone: true),
         primary: row.isPending || canPay
             ? FilledButton(
@@ -98,12 +98,15 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         retryLabel: l10n.retry,
         builder: (d) => AppInvoicePanel(
           party: row.supplierName,
-          reference: row.reference,
+          reference: row.displayNumber,
           status: PurchaseStatusPill(_status(row)),
           dates: [
             l10n.issuedOn(formatDate(row.createdAt)),
             if (row.isPending && row.expectedDate != null)
               l10n.expectedOn(formatDate(row.expectedDate!)),
+            // The optional reference typed in by the user, if any.
+            if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+              '${l10n.reference}: ${row.reference}',
           ].join(' · '),
           subtotal: row.subtotalHt,
           vat: row.totalVat,
@@ -159,7 +162,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         builder: (_) => PaymentPage(
           purchaseId: p.id,
           party: p.supplierName,
-          reference: p.reference,
+          reference: p.displayNumber,
         ),
       ),
     );
@@ -396,7 +399,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     AppAvatar(p.supplierName, size: 38, square: true),
                 onRowTap: (p) => _open(p, l10n),
                 rowMenu: (p) => _rowMenu(p, l10n),
-                searchText: (p) => '${p.supplierName} ${p.reference ?? ''}',
+                searchText: (p) => '${p.supplierName} ${p.displayNumber ?? ''}',
                 searchHint: l10n.searchPurchases,
                 tabs: AppTableFilter(
                   label: l10n.status,

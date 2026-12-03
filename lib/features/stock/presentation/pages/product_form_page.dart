@@ -277,7 +277,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               _section(l10n.generalInfo, [
                 _field(nameController, l10n.name,
                     required: true, hint: l10n.hintProductName),
-                _field(skuController, l10n.sku, hint: 'PRD-018'),
+                _field(skuController, l10n.sku, hint: l10n.productCodeAutoHint),
                 _field(barcodeController, l10n.barcode, hint: 'EAN-13'),
                 _dropdown<String?>(
                   key: ValueKey('category-${categories.length}'),

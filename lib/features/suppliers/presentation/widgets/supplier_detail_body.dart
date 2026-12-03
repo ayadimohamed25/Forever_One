@@ -78,7 +78,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
         builder: (_) => PaymentPage(
           purchaseId: p.id,
           party: s.name,
-          reference: p.reference,
+          reference: p.displayNumber,
         ),
       ),
     );
@@ -213,7 +213,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
                     AppPressable(
                       onTap: () => _openPurchase(purchases[i], s, l10n),
                       semanticLabel:
-                          '${purchases[i].reference ?? ''} ${formatDT(purchases[i].total)}',
+                          '${purchases[i].displayNumber ?? ''} ${formatDT(purchases[i].total)}',
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
@@ -230,15 +230,15 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    (purchases[i].reference ?? '').isNotEmpty
-                                        ? purchases[i].reference!
+                                    (purchases[i].displayNumber ?? '').isNotEmpty
+                                        ? purchases[i].displayNumber!
                                         : formatDate(purchases[i].createdAt),
                                     style: AppTheme.font(
                                       size: 16,
                                       weight: FontWeight.w500,
                                     ),
                                   ),
-                                  if ((purchases[i].reference ?? '').isNotEmpty)
+                                  if ((purchases[i].displayNumber ?? '').isNotEmpty)
                                     Text(
                                       formatDate(purchases[i].createdAt),
                                       style: AppTheme.font(
@@ -438,8 +438,8 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
                                   ),
                                   Text(
                                     [
-                                      if ((p.reference ?? '').isNotEmpty)
-                                        p.reference!,
+                                      if ((p.displayNumber ?? '').isNotEmpty)
+                                        p.displayNumber!,
                                       formatDate(p.createdAt),
                                     ].join(' · '),
                                     style: AppTheme.label,

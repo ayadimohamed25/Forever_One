@@ -35,6 +35,7 @@ class CustomerRepositoryImpl implements CustomerRepository {
         createdAt:
         DateTime.tryParse(s['created_at'].toString()) ?? DateTime.now(),
         reference: s['reference']?.toString(),
+        number: s['number']?.toString(),
         dueDate: s['due_date'] == null
             ? null
             : DateTime.tryParse(s['due_date'].toString()),

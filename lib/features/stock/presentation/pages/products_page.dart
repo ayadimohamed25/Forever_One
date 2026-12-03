@@ -56,7 +56,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   Future<void> _create() async {
     final input = await openProductForm(context, ref);
     if (input == null) return;
-    await ref.read(productListProvider.notifier).add(input);
+    final saved = await ref.read(productListProvider.notifier).add(input);
+    if (mounted && (saved?.sku ?? '').isNotEmpty) {
+      _showSnack(AppLocalizations.of(context)!.productSavedWithCode(saved!.sku!));
+    }
   }
 
   Future<void> _edit(ProductEntity product, AppLocalizations l10n) async {

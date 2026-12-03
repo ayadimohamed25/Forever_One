@@ -4063,6 +4063,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'vs previous 12 months'**
   String get vsPrevious12Months;
+
+  /// No description provided for @productSavedWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Product saved · code {code}'**
+  String productSavedWithCode(String code);
+
+  /// No description provided for @productCodeAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic if left empty'**
+  String get productCodeAutoHint;
+
+  /// No description provided for @skuTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This product code is already used by another product.'**
+  String get skuTaken;
+
+  /// No description provided for @saleCreatedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale {number} created · Total {total} DT'**
+  String saleCreatedNumber(String number, String total);
+
+  /// No description provided for @purchaseRecordedNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase {number} recorded · Total {total} DT'**
+  String purchaseRecordedNumber(String number, String total);
 }
 
 class _AppLocalizationsDelegate

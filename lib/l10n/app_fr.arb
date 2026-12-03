@@ -704,4 +704,12 @@
   ,"revenueLast12Months": "Chiffre d'affaires · 12 derniers mois"
   ,"vsPreviousDays": "vs {days} jours précédents"
   ,"vsPrevious12Months": "vs 12 mois précédents"
+  ,"productSavedWithCode": "Produit enregistré · code {code}"
+  ,"@productSavedWithCode": {"placeholders": {"code": {"type": "String"}}}
+  ,"productCodeAutoHint": "Automatique si laissé vide"
+  ,"skuTaken": "Ce code produit est déjà utilisé par un autre produit."
+  ,"saleCreatedNumber": "Vente {number} créée · Total {total} DT"
+  ,"@saleCreatedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"purchaseRecordedNumber": "Achat {number} enregistré · Total {total} DT"
+  ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
 }

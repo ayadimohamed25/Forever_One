@@ -65,6 +65,8 @@ String errorText(String? code, AppLocalizations l10n) {
       return l10n.categoryInUse;
     case 'CUSTOMER_IN_USE':
       return l10n.customerInUse;
+    case 'SKU_TAKEN':
+      return l10n.skuTaken;
     case 'PRODUCT_IN_USE':
       return l10n.productInUse;
     case 'SUPPLIER_IN_USE':

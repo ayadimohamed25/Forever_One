@@ -100,13 +100,15 @@ class ProductListNotifier extends StateNotifier<ProductListState> {
   Future<void> filterByCategory(String? categoryId) =>
       load(categoryId: categoryId, clearCategory: categoryId == null);
 
-  Future<void> add(ProductInput input) async {
+  /// Returns the saved product (with the code the backend gave it), or null.
+  Future<ProductEntity?> add(ProductInput input) async {
     final result = await repository.createProduct(input);
     if (result.isLeft()) {
       state = state.copyWith(error: result.fold((f) => f.message, (_) => ''));
-      return;
+      return null;
     }
     await load();
+    return result.fold((_) => null, (p) => p);
   }
 
   Future<void> update(String id, ProductInput input) async {

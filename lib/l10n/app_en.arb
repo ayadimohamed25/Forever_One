@@ -769,4 +769,12 @@
   ,"vsPreviousDays": "vs previous {days} days"
   ,"@vsPreviousDays": {"placeholders": {"days": {"type": "int"}}}
   ,"vsPrevious12Months": "vs previous 12 months"
+  ,"productSavedWithCode": "Product saved · code {code}"
+  ,"@productSavedWithCode": {"placeholders": {"code": {"type": "String"}}}
+  ,"productCodeAutoHint": "Automatic if left empty"
+  ,"skuTaken": "This product code is already used by another product."
+  ,"saleCreatedNumber": "Sale {number} created · Total {total} DT"
+  ,"@saleCreatedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"purchaseRecordedNumber": "Purchase {number} recorded · Total {total} DT"
+  ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
 }

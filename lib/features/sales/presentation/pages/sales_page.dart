@@ -49,7 +49,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card));
     await nav.push(MaterialPageRoute(
       builder: (_) => AppInvoicePage(
-        title: row.reference ?? l10n.sale,
+        title: row.displayNumber ?? l10n.sale,
         body: _invoice(row, l10n, phone: true),
         primary: row.isFullyPaid
             ? null
@@ -93,11 +93,14 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         retryLabel: l10n.retry,
         builder: (d) => AppInvoicePanel(
           party: row.customerName,
-          reference: row.reference,
+          reference: row.displayNumber,
           status: AppStatusPill(_status(row)),
           dates: [
             l10n.issuedOn(formatDate(row.createdAt)),
             if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
+            // The optional reference typed in by the user, if any.
+            if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+              '${l10n.reference}: ${row.reference}',
           ].join(' · '),
           subtotal: row.subtotalHt,
           vat: row.totalVat,
@@ -147,7 +150,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         builder: (_) => PaymentPage(
           saleId: s.id,
           party: s.customerName,
-          reference: s.reference,
+          reference: s.displayNumber,
           dueDate: s.dueDate,
         ),
       ),
@@ -385,7 +388,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 phoneLeading: (s) => AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
                 rowMenu: (s) => _rowMenu(s, l10n),
-                searchText: (s) => '${s.customerName} ${s.reference ?? ''}',
+                searchText: (s) => '${s.customerName} ${s.displayNumber ?? ''}',
                 searchHint: l10n.searchSales,
                 tabs: AppTableFilter(
                   label: l10n.status,

@@ -3,7 +3,7 @@ import '../../../../core/errors/failures.dart';
 import '../entities/purchase_entity.dart';
 import '../entities/purchase_line_entity.dart';
 
-typedef PurchaseTotals = ({double subtotalHt, double totalVat, double total});
+typedef PurchaseTotals = ({double subtotalHt, double totalVat, double total, String? number});
 typedef PurchaseDetail = ({
 PurchaseEntity purchase,
 List<PurchaseLineEntity> lines

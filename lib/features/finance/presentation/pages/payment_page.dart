@@ -65,7 +65,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       final r = await ref
           .read(saleRepositoryProvider)
           .getSaleDetail(widget.saleId!);
-      found = r.fold((_) => null, (d) => d.sale.reference);
+      found = r.fold((_) => null, (d) => d.sale.displayNumber);
       final due = r.fold((_) => null, (d) => d.sale.dueDate);
       if (mounted && due != null && _dueDate == null) {
         setState(() => _dueDate = due);
@@ -75,7 +75,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       final r = await ref
           .read(purchaseRepositoryProvider)
           .getPurchaseDetail(widget.purchaseId!);
-      found = r.fold((_) => null, (d) => d.purchase.reference);
+      found = r.fold((_) => null, (d) => d.purchase.displayNumber);
     }
     if (mounted && found != null && found.isNotEmpty) {
       setState(() => _reference = found);

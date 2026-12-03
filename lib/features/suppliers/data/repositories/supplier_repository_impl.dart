@@ -29,7 +29,8 @@ class SupplierRepositoryImpl implements SupplierRepository {
       final purchases = (data['purchases'] as List)
           .map((p) => SupplierPurchaseEntity(
         id: p['id'],
-        reference: p['reference'],
+        reference: p['reference']?.toString(),
+        number: p['number']?.toString(),
         total: double.parse((p['total'] ?? 0).toString()),
         paid: double.parse((p['paid'] ?? 0).toString()),
         status: p['status'] ?? '',

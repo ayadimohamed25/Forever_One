@@ -206,7 +206,10 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
       if (!isEditing &&
           next.lastTotal != null &&
           previous?.lastTotal != next.lastTotal) {
-        _showSnack(l10n.saleCreated(formatAmount(next.lastTotal!)));
+        final total = formatAmount(next.lastTotal!);
+        _showSnack(next.lastNumber != null
+            ? l10n.saleCreatedNumber(next.lastNumber!, total)
+            : l10n.saleCreated(total));
         Navigator.of(context).pop();
       }
       if (next.error != null) {

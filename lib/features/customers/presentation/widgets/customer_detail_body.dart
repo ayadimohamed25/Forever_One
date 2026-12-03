@@ -82,7 +82,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
         builder: (_) => PaymentPage(
           saleId: s.id,
           party: c.name,
-          reference: s.reference,
+          reference: s.displayNumber,
           dueDate: s.dueDate,
         ),
       ),

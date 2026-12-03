@@ -2317,4 +2317,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vsPrevious12Months => 'vs previous 12 months';
+
+  @override
+  String productSavedWithCode(String code) {
+    return 'Product saved · code $code';
+  }
+
+  @override
+  String get productCodeAutoHint => 'Automatic if left empty';
+
+  @override
+  String get skuTaken =>
+      'This product code is already used by another product.';
+
+  @override
+  String saleCreatedNumber(String number, String total) {
+    return 'Sale $number created · Total $total DT';
+  }
+
+  @override
+  String purchaseRecordedNumber(String number, String total) {
+    return 'Purchase $number recorded · Total $total DT';
+  }
 }
