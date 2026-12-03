@@ -71,40 +71,9 @@ Implemented once as `AppStatusPill` (lib/shared/widgets/app_status_pill.dart); t
 - Same words everywhere: the drawer says "Home" and "Stock" (like the bottom bar), Home's menu says "New product" (like the Stock button).
 - The PDF report uses the new style: Inter, navy logo tile, the app's pill colours (Paid green, Overdue red, Partially paid blue, Unpaid amber).
 
-## Full end-to-end check: paused 2026-12-03 (to continue)
-Code is unchanged since 45f0c9e (app) and 7be86d6 (backend); nothing is half-done in the code.
+## Full end-to-end check: done 2026-12-03
+Report: docs/screens_check/full_check.pdf (9.3 MB, 148 screenshots; not committed). Summary page lists 26 problems (3 high, 7 medium, 16 low).
+- High: AI Copilot unavailable (Gemini model in .env has a free-tier quota of 0; no local fallback); sales/purchases created in the app get no reference; new products get no product code ("PRD-018" is only a hint).
+- Demo data reset afterwards with database/seed_demo.php.
+- Raw screenshots and capture scripts: docs/screens_check/full_check_wip/ (not committed; don't add it).
 
-**Where it stopped:** Part B, just before flow 4 (New customer, edit, delete).
-- Done: Part A (every screen, scrolled; Login and Sign up after logging out and back in), flows 1, 2, 3 and 5.
-- Screenshots so far: docs/screens_check/full_check_wip/ (119 PNG + manifest.txt with titles; not committed on purpose, and not ignored by git, so don't add it by mistake). The capture scripts are copied there as _tools_*.
-
-**Left to do:**
-1. Flow 4: new customer, edit it, delete it (Delete is under a long press on the list row).
-2. Flow 6: ask AI Copilot "Which products risk running out?".
-3. Flow 7: generate the PDF report (Home ⋮ menu) and screenshot its first page.
-4. Flow 8: French: Home, Sales, Stock and the drawer; then back to English.
-5. Build docs/screens_check/full_check.pdf (summary page of problems first; 1–2 shots per page with title and note; under 20 MB, so JPEG at about 600 px wide; HTML printed with headless Edge, since PHP has no GD and Python has no PIL). Don't commit it.
-6. Rerun database/seed_demo.php: the check left a test sale (Mongi Sassi 31.03 DT, paid), a received purchase (SOTUPRODIS 80.92 DT, to pay), and a stock Out of 4 for Concentré de tomate (7 → 27 → 23). The test category and product were already deleted.
-7. Report the PDF size.
-
-**Problems found so far (for the summary page):**
-- New sales and purchases made in the app get no invoice or order number unless one is typed in, so their pages are titled "Sale" / "Purchase".
-- New product: the "PRD-018" product code is only a hint; it isn't filled in, so the product has no code.
-- Prices: the New sale product list and invoice lines show prices before VAT (Sucre 2.60), while Stock and the New sale lines show them with VAT (2.78).
-- New sale product list: out-of-stock products (Semoule fine) aren't marked.
-- "Pay full amount" fills in 21.030 (three decimals).
-- Users: "Last login —" for ventes@ and stock@ although the Audit log shows them signing in (the seed doesn't set last_login_at).
-- Sales filter: the status counts overlap (All 71, but Unpaid 27 + Overdue 11 + Paid 44 = 82); Unpaid includes the overdue and partly paid sales.
-- Suppliers: a phone number splits over two lines ("71 234 / 510").
-- Purchases list: dates read 03/12/2026 while Sales reads 3 Dec 2026; with a "Pending delivery" pill in view, names wrap or get cut ("Société Tunisienne de C…").
-- New purchase: "Concentré de tomate 800 / g" wraps with the unit alone on the second line.
-- Edit buttons differ: tinted with no icon on a sale, outlined with a pencil on a purchase.
-- Deleting a product, category or customer is only possible with a long press on the list row (nothing hints at it); in that sheet the icons sit right against the left edge.
-- Stock movement: the reason typed in ("Damaged cans") isn't shown in the product's stock history.
-- More › "Stock movements" opens the "Stock movement" form, not a list of movements.
-- Logout dialog: title "Log out?" but the button says "Logout".
-- Insights title "Insights & Forecasts" isn't in sentence case (the menu says "Insights").
-- New category: two of the colour swatches are almost the same dark navy.
-- Notification bell stayed at 16 after the tomato stopped being low stock (to recheck on Home after a refresh).
-- Not app bugs: the emulator clock is in GMT (an hour behind the PC), and its floating keyboard covers part of forms.
-- Checked and correct: Sales totals; Customers' balance matches Sales' "To collect"; stock value matches the warehouses; VAT on sales and purchases; partial and full payment; stock after receiving and after the Out movement.

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Stitch design exports (reference only, never committed)
 docs/design_export/
+
+# Screen checks and reports (step_N folders already committed stay tracked)
+docs/screens_check/
