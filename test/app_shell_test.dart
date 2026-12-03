@@ -80,7 +80,8 @@ void main() {
     await tester.tap(menu);
     await tester.pumpAndSettle();
     final user = tester.getTopLeft(find.text('Amira Admin')).dy;
-    final overview = tester.getTopLeft(find.text('Overview')).dy;
+    // The first drawer entry is "Home" (the bottom bar may say it too).
+    final overview = tester.getTopLeft(find.text('Home').first).dy;
     final logout = tester.getTopLeft(find.text('Logout')).dy;
     expect(user, lessThan(overview));
     expect(logout, greaterThan(overview));

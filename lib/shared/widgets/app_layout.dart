@@ -495,7 +495,7 @@ class AppChipOption<T> {
 /// A horizontal row of filter chips with counts: "All (7)", "Unpaid (6)".
 /// Selected: navy with white text; the others white with a grey border.
 /// Scrolls sideways when they do not fit.
-class AppFilterChips<T> extends StatelessWidget {
+class AppFilterChips<T> extends StatefulWidget {
   const AppFilterChips({
     super.key,
     required this.options,
@@ -510,20 +510,73 @@ class AppFilterChips<T> extends StatelessWidget {
   final EdgeInsets padding;
 
   @override
+  State<AppFilterChips<T>> createState() => _AppFilterChipsState<T>();
+}
+
+class _AppFilterChipsState<T> extends State<AppFilterChips<T>> {
+  final _scroll = ScrollController();
+  final _row = GlobalKey();
+  final _keys = <int, GlobalKey>{};
+
+  @override
+  void didUpdateWidget(covariant AppFilterChips<T> old) {
+    super.didUpdateWidget(old);
+    // Chosen elsewhere (a summary card, the filter sheet): bring the
+    // selected chip into view so the row never hides the active filter.
+    if (old.selected != widget.selected) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+  }
+
+  void _reveal() {
+    if (!mounted || !_scroll.hasClients) return;
+    final i = widget.options.indexWhere((o) => o.value == widget.selected);
+    final chip = _keys[i]?.currentContext?.findRenderObject() as RenderBox?;
+    final row = _row.currentContext?.findRenderObject() as RenderBox?;
+    if (chip == null || row == null) return;
+    final left = chip.localToGlobal(Offset.zero, ancestor: row).dx;
+    final view = _scroll.position.viewportDimension;
+    final pad = widget.padding.left;
+    final offset = _scroll.offset;
+    double? target;
+    if (left + pad < offset) {
+      target = left;
+    } else if (left + pad + chip.size.width > offset + view) {
+      target = left + pad + chip.size.width - view + widget.padding.right;
+    }
+    if (target == null) return;
+    _scroll.animateTo(
+      target.clamp(0.0, _scroll.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final options = widget.options;
     return SingleChildScrollView(
+      controller: _scroll,
       scrollDirection: Axis.horizontal,
-      padding: padding,
+      padding: widget.padding,
       child: Row(
+        key: _row,
         children: [
           for (var i = 0; i < options.length; i++) ...[
             if (i > 0) const SizedBox(width: AppSpacing.sm),
             _FilterChip(
+              key: _keys.putIfAbsent(i, GlobalKey.new),
               label: options[i].count == null
                   ? options[i].label
                   : '${options[i].label} (${options[i].count})',
-              selected: options[i].value == selected,
-              onTap: () => onSelected(options[i].value),
+              selected: options[i].value == widget.selected,
+              onTap: () => widget.onSelected(options[i].value),
             ),
           ],
         ],
@@ -534,7 +587,10 @@ class AppFilterChips<T> extends StatelessWidget {
 
 class _FilterChip extends StatelessWidget {
   const _FilterChip(
-      {required this.label, required this.selected, required this.onTap});
+      {super.key,
+      required this.label,
+      required this.selected,
+      required this.onTap});
 
   final String label;
   final bool selected;

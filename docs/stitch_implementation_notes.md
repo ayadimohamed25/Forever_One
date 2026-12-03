@@ -60,3 +60,13 @@ Implemented once as `AppStatusPill` (lib/shared/widgets/app_status_pill.dart); t
 - **New purchase**: title reads "New Purchase": use sentence case, "New purchase".
 - All new list screens reached from More (Categories, Purchases, Suppliers, Warehouses, Users): back arrow and title only, no account button, no company name label under the top bar.
 - Purchase status "Pending delivery" is blue (info); "Late delivery" is red; "To pay" amber; "Paid" green.
+
+## Step 7 review (2026-12-03)
+- Every screen checked on the Pixel 9 against Stitch, in English and French. Screenshots: docs/screens_check/step_7.
+- Sales: a filter button (sort by date or amount, filter by status) opens a "Sort and filter" sheet. No download button: there is no export.
+- Stock: the barcode button opens the camera scanner (mobile_scanner) and opens the matching product; a refused camera shows how to allow it.
+- Home recent activity shows each sale's payment status pill (and each purchase's status pill).
+- A payment opened from a customer's history shows the due date (and "Overdue").
+- Phone lists: "This week" is the calendar week from Monday.
+- Same words everywhere: the drawer says "Home" and "Stock" (like the bottom bar), Home's menu says "New product" (like the Stock button).
+- The PDF report uses the new style: Inter, navy logo tile, the app's pill colours (Paid green, Overdue red, Partially paid blue, Unpaid amber).

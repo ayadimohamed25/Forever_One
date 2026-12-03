@@ -14,6 +14,7 @@ import '../../domain/entities/product_entity.dart';
 import '../providers/product_provider.dart';
 import '../widgets/product_form_route.dart';
 import 'categories_page.dart';
+import 'barcode_scan_page.dart';
 import 'product_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
@@ -113,6 +114,34 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       ),
     );
     if (mounted) ref.read(productListProvider.notifier).load();
+  }
+
+  /// Barcode button (Stitch "Stock"): scan with the camera, then open the
+  /// product whose barcode or SKU is the code (all products, whatever the
+  /// category filter).
+  Future<void> _scan(AppLocalizations l10n) async {
+    final code = await Navigator.of(context, rootNavigator: true).push<String>(
+      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
+    );
+    if (code == null || !mounted) return;
+    final result = await ref
+        .read(productRepositoryProvider)
+        .getProducts(search: code, activeOnly: false);
+    if (!mounted) return;
+    final found = result.fold<ProductEntity?>(
+      (_) => null,
+      (list) {
+        for (final p in list) {
+          if (p.barcode?.trim() == code || p.sku?.trim() == code) return p;
+        }
+        return null;
+      },
+    );
+    if (found == null) {
+      _showSnack(l10n.noProductForCode(code), isError: true);
+      return;
+    }
+    await _openDetail(found);
   }
 
   Future<void> _openCategories() async {
@@ -426,6 +455,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       searchText: (p) =>
                           '${p.name} ${p.sku ?? ''} ${p.barcode ?? ''} ${p.supplierName ?? ''}',
                       searchHint: l10n.searchByNameOrCode,
+                      onScan: () => _scan(l10n),
                       tabs: AppTableFilter(
                         label: l10n.stock,
                         options: [

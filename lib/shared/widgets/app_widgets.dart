@@ -483,8 +483,8 @@ class _AppSkeletonListState extends State<AppSkeletonList>
   late final AnimationController _pulse;
   bool _visible = false;
 
-  static const _low = Color(0xFFF2F4F7);
-  static const _high = Color(0xFFE4E7EC);
+  static const _low = AppColors.fill;
+  static const _high = AppColors.border;
 
   @override
   void initState() {

@@ -65,12 +65,21 @@ void main() {
       expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 16, 1), _now), 'Today');
       expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 15, 23), _now),
           'Yesterday');
+      // _now is a Monday: last Wednesday is not "this week".
       expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 11), _now),
-          'This week');
+          'This month');
       expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 3), _now),
           'This month');
       expect(phoneDayGroup(l10n, 'en', DateTime(2026, 10, 24), _now),
           'October 2026');
+    });
+
+    test('this week is the calendar week, from Monday', () {
+      final thursday = DateTime(2026, 12, 3, 14);
+      expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 30), thursday),
+          'This week');
+      expect(phoneDayGroup(l10n, 'en', DateTime(2026, 11, 28), thursday),
+          'November 2026');
     });
   });
 

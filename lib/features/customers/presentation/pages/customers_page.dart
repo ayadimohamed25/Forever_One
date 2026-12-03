@@ -11,6 +11,7 @@ import '../widgets/customer_form_route.dart';
 import 'customer_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_data_table.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/customer_detail_body.dart';
@@ -214,7 +215,11 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      // Phones: the same main top bar as Home, Sales and Stock (menu, logo
+      // and company, bell); the title and count go above the list.
+      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          ? const AppMainTopBar()
+          : searchVisible
           ? AppSearchHeader(
               controller: searchController,
               hint: l10n.searchCustomers,
@@ -259,6 +264,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                 // Who owes the most first (Stitch).
                 initialSortColumn: 3,
                 initialAscending: false,
+                phoneTitle: l10n.customers,
+                phoneCount: l10n.customersCount(state.customers.length),
                 onRowTap: _openDetail,
                 rowMenu: (c) => _rowMenu(c, l10n),
                 searchText: (c) =>

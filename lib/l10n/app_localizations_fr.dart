@@ -1731,9 +1731,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get activeFilter => 'Actif';
 
   @override
-  String get navOverview => 'Vue d\'ensemble';
-
-  @override
   String get navGroupSales => 'Ventes';
 
   @override
@@ -2138,7 +2135,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chooseAction => 'Choisir';
 
   @override
-  String get searchByNameOrCode => 'Rechercher par nom ou code';
+  String get searchByNameOrCode => 'Rechercher par nom ou scanner un code';
 
   @override
   String get productCode => 'Code produit';
@@ -2274,4 +2271,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hintPasswordMin => '8 caractères minimum';
+
+  @override
+  String get sortAndFilter => 'Trier et filtrer';
+
+  @override
+  String get resetFilters => 'Réinitialiser';
+
+  @override
+  String showResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher $count résultats',
+      one: 'Afficher 1 résultat',
+      zero: 'Aucun résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanProductTitle => 'Scanner un produit';
+
+  @override
+  String get scanProductHint =>
+      'Visez le code-barres du produit avec la caméra';
+
+  @override
+  String get cameraDenied =>
+      'L\'accès à la caméra est désactivé. Autorisez-le dans les réglages du téléphone pour scanner les codes-barres.';
+
+  @override
+  String get cameraUnavailable =>
+      'La caméra ne peut pas être ouverte sur cet appareil.';
+
+  @override
+  String get flashlight => 'Lampe torche';
+
+  @override
+  String noProductForCode(String code) {
+    return 'Aucun produit n\'a le code $code.';
+  }
 }

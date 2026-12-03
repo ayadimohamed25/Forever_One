@@ -221,10 +221,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     AppFormSection(
                       title: l10n.generalInfo,
                       spacing: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
+                      // Same inner margin as the other detail cards.
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                       children: [
                         AppInfoRow(
                           icon: Icons.mail_outline,
@@ -259,10 +257,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     AppFormSection(
                       title: l10n.accountSecurity,
                       spacing: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
+                      // Same inner margin as the other detail cards.
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                       children: [
                         InkWell(
                           onTap: () => _changePassword(l10n),

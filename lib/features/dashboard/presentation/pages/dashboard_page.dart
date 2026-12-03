@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_widgets.dart';
+import '../../../purchases/presentation/widgets/purchase_status.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../notifications/presentation/pages/notifications_page.dart';
@@ -234,7 +235,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             if (mounted) _reload();
           },
           icon: const Icon(Icons.add_box_outlined, size: 18),
-          label: Text(l10n.addProduct),
+          label: Text(l10n.newProduct),
         ),
       if (_can(user, 'scan_documents'))
         OutlinedButton.icon(
@@ -1257,7 +1258,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       if (_can(user, 'manage_purchases'))
         (Icons.shopping_bag_outlined, l10n.newPurchase, _newPurchase),
       if (_can(user, 'manage_products'))
-        (Icons.add_box_outlined, l10n.addProduct, _addProduct),
+        (Icons.add_box_outlined, l10n.newProduct, _addProduct),
       // Categories one tap from Home (owner's request).
       if (_can(user, 'view_products'))
         (Icons.category_outlined, l10n.categories,
@@ -1577,6 +1578,26 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
+  Widget? _activityPill(ActivityItem item) {
+    if (item.kind == 'purchase') {
+      if (item.purchaseStatus == null) return null;
+      return PurchaseStatusPill(purchaseStatusOf(
+        status: item.purchaseStatus!,
+        total: item.amount,
+        paid: item.paid,
+        expectedDate: item.expectedDate,
+      ));
+    }
+    final st = switch (item.paymentStatus) {
+      'paid' => AppStatus.paid,
+      'partially_paid' => AppStatus.partiallyPaid,
+      'unpaid' => AppStatus.unpaid,
+      'overdue' => AppStatus.overdue,
+      _ => null,
+    };
+    return st == null ? null : AppStatusPill(st);
+  }
+
   /// The latest sales and purchases: name, kind and date, signed amount.
   Widget _pActivity(List<ActivityItem> items, UserEntity? user,
       AppLocalizations l10n) {
@@ -1667,13 +1688,25 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    formatSignedDT(shown[i].amount,
-                        incoming: shown[i].kind == 'sale'),
-                    style: AppTheme.currencyRow.copyWith(
-                        color: shown[i].kind == 'sale'
-                            ? AppColors.successText
-                            : AppColors.textPrimary),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        formatSignedDT(shown[i].amount,
+                            incoming: shown[i].kind == 'sale'),
+                        style: AppTheme.currencyRow.copyWith(
+                            color: shown[i].kind == 'sale'
+                                ? AppColors.successText
+                                : AppColors.textPrimary),
+                      ),
+                      // Stitch "Home": the pill under the amount, same rule
+                      // and colours as the Sales and Purchases lists.
+                      if (_activityPill(shown[i]) case final pill?) ...[
+                        const SizedBox(height: 6),
+                        pill,
+                      ],
+                    ],
                   ),
                 ]),
               ),

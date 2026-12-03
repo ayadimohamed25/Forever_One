@@ -3194,12 +3194,6 @@ abstract class AppLocalizations {
   /// **'Active'**
   String get activeFilter;
 
-  /// No description provided for @navOverview.
-  ///
-  /// In en, this message translates to:
-  /// **'Overview'**
-  String get navOverview;
-
   /// No description provided for @navGroupSales.
   ///
   /// In en, this message translates to:
@@ -3743,7 +3737,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByNameOrCode.
   ///
   /// In en, this message translates to:
-  /// **'Search by name or code'**
+  /// **'Search by name or scan a code'**
   String get searchByNameOrCode;
 
   /// No description provided for @productCode.
@@ -3991,6 +3985,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'8 characters minimum'**
   String get hintPasswordMin;
+
+  /// No description provided for @sortAndFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort and filter'**
+  String get sortAndFilter;
+
+  /// No description provided for @resetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get resetFilters;
+
+  /// No description provided for @showResults.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} =1{Show 1 result} other{Show {count} results}}'**
+  String showResults(int count);
+
+  /// No description provided for @scanProductTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a product'**
+  String get scanProductTitle;
+
+  /// No description provided for @scanProductHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the product\'s barcode'**
+  String get scanProductHint;
+
+  /// No description provided for @cameraDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Allow it in the phone settings to scan barcodes.'**
+  String get cameraDenied;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera can\'t be opened on this device.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @flashlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Flashlight'**
+  String get flashlight;
+
+  /// No description provided for @noProductForCode.
+  ///
+  /// In en, this message translates to:
+  /// **'No product has the code {code}.'**
+  String noProductForCode(String code);
 }
 
 class _AppLocalizationsDelegate

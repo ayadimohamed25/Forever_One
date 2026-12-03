@@ -81,6 +81,14 @@ class DashboardSummaryModel {
         amount: _d(r['amount']),
         createdAt:
         DateTime.tryParse('${r['created_at']}') ?? DateTime.now(),
+        paymentStatus: r['payment_status'] == null
+            ? null
+            : '${r['payment_status']}',
+        purchaseStatus: r['status'] == null ? null : '${r['status']}',
+        paid: _d(r['paid']),
+        expectedDate: r['expected_date'] == null
+            ? null
+            : DateTime.tryParse('${r['expected_date']}'),
       ))
           .toList(),
     );

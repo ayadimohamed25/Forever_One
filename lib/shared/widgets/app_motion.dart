@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/utils/reduced_motion.dart';
 
 /// Motion rules for the whole app: one place decides whether to animate and
@@ -110,7 +111,7 @@ class AppMeter extends StatelessWidget {
     super.key,
     required this.value,
     required this.color,
-    this.track = const Color(0xFFF2F4F7),
+    this.track = AppColors.track,
     this.height = 6,
   });
 

@@ -34,6 +34,10 @@ class CustomerRepositoryImpl implements CustomerRepository {
         status: s['status'] ?? '',
         createdAt:
         DateTime.tryParse(s['created_at'].toString()) ?? DateTime.now(),
+        reference: s['reference']?.toString(),
+        dueDate: s['due_date'] == null
+            ? null
+            : DateTime.tryParse(s['due_date'].toString()),
       ))
           .toList();
       return Right((customer: customer, sales: sales));

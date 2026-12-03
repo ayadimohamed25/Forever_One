@@ -27,8 +27,9 @@ class AppDestination {
   /// the home-screen priority used by [homeFor].
   final int navOrder;
 
-  /// Sidebar label when it differs from the page title ("Overview" for the
-  /// dashboard, "Invoices" for sales inside the Sales group).
+  /// Sidebar label when it differs from the page title: the bottom bar's
+  /// words ("Home" for the dashboard, "Stock" for products), so one place
+  /// has one name everywhere.
   final String Function(AppLocalizations l10n)? navLabel;
 
   const AppDestination({
@@ -55,7 +56,7 @@ final List<AppDestination> appDestinations = [
     permission: 'view_dashboard',
     group: NavGroup.overview,
     navOrder: 0,
-    navLabel: (l) => l.navOverview,
+    navLabel: (l) => l.tabHome,
   ),
   AppDestination(
     route: '/products',
@@ -64,6 +65,7 @@ final List<AppDestination> appDestinations = [
     permission: 'view_products',
     group: NavGroup.inventory,
     navOrder: 0,
+    navLabel: (l) => l.stock,
   ),
   AppDestination(
     route: '/categories',

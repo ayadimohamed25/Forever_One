@@ -148,6 +148,8 @@ class _AuditPageState extends ConsumerState<AuditPage> {
       if (decoded is Map) {
         return decoded.entries
             .where((e) => '${e.value}'.trim().isNotEmpty)
+            // Internal codes the owner has no use for ("local" / "ai").
+            .where((e) => e.key != 'source')
             .map((e) => _detailValue('${e.key}', e.value))
             .toList();
       }
@@ -251,6 +253,17 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                     color: AppColors.textSecondary,
                   ),
                 ),
+                // Text details (an AI question, a name) get the full width
+                // under the user; only amounts sit on the right.
+                if (amount == null && detail.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.font(size: 14),
+                  ),
+                ],
               ],
             ),
           ),
@@ -260,26 +273,24 @@ class _AuditPageState extends ConsumerState<AuditPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (detail.isNotEmpty)
+                if (amount != null)
                   Text(
-                    detail,
+                    amount,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
-                    style: amount != null
-                        ? AppTheme.font(
-                            size: 16,
-                            weight: FontWeight.w700,
-                            tabularFigures: true,
-                          )
-                        : AppTheme.font(size: 14),
+                    style: AppTheme.font(
+                      size: 16,
+                      weight: FontWeight.w700,
+                      tabularFigures: true,
+                    ),
                   ),
                 if (date != null)
                   Text(
                     _time(date),
                     style: AppTheme.font(
                       size: 14,
-                      weight: detail.isEmpty
+                      weight: amount == null
                           ? FontWeight.w400
                           : FontWeight.w600,
                       color: AppColors.textSecondary,

@@ -272,7 +272,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
     required bool last,
   }) {
     final (String name, IconData icon) = switch (h.type) {
-      'in' => (l10n.stockIn, Icons.south),
+      'in' => (l10n.stockIn, Icons.south_west),
       'out' => (l10n.stockOut, Icons.north_east),
       'transfer' => (l10n.transfer, Icons.swap_horiz),
       _ => (l10n.correction, Icons.tune),

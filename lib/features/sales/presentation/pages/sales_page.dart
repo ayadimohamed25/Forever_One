@@ -372,6 +372,16 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     Localizations.localeOf(context).toString(), s.createdAt),
                 phoneTitle: l10n.sales,
                 phoneCount: l10n.salesCount(state.sales.length),
+                // Filter button beside the title (Stitch "Sales"): sort by
+                // date or amount, filter by payment status.
+                phoneSorts: [
+                  AppSortChoice('${l10n.date} (${l10n.sortNewestFirst})', 1,
+                      ascending: false),
+                  AppSortChoice('${l10n.date} (${l10n.sortOldestFirst})', 1),
+                  AppSortChoice('${l10n.amount} (${l10n.sortHighestFirst})', 3,
+                      ascending: false),
+                  AppSortChoice('${l10n.amount} (${l10n.sortLowestFirst})', 3),
+                ],
                 phoneLeading: (s) => AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
                 rowMenu: (s) => _rowMenu(s, l10n),

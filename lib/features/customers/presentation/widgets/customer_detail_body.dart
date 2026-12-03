@@ -79,7 +79,12 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
   ) async {
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
-        builder: (_) => PaymentPage(saleId: s.id, party: c.name),
+        builder: (_) => PaymentPage(
+          saleId: s.id,
+          party: c.name,
+          reference: s.reference,
+          dueDate: s.dueDate,
+        ),
       ),
     );
     if (!mounted) return;
@@ -98,6 +103,8 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
       AppStatusPill(
         s.isFullyPaid
             ? AppStatus.paid
+            : s.isOverdue
+            ? AppStatus.overdue
             : s.paid > 0.009
             ? AppStatus.partiallyPaid
             : AppStatus.unpaid,

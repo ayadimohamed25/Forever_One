@@ -72,12 +72,26 @@ class ActivityItem {
   final double amount;
   final DateTime createdAt;
 
+  /// Sales only: 'paid', 'partially_paid', 'unpaid' or 'overdue' (the rule
+  /// of the Sales list, computed by the API). Null for purchases.
+  final String? paymentStatus;
+
+  /// Purchases only: 'draft', 'received' or 'cancelled', what was paid and
+  /// the expected delivery, for the Purchases list's status rule.
+  final String? purchaseStatus;
+  final double paid;
+  final DateTime? expectedDate;
+
   const ActivityItem({
     required this.kind,
     required this.id,
     required this.label,
     required this.amount,
     required this.createdAt,
+    this.paymentStatus,
+    this.purchaseStatus,
+    this.paid = 0,
+    this.expectedDate,
   });
 }
 

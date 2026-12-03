@@ -1722,9 +1722,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeFilter => 'Active';
 
   @override
-  String get navOverview => 'Overview';
-
-  @override
   String get navGroupSales => 'Sales';
 
   @override
@@ -2129,7 +2126,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseAction => 'Choose';
 
   @override
-  String get searchByNameOrCode => 'Search by name or code';
+  String get searchByNameOrCode => 'Search by name or scan a code';
 
   @override
   String get productCode => 'Product code';
@@ -2265,4 +2262,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hintPasswordMin => '8 characters minimum';
+
+  @override
+  String get sortAndFilter => 'Sort and filter';
+
+  @override
+  String get resetFilters => 'Reset';
+
+  @override
+  String showResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count results',
+      one: 'Show 1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanProductTitle => 'Scan a product';
+
+  @override
+  String get scanProductHint => 'Point the camera at the product\'s barcode';
+
+  @override
+  String get cameraDenied =>
+      'Camera access is off. Allow it in the phone settings to scan barcodes.';
+
+  @override
+  String get cameraUnavailable => 'The camera can\'t be opened on this device.';
+
+  @override
+  String get flashlight => 'Flashlight';
+
+  @override
+  String noProductForCode(String code) {
+    return 'No product has the code $code.';
+  }
 }

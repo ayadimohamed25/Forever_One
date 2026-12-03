@@ -591,7 +591,6 @@
   ,"periodAll": "All time"
   ,"statusReorderSoon": "Reorder soon"
   ,"activeFilter": "Active"
-  ,"navOverview": "Overview"
   ,"navGroupSales": "Sales"
   ,"navGroupPurchasing": "Purchasing"
   ,"navGroupInventory": "Inventory"
@@ -705,7 +704,7 @@
   ,"decrease": "Decrease"
   ,"increase": "Increase"
   ,"chooseAction": "Choose"
-  ,"searchByNameOrCode": "Search by name or code"
+  ,"searchByNameOrCode": "Search by name or scan a code"
   ,"productCode": "Product code"
   ,"minimumN": "Minimum {count}"
   ,"@minimumN": { "placeholders": { "count": { "type": "int" } } }
@@ -753,4 +752,15 @@
   ,"dateFormatHint": "dd/mm/yyyy"
   ,"hintFullName": "First and last name"
   ,"hintPasswordMin": "8 characters minimum"
+  ,"sortAndFilter": "Sort and filter"
+  ,"resetFilters": "Reset"
+  ,"showResults": "{count, plural, =0{No results} =1{Show 1 result} other{Show {count} results}}"
+  ,"@showResults": {"placeholders":{"count":{"type":"int"}}}
+  ,"scanProductTitle": "Scan a product"
+  ,"scanProductHint": "Point the camera at the product's barcode"
+  ,"cameraDenied": "Camera access is off. Allow it in the phone settings to scan barcodes."
+  ,"cameraUnavailable": "The camera can't be opened on this device."
+  ,"flashlight": "Flashlight"
+  ,"noProductForCode": "No product has the code {code}."
+  ,"@noProductForCode": {"placeholders":{"code":{"type":"String"}}}
 }

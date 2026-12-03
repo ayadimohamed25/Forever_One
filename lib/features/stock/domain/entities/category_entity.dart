@@ -15,8 +15,8 @@ class CategoryEntity {
     this.productCount = 0,
   });
 
-  /// Warm neutral grey (the palette's secondary text colour).
-  static const _fallback = Color(0xFF6B6258);
+  /// Slate grey (the palette's secondary text colour, AppColors.textSecondary).
+  static const _fallback = Color(0xFF64748B);
 
   /// Falls back to a neutral colour when the category has none set.
   Color get color {

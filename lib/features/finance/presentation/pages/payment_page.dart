@@ -51,17 +51,26 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   final amountController = TextEditingController();
   String method = 'cash';
   late String? _reference = widget.reference;
+  late DateTime? _dueDate = widget.dueDate;
 
-  /// Reads the invoice number from the sale / purchase detail (the same
-  /// read the side panels use) when the caller didn't pass it.
+  /// Reads the invoice number and, for a sale, the due date from the sale /
+  /// purchase detail (the same read the side panels use) when the caller
+  /// didn't pass them (customer history and notifications don't carry them).
   Future<void> _loadReference() async {
-    if (_reference != null && _reference!.isNotEmpty) return;
+    final hasRef = _reference != null && _reference!.isNotEmpty;
+    final needsDue = widget.saleId != null && _dueDate == null;
+    if (hasRef && !needsDue) return;
     String? found;
     if (widget.saleId != null) {
       final r = await ref
           .read(saleRepositoryProvider)
           .getSaleDetail(widget.saleId!);
       found = r.fold((_) => null, (d) => d.sale.reference);
+      final due = r.fold((_) => null, (d) => d.sale.dueDate);
+      if (mounted && due != null && _dueDate == null) {
+        setState(() => _dueDate = due);
+      }
+      if (hasRef) return;
     } else if (widget.purchaseId != null) {
       final r = await ref
           .read(purchaseRepositoryProvider)
@@ -160,7 +169,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   Widget _status(AppLocalizations l10n, double total, double paid,
       double balance) {
     if (balance <= 0.009) return const AppStatusPill(AppStatus.paid);
-    final due = widget.dueDate;
+    final due = _dueDate;
     final today = DateUtils.dateOnly(DateTime.now());
     if (due != null && DateUtils.dateOnly(due).isBefore(today)) {
       final days = today.difference(DateUtils.dateOnly(due)).inDays;
