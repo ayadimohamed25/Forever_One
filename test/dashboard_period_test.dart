@@ -135,12 +135,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(RevenueTrendChart), findsOneWidget);
-      expect(find.text('Revenue this month'), findsWidgets);
+      // The headline follows the period switch (30 days by default).
+      expect(find.text('Revenue · last 30 days'), findsWidgets);
       expect(find.text('Net position'), findsOneWidget);
 
       await tester.tap(find.text('90D'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.text('Revenue · last 90 days'), findsWidgets);
     });
   }
 }

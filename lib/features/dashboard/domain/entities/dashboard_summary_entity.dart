@@ -102,6 +102,21 @@ class DashboardSummaryEntity {
   /// The window of the same length just before [salesTrend] (dashed line).
   final List<SalesTrendPoint> salesTrendPrevious;
 
+  /// Revenue over the selected period (last 7, 30, 90 days or 12 months).
+  double get periodRevenue =>
+      salesTrend.fold(0.0, (sum, p) => sum + p.revenue);
+
+  /// Revenue over the period of the same length just before it.
+  double get previousPeriodRevenue =>
+      salesTrendPrevious.fold(0.0, (sum, p) => sum + p.revenue);
+
+  /// Change against the previous period, in %; null when it had no sales.
+  double? get periodGrowthPercent {
+    final prev = previousPeriodRevenue;
+    if (prev <= 0) return null;
+    return (periodRevenue - prev) / prev * 100;
+  }
+
   /// 7, 30 or 90 (daily points) or 365 (monthly points).
   final int trendDays;
   final List<TopProduct> topProducts;

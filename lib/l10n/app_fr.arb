@@ -700,4 +700,8 @@
   ,"cameraUnavailable": "La caméra ne peut pas être ouverte sur cet appareil."
   ,"flashlight": "Lampe torche"
   ,"noProductForCode": "Aucun produit n'a le code {code}."
+  ,"revenueLastDays": "Chiffre d'affaires · {days} derniers jours"
+  ,"revenueLast12Months": "Chiffre d'affaires · 12 derniers mois"
+  ,"vsPreviousDays": "vs {days} jours précédents"
+  ,"vsPrevious12Months": "vs 12 mois précédents"
 }

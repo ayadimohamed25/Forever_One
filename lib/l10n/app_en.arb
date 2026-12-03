@@ -763,4 +763,10 @@
   ,"flashlight": "Flashlight"
   ,"noProductForCode": "No product has the code {code}."
   ,"@noProductForCode": {"placeholders":{"code":{"type":"String"}}}
+  ,"revenueLastDays": "Revenue · last {days} days"
+  ,"@revenueLastDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"revenueLast12Months": "Revenue · last 12 months"
+  ,"vsPreviousDays": "vs previous {days} days"
+  ,"@vsPreviousDays": {"placeholders": {"days": {"type": "int"}}}
+  ,"vsPrevious12Months": "vs previous 12 months"
 }

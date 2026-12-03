@@ -2301,4 +2301,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String noProductForCode(String code) {
     return 'No product has the code $code.';
   }
+
+  @override
+  String revenueLastDays(int days) {
+    return 'Revenue · last $days days';
+  }
+
+  @override
+  String get revenueLast12Months => 'Revenue · last 12 months';
+
+  @override
+  String vsPreviousDays(int days) {
+    return 'vs previous $days days';
+  }
+
+  @override
+  String get vsPrevious12Months => 'vs previous 12 months';
 }

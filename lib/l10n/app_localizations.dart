@@ -4039,6 +4039,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No product has the code {code}.'**
   String noProductForCode(String code);
+
+  /// No description provided for @revenueLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue · last {days} days'**
+  String revenueLastDays(int days);
+
+  /// No description provided for @revenueLast12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue · last 12 months'**
+  String get revenueLast12Months;
+
+  /// No description provided for @vsPreviousDays.
+  ///
+  /// In en, this message translates to:
+  /// **'vs previous {days} days'**
+  String vsPreviousDays(int days);
+
+  /// No description provided for @vsPrevious12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'vs previous 12 months'**
+  String get vsPrevious12Months;
 }
 
 class _AppLocalizationsDelegate

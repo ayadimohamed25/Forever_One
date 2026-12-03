@@ -35,7 +35,7 @@ import '../../../../shared/widgets/app_layout.dart';
 /// Overview, in the "Ledger" layout (inspired by Mercury):
 ///
 ///   Greeting + date                         [Monthly report] [New sale]
-///   [ Revenue this month  48 320.00 DT ↑12%  7D 30D 90D 12M ] [ Cash   ]
+///   [ Revenue · last 30 days  48 320.00 DT ↑12%  7D 30D 90D 12M ] [ Cash   ]
 ///   [ ~~~~~~~~ line, dashed previous period ~~~~~~~~~~~~~~~  ] [ in/out ]
 ///   [To collect] [Overdue] [Low stock] [Sales this month]
 ///   [ Recent activity                      ] [ Needs attention ]
@@ -411,10 +411,20 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         ),
       ];
 
+  /// "Revenue · last 30 days": follows the period shown by the chart, so
+  /// the main figure is never a few days of a new month.
+  String _periodTitle(DashboardSummaryEntity s, AppLocalizations l10n) =>
+      s.trendDays == 365
+          ? l10n.revenueLast12Months
+          : l10n.revenueLastDays(s.trendDays);
+
+  String _periodCompare(DashboardSummaryEntity s, AppLocalizations l10n) =>
+      '${s.trendDays == 365 ? l10n.vsPrevious12Months : l10n.vsPreviousDays(s.trendDays)}'
+      ' (${formatDT(s.previousPeriodRevenue)})';
+
   Widget _hero(DashboardState state, DashboardSummaryEntity s,
       AppLocalizations l10n) {
-    final k = s.kpis;
-    final growth = k.revenueGrowthPercent;
+    final growth = s.periodGrowthPercent;
     return _card(
       padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
       child: Column(
@@ -429,7 +439,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(l10n.revenueThisMonth,
+                  Text(_periodTitle(s, l10n),
                       style: AppTheme.font(
                           size: 13,
                           weight: FontWeight.w500,
@@ -438,7 +448,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(formatDT(k.revenueThisMonth),
+                    child: Text(formatDT(s.periodRevenue),
                         style: AppTheme.hero),
                   ),
                   if (growth != null) ...[
@@ -457,9 +467,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                               ? BadgeTone.success
                               : BadgeTone.danger,
                         ),
-                        Text(
-                            '${l10n.vsLastMonth} (${formatDT(k.revenuePrevMonth)})',
-                            style: AppTheme.label),
+                        Text(_periodCompare(s, l10n), style: AppTheme.label),
                       ],
                     ),
                   ],
@@ -1159,11 +1167,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     );
   }
 
-  /// Revenue this month, the period switch, the growth, the chart.
+  /// Revenue over the selected period, the switch, the growth, the chart.
   Widget _pHero(DashboardState state, DashboardSummaryEntity s,
       AppLocalizations l10n) {
-    final k = s.kpis;
-    final growth = k.revenueGrowthPercent;
+    final growth = s.periodGrowthPercent;
     final up = (growth ?? 0) >= 0;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -1173,7 +1180,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         children: [
           Row(children: [
             Expanded(
-              child: Text(l10n.revenueThisMonth,
+              child: Text(_periodTitle(s, l10n),
                   maxLines: 2,
                   style: AppTheme.bodyMd.copyWith(
                       fontSize: 15, color: AppColors.textSecondary)),
@@ -1187,7 +1194,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(formatDT(k.revenueThisMonth),
+                child: Text(formatDT(s.periodRevenue),
                     style: AppTheme.heading(
                         size: 32, height: 1.15, tabularFigures: true)),
               ),
@@ -1224,7 +1231,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           ]),
           if (growth != null) ...[
             const SizedBox(height: 6),
-            Text('${l10n.vsLastMonth} (${formatDT(k.revenuePrevMonth)})',
+            Text(_periodCompare(s, l10n),
                 style:
                     AppTheme.bodyMd.copyWith(color: AppColors.textSecondary)),
           ],

@@ -2312,4 +2312,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String noProductForCode(String code) {
     return 'Aucun produit n\'a le code $code.';
   }
+
+  @override
+  String revenueLastDays(int days) {
+    return 'Chiffre d\'affaires · $days derniers jours';
+  }
+
+  @override
+  String get revenueLast12Months => 'Chiffre d\'affaires · 12 derniers mois';
+
+  @override
+  String vsPreviousDays(int days) {
+    return 'vs $days jours précédents';
+  }
+
+  @override
+  String get vsPrevious12Months => 'vs 12 mois précédents';
 }
