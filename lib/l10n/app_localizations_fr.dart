@@ -421,7 +421,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get suggestActivitySummary => 'Fais-moi un résumé de mon activité';
 
   @override
-  String get insightsAndForecasts => 'Analyses & Prévisions';
+  String get insightsAndForecasts => 'Analyses & prévisions';
 
   @override
   String get stock => 'Stock';
@@ -2135,7 +2135,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chooseAction => 'Choisir';
 
   @override
-  String get searchByNameOrCode => 'Rechercher par nom ou scanner un code';
+  String get searchByNameOrCode => 'Rechercher par nom ou code';
 
   @override
   String get productCode => 'Code produit';
@@ -2370,4 +2370,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get movementFromPurchase => 'Achat';
+
+  @override
+  String get logoutConfirmAction => 'Se déconnecter';
+
+  @override
+  String get editProfile => 'Modifier le profil';
 }

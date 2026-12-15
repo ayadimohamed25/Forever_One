@@ -429,7 +429,7 @@ class _PurchaseLineCardState extends State<_PurchaseLineCard> {
             children: [
               Expanded(
                 child: Text(
-                  widget.line.productName,
+                  keepUnit(widget.line.productName),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.font(size: 17, weight: FontWeight.w600),

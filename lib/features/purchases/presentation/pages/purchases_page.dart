@@ -258,7 +258,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           maxLines: 2,
           sub: AppTableWidth.of(context) >= 760
               ? null
-              : formatDate(p.createdAt),
+              // Same short date as Sales ("3 Dec 2026").
+              : formatDateShort(p.createdAt,
+                  Localizations.localeOf(context).toString()),
         ),
       ),
     ),

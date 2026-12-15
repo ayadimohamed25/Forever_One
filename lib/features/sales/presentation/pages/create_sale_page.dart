@@ -410,7 +410,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                   for (var i = 0; i < lines.length; i++)
                     AppFormLineCard(
                       key: ValueKey('${lines[i].productId}-$i'),
-                      name: lines[i].productName,
+                      name: keepUnit(lines[i].productName),
                       detail:
                           '${formatDT(lines[i].unitPrice * (1 + lines[i].vatRate / 100))} ${l10n.inclVatShort}',
                       note: _stockNote(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -233,7 +234,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           AppInfoRow(
                             icon: Icons.phone_outlined,
                             label: l10n.phone,
-                            value: user.phone!,
+                            value: formatPhone(user.phone),
                           ),
                         AppInfoRow(
                           icon: Icons.business_outlined,

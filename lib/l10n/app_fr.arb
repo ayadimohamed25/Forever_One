@@ -143,7 +143,7 @@
   "suggestCustomerDebts": "Quels clients me doivent de l'argent ?",
   "suggestActivitySummary": "Fais-moi un résumé de mon activité",
 
-  "insightsAndForecasts": "Analyses & Prévisions",
+  "insightsAndForecasts": "Analyses & prévisions",
   "stock": "Stock",
   "dormant": "Dormants",
   "followUps": "Relances",
@@ -649,7 +649,7 @@
   ,"decrease": "Diminuer"
   ,"increase": "Augmenter"
   ,"chooseAction": "Choisir"
-  ,"searchByNameOrCode": "Rechercher par nom ou scanner un code"
+  ,"searchByNameOrCode": "Rechercher par nom ou code"
   ,"productCode": "Code produit"
   ,"minimumN": "Minimum {count}"
   ,"unitsOf": "{unit} de {count}"
@@ -718,4 +718,6 @@
   ,"reportPreparing": "Préparation du rapport PDF… cela peut prendre environ 15 secondes"
   ,"movementFromSale": "Vente"
   ,"movementFromPurchase": "Achat"
+  ,"logoutConfirmAction": "Se déconnecter"
+  ,"editProfile": "Modifier le profil"
 }

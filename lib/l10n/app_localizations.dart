@@ -875,7 +875,7 @@ abstract class AppLocalizations {
   /// No description provided for @insightsAndForecasts.
   ///
   /// In en, this message translates to:
-  /// **'Insights & Forecasts'**
+  /// **'Insights & forecasts'**
   String get insightsAndForecasts;
 
   /// No description provided for @stock.
@@ -4129,6 +4129,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Purchase'**
   String get movementFromPurchase;
+
+  /// No description provided for @logoutConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logoutConfirmAction;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
 }
 
 class _AppLocalizationsDelegate

@@ -136,13 +136,15 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(RevenueTrendChart), findsOneWidget);
       // The headline follows the period switch (30 days by default).
-      expect(find.text('Revenue · last 30 days'), findsWidgets);
+      // A phone falls back to "Revenue" when the long title does not fit
+      // next to the switch; the comparison line always names the period.
+      expect(find.textContaining('previous 30 days'), findsWidgets);
       expect(find.text('Net position'), findsOneWidget);
 
       await tester.tap(find.text('90D'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Revenue · last 90 days'), findsWidgets);
+      expect(find.textContaining('previous 90 days'), findsWidgets);
     });
   }
 }

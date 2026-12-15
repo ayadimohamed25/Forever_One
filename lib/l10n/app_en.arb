@@ -151,7 +151,7 @@
   "suggestCustomerDebts": "Which customers owe me money?",
   "suggestActivitySummary": "Give me a summary of my activity",
 
-  "insightsAndForecasts": "Insights & Forecasts",
+  "insightsAndForecasts": "Insights & forecasts",
   "stock": "Stock",
   "dormant": "Dormant",
   "followUps": "Follow-ups",
@@ -783,4 +783,6 @@
   ,"reportPreparing": "Preparing your PDF report… this can take about 15 seconds"
   ,"movementFromSale": "Sale"
   ,"movementFromPurchase": "Purchase"
+  ,"logoutConfirmAction": "Log out"
+  ,"editProfile": "Edit profile"
 }

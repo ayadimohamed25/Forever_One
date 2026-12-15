@@ -77,7 +77,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppPageHeader(
-        title: l10n.myProfile,
+        title: l10n.editProfile,
         subtitle: widget.user.email,
         icon: Icons.person_outline,
         color: AppColors.primary,

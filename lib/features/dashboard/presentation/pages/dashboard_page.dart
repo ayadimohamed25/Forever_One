@@ -1184,10 +1184,24 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         children: [
           Row(children: [
             Expanded(
-              child: Text(_periodTitle(s, l10n),
-                  maxLines: 2,
-                  style: AppTheme.bodyMd.copyWith(
-                      fontSize: 15, color: AppColors.textSecondary)),
+              // "Revenue · last 30 days" on one line when it fits next to
+              // the switch, else just "Revenue" (the period is in the switch
+              // and in the comparison line below): it used to wrap in two.
+              child: LayoutBuilder(builder: (context, box) {
+                final style = AppTheme.bodyMd.copyWith(
+                    fontSize: 15, color: AppColors.textSecondary);
+                final full = _periodTitle(s, l10n);
+                final painter = TextPainter(
+                  text: TextSpan(text: full, style: style),
+                  maxLines: 1,
+                  textDirection: Directionality.of(context),
+                )..layout();
+                return Text(
+                    painter.width <= box.maxWidth ? full : l10n.revenue,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style);
+              }),
             ),
             const SizedBox(width: 8),
             _pPeriodSwitch(state.trendDays, l10n),

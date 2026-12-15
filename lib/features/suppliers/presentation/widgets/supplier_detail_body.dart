@@ -125,7 +125,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
         (l10n.bankAccount, s.bankAccount!),
     ];
     final contact = <(String, String)>[
-      if ((s.phone ?? '').isNotEmpty) (l10n.phone, s.phone!),
+      if ((s.phone ?? '').isNotEmpty) (l10n.phone, formatPhone(s.phone)),
       if ((s.email ?? '').isNotEmpty) (l10n.email, s.email!),
       if ((s.address ?? '').isNotEmpty) (l10n.address, s.address!),
       if ((s.notes ?? '').trim().isNotEmpty) (l10n.notes, s.notes!),

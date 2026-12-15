@@ -134,7 +134,7 @@ class AppColors {
     '#DD2590', // pink
     '#16A34A', // green
     '#DC2626', // red
-    '#101828', // ink
+    '#7C3AED', // violet (was ink, too close to navy)
     '#667085', // grey
   ];
 

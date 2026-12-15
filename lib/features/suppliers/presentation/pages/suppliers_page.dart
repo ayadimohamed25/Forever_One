@@ -123,7 +123,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
           sub: [
             if ((s.contactPerson ?? '').isNotEmpty) s.contactPerson!,
             if (AppTableWidth.of(context) < 760 && (s.phone ?? '').isNotEmpty)
-              s.phone!,
+              formatPhone(s.phone),
           ].join(' · '),
         ),
       ),
@@ -131,9 +131,10 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     AppTableColumn(
       label: l10n.phone,
       showFrom: 760,
-      measure: (s) => s.phone ?? '—',
+      measure: (s) => formatPhone(s.phone ?? '—'),
       sortValue: (s) => s.phone ?? '',
-      cell: (s) => AppCellText(s.phone ?? '—', color: AppColors.textSecondary),
+      cell: (s) => AppCellText(formatPhone(s.phone ?? '—'),
+          color: AppColors.textSecondary),
     ),
     AppTableColumn(
       label: l10n.orders,

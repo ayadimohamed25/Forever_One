@@ -271,7 +271,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
                   : l10n.paymentTermsDays(c.paymentTermsDays),
             ),
             (l10n.creditLimit, formatDT(c.creditLimit)),
-            if ((c.phone ?? '').isNotEmpty) (l10n.phone, c.phone!),
+            if ((c.phone ?? '').isNotEmpty) (l10n.phone, formatPhone(c.phone)),
             if ((c.email ?? '').isNotEmpty) (l10n.email, c.email!),
             if ((c.address ?? '').isNotEmpty) (l10n.address, c.address!),
             if (c.notes != null && c.notes!.trim().isNotEmpty)

@@ -420,7 +420,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suggestActivitySummary => 'Give me a summary of my activity';
 
   @override
-  String get insightsAndForecasts => 'Insights & Forecasts';
+  String get insightsAndForecasts => 'Insights & forecasts';
 
   @override
   String get stock => 'Stock';
@@ -2358,4 +2358,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movementFromPurchase => 'Purchase';
+
+  @override
+  String get logoutConfirmAction => 'Log out';
+
+  @override
+  String get editProfile => 'Edit profile';
 }

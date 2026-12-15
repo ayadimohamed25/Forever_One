@@ -126,7 +126,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           AppAvatar(c.name, size: 38, square: true),
           const SizedBox(width: 10),
           Expanded(
-            child: AppCellText(c.name, strong: true, maxLines: 2, sub: c.phone),
+            child: AppCellText(c.name, strong: true, maxLines: 2, sub: c.phone == null ? null : formatPhone(c.phone)),
           ),
         ],
       ),

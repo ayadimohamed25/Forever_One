@@ -9,10 +9,30 @@ String movementNote(String note, {required String sale, required String purchase
   return m.group(1) == 'Sale' ? sale : purchase;
 }
 
+/// "Concentré de tomate 800 g": the number and its unit never split over two
+/// lines (a lone "g" on the second line).
+String keepUnit(String name) => name.replaceAllMapped(
+  RegExp(r'(\d) (g|kg|mg|l|L|cl|ml|pcs)\b'),
+  (m) => '${m[1]}$_nbsp${m[2]}',
+);
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Non-breaking space: groups digits and keeps "DT" on the same line.
 const _nbsp = ' ';
+
+/// A phone number as "74 371 600": a Tunisian number typed without spaces
+/// (8 digits) gets them; anything else (+216..., extensions) is kept as typed.
+/// The groups are joined by non-breaking spaces so a number never splits
+/// over two lines.
+String formatPhone(String? raw) {
+  final t = (raw ?? '').trim();
+  if (!RegExp(r'^[0-9 ]+$').hasMatch(t)) return t;
+  final d = t.replaceAll(' ', '');
+  if (d.length != 8) return t.replaceAll(' ', _nbsp);
+  return '${d.substring(0, 2)}$_nbsp${d.substring(2, 5)}$_nbsp${d.substring(5)}';
+}
+
 
 /// 4 005.00 — thousands separated by a space, always two decimals.
 String formatAmount(double amount) {

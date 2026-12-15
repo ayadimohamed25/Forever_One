@@ -47,7 +47,7 @@ Future<void> confirmLogout(
         TextButton(
           onPressed: () => Navigator.of(context).pop(true),
           style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-          child: Text(l10n.logout),
+          child: Text(l10n.logoutConfirmAction),
         ),
       ],
     ),

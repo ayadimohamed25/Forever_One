@@ -61,16 +61,16 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 },
                 child: Text(l10n.recordThePayment),
               ),
-        secondary: FilledButton.tonal(
-          style: FilledButton.styleFrom(
-              shape: shape,
-              backgroundColor: AppColors.primarySoft,
-              foregroundColor: AppColors.primary),
+        // Same outlined button with a pencil as the purchase page.
+        secondary: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 50), shape: shape),
           onPressed: () {
             nav.pop();
             _edit(row, l10n);
           },
-          child: Text(l10n.edit),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(l10n.edit),
         ),
       ),
     ));

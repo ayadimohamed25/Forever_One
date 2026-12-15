@@ -179,6 +179,10 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
                     fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                     child: i == last && isToday(cur[i].day)
                         ? Text(l10n.today,
+                            // Never wrap or clip ("Aujourd'hui") while the
+                            // chart animates in.
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
                             style: AppTheme.font(
                                 size: 12,
                                 weight: FontWeight.w600,
