@@ -144,7 +144,8 @@ class AppInvoicePanel extends StatelessWidget {
       ]),
       if (lines.isNotEmpty)
         card([
-          label(l10n.lineItems),
+          // Line amounts are before VAT; the totals below add it.
+          label('${l10n.lineItems} · ${l10n.exclVatShort}'),
           for (var i = 0; i < lines.length; i++)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),

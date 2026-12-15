@@ -59,10 +59,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       ..addListener(() => setState(() {}));
     descriptionController = TextEditingController(text: e?.description ?? '');
     priceController = TextEditingController(
-      text: e != null ? e.price.toStringAsFixed(3) : '',
+      text: e != null ? e.price.toStringAsFixed(2) : '',
     );
     costController = TextEditingController(
-      text: e != null ? e.cost.toStringAsFixed(3) : '',
+      text: e != null ? e.cost.toStringAsFixed(2) : '',
     );
     minController = TextEditingController(
       text: (e?.minThreshold ?? 0).toString(),

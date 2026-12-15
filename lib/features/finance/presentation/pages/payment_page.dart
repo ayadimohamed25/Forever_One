@@ -308,7 +308,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                             TextButton(
                               onPressed: () => setState(() {
                                 amountController.text =
-                                    balance.balance.toStringAsFixed(3);
+                                    balance.balance.toStringAsFixed(2);
                               }),
                               child: Text(l10n.payFullAmount,
                                   style: AppTheme.font(

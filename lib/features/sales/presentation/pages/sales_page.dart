@@ -394,13 +394,16 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   label: l10n.status,
                   options: [
                     AppFilterOption(l10n.filterAll),
-                    AppFilterOption(l10n.unpaid, (s) => !s.isFullyPaid),
+                    // Exclusive: each sale has exactly one status (the
+                    // pill's), so the counts add up to All.
                     AppFilterOption(
-                      l10n.partiallyPaid,
-                      (s) => !s.isFullyPaid && !s.isOverdue && s.paid > 0.009,
-                    ),
-                    AppFilterOption(l10n.overdue, (s) => s.isOverdue),
-                    AppFilterOption(l10n.paid, (s) => s.isFullyPaid),
+                        l10n.unpaid, (s) => _status(s) == AppStatus.unpaid),
+                    AppFilterOption(l10n.partiallyPaid,
+                        (s) => _status(s) == AppStatus.partiallyPaid),
+                    AppFilterOption(
+                        l10n.overdue, (s) => _status(s) == AppStatus.overdue),
+                    AppFilterOption(
+                        l10n.paid, (s) => _status(s) == AppStatus.paid),
                   ],
                 ),
                 summary: [
@@ -422,7 +425,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     value: formatDT(state.sales.fold<double>(
                         0, (t, s) => t + (s.balance > 0 ? s.balance : 0))),
                     icon: Icons.hourglass_empty,
-                    tab: 1,
                   ),
                   AppTableStat(
                     label: l10n.overdue,

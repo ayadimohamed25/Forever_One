@@ -105,17 +105,16 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     if (mounted) ref.read(customerListProvider.notifier).load();
   }
 
-  /// One status per customer: over the credit limit beats unpaid beats
-  /// settled.
-  Widget _statusBadge(CustomerEntity c, AppLocalizations l10n) {
-    if (c.isOverCreditLimit) {
-      return AppBadge(label: l10n.statusOverLimit, tone: BadgeTone.danger);
-    }
-    if (c.owesMoney) {
-      return const AppStatusPill(AppStatus.unpaid);
-    }
-    return const AppStatusPill(AppStatus.upToDate);
-  }
+  /// One status per customer, the worst of their invoices: Overdue (red)
+  /// beats Unpaid (amber) beats Up to date (green).
+  AppStatus _status(CustomerEntity c) => c.isOverdue
+      ? AppStatus.overdue
+      : c.owesMoney
+          ? AppStatus.unpaid
+          : AppStatus.upToDate;
+
+  Widget _statusBadge(CustomerEntity c, AppLocalizations l10n) =>
+      AppStatusPill(_status(c));
 
   // Order: name, information, amounts, Status, ⋮.
   List<AppTableColumn<CustomerEntity>> _columns(AppLocalizations l10n) => [
@@ -168,18 +167,12 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     AppTableColumn(
       label: l10n.status,
       chip: true,
-      measure: (c) => _statusLabel(c, l10n),
-      sortValue: (c) => c.isOverCreditLimit ? 2 : (c.owesMoney ? 1 : 0),
+      measure: (c) => _status(c).label(l10n),
+      sortValue: (c) => c.isOverdue ? 2 : (c.owesMoney ? 1 : 0),
       cell: (c) => _statusBadge(c, l10n),
     ),
   ];
 
-  String _statusLabel(CustomerEntity c, AppLocalizations l10n) =>
-      c.isOverCreditLimit
-      ? l10n.statusOverLimit
-      : c.owesMoney
-      ? l10n.unpaid
-      : l10n.statusUpToDate;
 
   Widget _rowMenu(CustomerEntity c, AppLocalizations l10n) => AppRowMenu(
     actions: [
@@ -275,12 +268,13 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   label: l10n.status,
                   options: [
                     AppFilterOption(l10n.filterAll),
-                    AppFilterOption(l10n.unpaid, (c) => c.owesMoney),
+                    // Exclusive, like the status pill.
+                    AppFilterOption(l10n.overdue,
+                        (c) => _status(c) == AppStatus.overdue),
                     AppFilterOption(
-                      l10n.statusOverLimit,
-                      (c) => c.isOverCreditLimit,
-                    ),
-                    AppFilterOption(l10n.statusUpToDate, (c) => !c.owesMoney),
+                        l10n.unpaid, (c) => _status(c) == AppStatus.unpaid),
+                    AppFilterOption(l10n.statusUpToDate,
+                        (c) => _status(c) == AppStatus.upToDate),
                   ],
                 ),
                 summary: [
@@ -294,14 +288,13 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                     value: formatDT(state.customers.fold<double>(
                         0, (s, c) => s + (c.balance > 0 ? c.balance : 0))),
                     color: AppColors.warningText,
-                    tab: 1,
                   ),
                   AppTableStat(
-                    label: l10n.statusOverLimit,
-                    value:
-                        '${state.customers.where((c) => c.isOverCreditLimit).length}',
+                    label: l10n.overdue,
+                    value: formatDT(state.customers
+                        .fold<double>(0, (s, c) => s + c.overdueBalance)),
                     color: AppColors.dangerText,
-                    tab: 2,
+                    tab: 1,
                   ),
                 ],
                 isSelected: (c) => c.id == selectedId,

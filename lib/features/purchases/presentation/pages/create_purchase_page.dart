@@ -98,7 +98,7 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
       selected: null,
       items: [
         for (final p in products)
-          (p.id, p.name, '${l10n.unitCost}: ${formatDT(p.cost)}'),
+          (p.id, p.name, '${l10n.unitCost}: ${formatDT(p.cost)} ${l10n.exclVatShort}'),
       ],
     );
     final product = products.where((p) => p.id == id).firstOrNull;
@@ -436,13 +436,20 @@ class _PurchaseLineCardState extends State<_PurchaseLineCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                formatDT(widget.line.lineTotal),
-                style: AppTheme.font(
-                  size: 17,
-                  weight: FontWeight.w700,
-                  tabularFigures: true,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    formatDT(widget.line.lineTotal),
+                    style: AppTheme.font(
+                      size: 17,
+                      weight: FontWeight.w700,
+                      tabularFigures: true,
+                    ),
+                  ),
+                  // Purchase lines are before VAT; say so.
+                  Text(l10n.exclVatShort, style: AppTheme.label),
+                ],
               ),
               IconButton(
                 tooltip: l10n.removeLine,
@@ -477,7 +484,7 @@ class _PurchaseLineCardState extends State<_PurchaseLineCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    AppFieldLabel(l10n.unitCost),
+                    AppFieldLabel('${l10n.unitCost} (${l10n.exclVatShort})'),
                     AppFilledField(
                       controller: cost,
                       decimal: true,

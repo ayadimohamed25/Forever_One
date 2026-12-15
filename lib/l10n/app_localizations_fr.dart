@@ -2350,4 +2350,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String purchaseRecordedNumber(String number, String total) {
     return 'Achat $number enregistré · Total $total DT';
   }
+
+  @override
+  String get inclVatShort => 'TTC';
 }

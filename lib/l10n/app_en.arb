@@ -777,4 +777,5 @@
   ,"@saleCreatedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
   ,"purchaseRecordedNumber": "Purchase {number} recorded · Total {total} DT"
   ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"inclVatShort": "incl. VAT"
 }

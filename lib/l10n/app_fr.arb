@@ -712,4 +712,5 @@
   ,"@saleCreatedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
   ,"purchaseRecordedNumber": "Achat {number} enregistré · Total {total} DT"
   ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"inclVatShort": "TTC"
 }

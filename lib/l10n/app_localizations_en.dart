@@ -2339,4 +2339,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String purchaseRecordedNumber(String number, String total) {
     return 'Purchase $number recorded · Total $total DT';
   }
+
+  @override
+  String get inclVatShort => 'incl. VAT';
 }

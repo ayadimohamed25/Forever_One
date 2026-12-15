@@ -4093,6 +4093,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Purchase {number} recorded · Total {total} DT'**
   String purchaseRecordedNumber(String number, String total);
+
+  /// No description provided for @inclVatShort.
+  ///
+  /// In en, this message translates to:
+  /// **'incl. VAT'**
+  String get inclVatShort;
 }
 
 class _AppLocalizationsDelegate

@@ -518,6 +518,12 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
   // ═════════ Follow-ups ═════════
 
+  AppStatus _customerStatus(CustomerScoreEntity c) => c.overdueCount > 0
+      ? AppStatus.overdue
+      : c.balance > 0.009
+          ? AppStatus.unpaid
+          : AppStatus.upToDate;
+
   Widget _followUpTab(List<CustomerScoreEntity> items, AppLocalizations l10n) {
     if (items.isEmpty) {
       return AppEmptyState(
@@ -572,17 +578,11 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         AppTableColumn(
           label: l10n.status,
           chip: true,
-          measure: (c) => c.overCreditLimit
-              ? l10n.statusOverLimit
-              : c.balance > 0.009
-              ? l10n.unpaid
-              : l10n.statusUpToDate,
-          sortValue: (c) => c.overCreditLimit ? 2 : (c.balance > 0.009 ? 1 : 0),
-          cell: (c) => c.overCreditLimit
-              ? AppBadge(label: l10n.statusOverLimit, tone: BadgeTone.danger)
-              : c.balance > 0.009
-              ? const AppStatusPill(AppStatus.unpaid)
-              : const AppStatusPill(AppStatus.upToDate),
+          // Same rule as Customers: Overdue > Unpaid > Up to date.
+          measure: (c) => _customerStatus(c).label(l10n),
+          sortValue: (c) =>
+              c.overdueCount > 0 ? 2 : (c.balance > 0.009 ? 1 : 0),
+          cell: (c) => AppStatusPill(_customerStatus(c)),
         ),
       ],
     );

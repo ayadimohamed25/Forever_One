@@ -337,10 +337,19 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                         for (final p in products)
                           DropdownMenuItem<String>(
                             value: p.id,
+                            // Nothing left: shown, marked, not selectable.
+                            enabled: p.currentStock > 0,
                             child: Text(
-                              '${p.name} · ${formatDT(p.price)}',
+                              p.currentStock > 0
+                                  ? '${p.name} · ${formatDT(p.priceTtc)} ${l10n.inclVatShort}'
+                                  : '${p.name} · ${l10n.statusOutOfStock}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              style: p.currentStock > 0
+                                  ? null
+                                  : const TextStyle(
+                                      color: AppColors.dangerText,
+                                    ),
                             ),
                           ),
                       ],
@@ -403,7 +412,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                       key: ValueKey('${lines[i].productId}-$i'),
                       name: lines[i].productName,
                       detail:
-                          '${formatDT(lines[i].unitPrice)} ${l10n.exclVatShort}',
+                          '${formatDT(lines[i].unitPrice * (1 + lines[i].vatRate / 100))} ${l10n.inclVatShort}',
                       note: _stockNote(
                         byId[lines[i].productId],
                         lines[i].quantity,
