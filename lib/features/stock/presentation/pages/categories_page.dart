@@ -209,7 +209,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               color: AppColors.accent,
               actions: [],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.categories.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.categories.isEmpty
           ? AppErrorState(

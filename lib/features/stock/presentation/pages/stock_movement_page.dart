@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_form_kit.dart';
 import '../../../../shared/widgets/app_layout.dart';
@@ -143,6 +144,68 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
     );
   }
 
+  /// The latest movements of the whole shop, under the form.
+  List<Widget> _recent(AppLocalizations l10n) {
+    final rows = ref.watch(recentMovementsProvider).valueOrNull ?? const [];
+    if (rows.isEmpty) return const [];
+    return [
+      AppSectionLabel(l10n.recentMovements),
+      AppFormCard(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) const Divider(height: 20),
+            _recentRow(rows[i], l10n),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  Widget _recentRow(Map<String, dynamic> m, AppLocalizations l10n) {
+    final incoming = m['type'] == 'in';
+    final qty = int.tryParse('${m['quantity']}') ?? 0;
+    final note = movementNote(
+      (m['note'] ?? '').toString(),
+      sale: l10n.movementFromSale,
+      purchase: l10n.movementFromPurchase,
+    );
+    final date = DateTime.tryParse('${m['created_at']}');
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${m['product_name']}',
+                style: AppTheme.font(size: 15, weight: FontWeight.w600),
+              ),
+              Text(
+                [
+                  if (m['warehouse_name'] != null) '${m['warehouse_name']}',
+                  if (date != null) formatDate(date),
+                ].join(' · '),
+                style: AppTheme.label,
+              ),
+              if (note.isNotEmpty) Text(note, style: AppTheme.label),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          '${incoming ? '+' : '−'}$qty',
+          style: AppTheme.font(
+            size: 16,
+            weight: FontWeight.w600,
+            tabularFigures: true,
+            color: incoming ? AppColors.successText : AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -166,6 +229,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
         noteController.clear();
         // Refresh so the stock shown in the product list is current.
         ref.read(productListProvider.notifier).load();
+        ref.invalidate(recentMovementsProvider);
         setState(() {});
       }
       if (next.error != null) {
@@ -290,6 +354,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                     ),
                   ),
                 ],
+                ..._recent(l10n),
               ],
             ),
           ),

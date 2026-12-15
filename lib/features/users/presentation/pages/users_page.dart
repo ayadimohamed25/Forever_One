@@ -333,7 +333,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ),
               ],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.users.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.users.isEmpty
           ? AppErrorState(

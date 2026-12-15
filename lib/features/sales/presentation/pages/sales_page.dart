@@ -344,7 +344,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               actions: [
               ],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.sales.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.sales.isEmpty
           ? AppErrorState(

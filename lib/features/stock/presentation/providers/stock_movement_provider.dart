@@ -13,6 +13,14 @@ final recordStockMovementUseCaseProvider = Provider((ref) {
   return RecordStockMovementUseCase(ref.read(stockMovementRepositoryProvider));
 });
 
+/// Latest movements of every product, for the Stock movement screen.
+final recentMovementsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+      final dio = ref.read(apiClientProvider).dio;
+      final r = await dio.get('/stock/movements');
+      return List<Map<String, dynamic>>.from(r.data['movements'] as List);
+    });
+
 class StockMovementState {
   final bool isLoading;
   final int? lastCurrentStock;

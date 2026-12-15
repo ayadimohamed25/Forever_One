@@ -218,7 +218,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
               color: AppColors.purchases,
               actions: [],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.suppliers.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.suppliers.isEmpty
           ? AppErrorState(

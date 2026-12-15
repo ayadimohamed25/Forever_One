@@ -1,6 +1,14 @@
 import 'package:intl/intl.dart' show DateFormat;
 // Shared display formats, so money and dates look identical on every screen.
 
+/// Stock movements made by a sale or purchase carry a system note with the
+/// record's id ("Sale 470538d3-..."): show just the kind, not the id.
+String movementNote(String note, {required String sale, required String purchase}) {
+  final m = RegExp(r'^(Sale|Purchase) [0-9a-fA-F-]{36}$').firstMatch(note.trim());
+  if (m == null) return note.trim();
+  return m.group(1) == 'Sale' ? sale : purchase;
+}
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Non-breaking space: groups digits and keeps "DT" on the same line.

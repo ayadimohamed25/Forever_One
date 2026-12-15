@@ -321,6 +321,19 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                     color: AppColors.textSecondary,
                   ),
                 ),
+                // The reason typed with the movement.
+                if (h.note != null && h.note!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    movementNote(h.note!,
+                        sale: l10n.movementFromSale,
+                        purchase: l10n.movementFromPurchase),
+                    style: AppTheme.font(
+                      size: 14,
+                      color: AppColors.textSecondary,
+                    ).copyWith(fontStyle: FontStyle.italic),
+                  ),
+                ],
               ],
             ),
           ),
@@ -543,6 +556,13 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                                   formatDate(h.createdAt),
                                   style: AppTheme.label,
                                 ),
+                                if (h.note != null && h.note!.trim().isNotEmpty)
+                                  Text(
+                                    movementNote(h.note!,
+                                        sale: l10n.movementFromSale,
+                                        purchase: l10n.movementFromPurchase),
+                                    style: AppTheme.label,
+                                  ),
                               ],
                             ),
                           ),

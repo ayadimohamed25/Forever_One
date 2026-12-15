@@ -239,7 +239,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               color: AppColors.stock,
               actions: [],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.warehouses.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.warehouses.isEmpty
           ? AppErrorState(

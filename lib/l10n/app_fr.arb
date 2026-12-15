@@ -713,4 +713,9 @@
   ,"purchaseRecordedNumber": "Achat {number} enregistré · Total {total} DT"
   ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
   ,"inclVatShort": "TTC"
+  ,"rowActionsHint": "Appuyez longuement sur une ligne pour plus d'actions"
+  ,"recentMovements": "Mouvements récents"
+  ,"reportPreparing": "Préparation du rapport PDF… cela peut prendre environ 15 secondes"
+  ,"movementFromSale": "Vente"
+  ,"movementFromPurchase": "Achat"
 }

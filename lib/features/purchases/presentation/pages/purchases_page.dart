@@ -367,7 +367,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               actions: [
               ],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.purchases.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.purchases.isEmpty
           ? AppErrorState(

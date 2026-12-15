@@ -398,7 +398,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       body: Column(
         children: [
           Expanded(
-            child: state.isLoading
+            child: state.isLoading && state.products.isEmpty
                 ? AppSkeletonList(semanticLabel: l10n.loading)
                 : state.error != null && state.products.isEmpty
                 ? AppErrorState(

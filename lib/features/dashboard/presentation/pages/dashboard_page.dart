@@ -110,9 +110,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     return l10n.goodEvening;
   }
 
-  void _downloadReport() => ref
-      .read(reportProvider.notifier)
-      .download(lang: ref.read(localeProvider).languageCode);
+  void _downloadReport() {
+    // The PDF takes several seconds: say so, the spinner alone is easy to miss.
+    AppSnack.show(context, AppLocalizations.of(context)!.reportPreparing);
+    ref
+        .read(reportProvider.notifier)
+        .download(lang: ref.read(localeProvider).languageCode);
+  }
 
   Future<void> _newPurchase() async {
     await Navigator.of(context, rootNavigator: true)

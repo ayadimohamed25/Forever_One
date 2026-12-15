@@ -232,7 +232,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               actions: [
               ],
             ),
-      body: state.isLoading
+      body: state.isLoading && state.customers.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
           : state.error != null && state.customers.isEmpty
           ? AppErrorState(

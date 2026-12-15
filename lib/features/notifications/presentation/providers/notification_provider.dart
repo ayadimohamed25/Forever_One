@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../purchases/presentation/providers/purchase_provider.dart';
+import '../../../sales/presentation/providers/sale_provider.dart';
+import '../../../stock/presentation/providers/product_provider.dart';
 
 /// The kinds of in-app notification, in the order the screen lists them.
 enum NotificationType {
@@ -116,5 +119,17 @@ final notificationProvider =
   if (status == AuthStatus.authenticated) {
     Future.microtask(notifier.load);
   }
+  // The bell follows the data: when stock, sales or purchases finish
+  // reloading (after a movement, a payment, a reception...), recount.
+  void reloadWhenDone(bool? wasLoading, bool isLoading) {
+    if (wasLoading == true && !isLoading) notifier.load();
+  }
+
+  ref.listen(productListProvider,
+      (p, n) => reloadWhenDone(p?.isLoading, n.isLoading));
+  ref.listen(saleListProvider,
+      (p, n) => reloadWhenDone(p?.isLoading, n.isLoading));
+  ref.listen(purchaseListProvider,
+      (p, n) => reloadWhenDone(p?.isLoading, n.isLoading));
   return notifier;
 });

@@ -1016,6 +1016,25 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
               ascending: _ascending,
               onSort: _toggleSort,
             ),
+          // Phones: rows have a hidden long-press menu (edit, delete);
+          // say so once, under the sort line.
+          if (!wide && widget.rowMenu != null && rows.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.touch_app_outlined,
+                    size: 16,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(l10n.rowActionsHint, style: AppTheme.label),
+                  ),
+                ],
+              ),
+            ),
           if (tabsOnTop)
             _TabStrip(
               labels: [for (final o in tabs.options) o.label],
@@ -1564,6 +1583,7 @@ void _showRowActions(BuildContext context, Widget menu) {
           for (final a in menu.actions)
             ListTile(
               minTileHeight: 52,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               leading: Icon(
                 a.icon,
                 color:

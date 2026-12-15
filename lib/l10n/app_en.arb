@@ -778,4 +778,9 @@
   ,"purchaseRecordedNumber": "Purchase {number} recorded · Total {total} DT"
   ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
   ,"inclVatShort": "incl. VAT"
+  ,"rowActionsHint": "Press and hold a row for more actions"
+  ,"recentMovements": "Recent movements"
+  ,"reportPreparing": "Preparing your PDF report… this can take about 15 seconds"
+  ,"movementFromSale": "Sale"
+  ,"movementFromPurchase": "Purchase"
 }

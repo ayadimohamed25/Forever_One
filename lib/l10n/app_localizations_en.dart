@@ -2342,4 +2342,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inclVatShort => 'incl. VAT';
+
+  @override
+  String get rowActionsHint => 'Press and hold a row for more actions';
+
+  @override
+  String get recentMovements => 'Recent movements';
+
+  @override
+  String get reportPreparing =>
+      'Preparing your PDF report… this can take about 15 seconds';
+
+  @override
+  String get movementFromSale => 'Sale';
+
+  @override
+  String get movementFromPurchase => 'Purchase';
 }

@@ -4099,6 +4099,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'incl. VAT'**
   String get inclVatShort;
+
+  /// No description provided for @rowActionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold a row for more actions'**
+  String get rowActionsHint;
+
+  /// No description provided for @recentMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent movements'**
+  String get recentMovements;
+
+  /// No description provided for @reportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your PDF report… this can take about 15 seconds'**
+  String get reportPreparing;
+
+  /// No description provided for @movementFromSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get movementFromSale;
+
+  /// No description provided for @movementFromPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get movementFromPurchase;
 }
 
 class _AppLocalizationsDelegate

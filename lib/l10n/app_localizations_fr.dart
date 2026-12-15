@@ -2353,4 +2353,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get inclVatShort => 'TTC';
+
+  @override
+  String get rowActionsHint =>
+      'Appuyez longuement sur une ligne pour plus d\'actions';
+
+  @override
+  String get recentMovements => 'Mouvements récents';
+
+  @override
+  String get reportPreparing =>
+      'Préparation du rapport PDF… cela peut prendre environ 15 secondes';
+
+  @override
+  String get movementFromSale => 'Vente';
+
+  @override
+  String get movementFromPurchase => 'Achat';
 }
