@@ -178,15 +178,19 @@ class _RevenueTrendChartState extends State<RevenueTrendChart>
                     space: 6,
                     fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                     child: i == last && isToday(cur[i].day)
-                        ? Text(l10n.today,
-                            // Never wrap or clip ("Aujourd'hui") while the
-                            // chart animates in.
-                            softWrap: false,
-                            overflow: TextOverflow.visible,
-                            style: AppTheme.font(
-                                size: 12,
-                                weight: FontWeight.w600,
-                                color: AppColors.textPrimary))
+                        // Fixed, right-aligned box: the tick slot is narrower
+                        // than "Aujourd'hui" and would clip it.
+                        ? SizedBox(
+                            width: 96,
+                            child: Text(l10n.today,
+                                textAlign: TextAlign.right,
+                                softWrap: false,
+                                maxLines: 1,
+                                overflow: TextOverflow.visible,
+                                style: AppTheme.font(
+                                    size: 12,
+                                    weight: FontWeight.w600,
+                                    color: AppColors.textPrimary)))
                         : Text(_label(cur[i].day, locale),
                             style: AppTheme.font(
                                 size: 12,
