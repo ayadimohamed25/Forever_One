@@ -23,6 +23,7 @@ class CategoriesPage extends ConsumerStatefulWidget {
 }
 
 class _CategoriesPageState extends ConsumerState<CategoriesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -232,6 +233,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               color: AppColors.accent,
               onRefresh: () => ref.read(categoryListProvider.notifier).load(),
               child: AppDataTable<CategoryEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.categories,
                 initialSortColumn: 0,
@@ -244,6 +246,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               ),
             ),
       floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: () => _openForm(),
         label: l10n.newCategory,
       ),

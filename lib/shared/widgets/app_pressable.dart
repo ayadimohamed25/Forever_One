@@ -50,6 +50,8 @@ class _AppPressableState extends State<AppPressable> {
       selected: widget.selected,
       label: widget.semanticLabel,
       child: Stack(
+        // Tight constraints (cards stretched to a row's height) reach the child.
+        fit: StackFit.passthrough,
         clipBehavior: Clip.none,
         children: [
           Material(

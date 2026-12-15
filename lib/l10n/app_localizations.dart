@@ -851,7 +851,7 @@ abstract class AppLocalizations {
   /// No description provided for @analyzingData.
   ///
   /// In en, this message translates to:
-  /// **'Analyzing your data...'**
+  /// **'Thinking…'**
   String get analyzingData;
 
   /// No description provided for @suggestStockRupture.
@@ -4141,6 +4141,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit profile'**
   String get editProfile;
+
+  /// No description provided for @notifInvoicesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 invoice overdue} other{{count} invoices overdue}}'**
+  String notifInvoicesOverdue(int count);
 }
 
 class _AppLocalizationsDelegate

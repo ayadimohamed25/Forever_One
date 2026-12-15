@@ -25,6 +25,7 @@ class CustomersPage extends ConsumerStatefulWidget {
 }
 
 class _CustomersPageState extends ConsumerState<CustomersPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -252,6 +253,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(customerListProvider.notifier).load(),
               child: AppDataTable<CustomerEntity>(
+                fabCompact: _fabCompact,
+                phoneSummaryColumns: 3,
                 columns: _columns(l10n),
                 rows: state.customers,
                 // Who owes the most first (Stitch).
@@ -284,7 +287,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                     tab: 0,
                   ),
                   AppTableStat(
-                    label: l10n.outstandingBalance,
+                    // Short: three cards share one row on a phone.
+                    label: l10n.colBalance,
                     value: formatDT(state.customers.fold<double>(
                         0, (s, c) => s + (c.balance > 0 ? c.balance : 0))),
                     color: AppColors.warningText,
@@ -315,7 +319,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                 addLabel: l10n.newCustomer,
               ),
             ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.newCustomer),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,onPressed: _create, label: l10n.newCustomer),
     );
   }
 }

@@ -27,6 +27,7 @@ class PurchasesPage extends ConsumerStatefulWidget {
 }
 
 class _PurchasesPageState extends ConsumerState<PurchasesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -391,6 +392,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(purchaseListProvider.notifier).load(),
               child: AppDataTable<PurchaseEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.purchases,
                 initialSortColumn: 1,
@@ -480,6 +482,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               ),
             ),
       floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: _create,
         label: l10n.newPurchase,
       ),

@@ -258,7 +258,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   /// them all. Red when one is critical, amber otherwise; hidden when clear.
   Widget? _alertStrip(NotificationState n, AppLocalizations l10n) {
     if (n.count == 0) return null;
-    int count(NotificationType t) => n.items.where((i) => i.type == t).length;
+    // An overdue alert is a customer; count their invoices.
+    int count(NotificationType t) => n.items
+        .where((i) => i.type == t)
+        .fold<int>(0, (s, i) => s + (t == NotificationType.overduePayment ? i.invoices : 1));
     final overdue = count(NotificationType.overduePayment);
     final out = count(NotificationType.outOfStock);
     final low = count(NotificationType.lowStock);
@@ -788,14 +791,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         .watch(notificationProvider)
         .items
         .where((i) => i.type == NotificationType.overduePayment)
-        .map((i) => i.value)
         .toList();
-    final values = all.isNotEmpty
-        ? all
-        : [
-            for (final a in s.alerts)
-              if (a.type == AlertType.overduePayment) a.value,
-          ];
+    if (all.isNotEmpty) {
+      return (
+        all.fold<int>(0, (t, i) => t + i.invoices),
+        all.fold<double>(0, (t, i) => t + i.value),
+      );
+    }
+    final values = [
+      for (final a in s.alerts)
+        if (a.type == AlertType.overduePayment) a.value,
+    ];
     return (values.length, values.fold<double>(0, (t, v) => t + v));
   }
 
@@ -1022,7 +1028,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   /// Full-width strip under the top bar: how many alerts, by kind, and
   /// See all. Red when one is critical, amber otherwise; hidden when clear.
   Widget _pAlertBand(NotificationState n, AppLocalizations l10n) {
-    int count(NotificationType t) => n.items.where((i) => i.type == t).length;
+    // An overdue alert is a customer; count their invoices.
+    int count(NotificationType t) => n.items
+        .where((i) => i.type == t)
+        .fold<int>(0, (s, i) => s + (t == NotificationType.overduePayment ? i.invoices : 1));
     final overdue = count(NotificationType.overduePayment);
     final out = count(NotificationType.outOfStock);
     final low = count(NotificationType.lowStock);

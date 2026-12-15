@@ -23,6 +23,7 @@ class UsersPage extends ConsumerStatefulWidget {
 }
 
 class _UsersPageState extends ConsumerState<UsersPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -354,6 +355,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(userListProvider.notifier).load(),
               child: AppDataTable<UserEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.users,
                 initialSortColumn: 0,
@@ -374,6 +376,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               ),
             ),
       floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: () => _create(l10n),
         label: l10n.newUser,
       ),

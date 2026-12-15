@@ -44,6 +44,9 @@ class CustomerDetailBody extends ConsumerStatefulWidget {
 }
 
 class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
+  /// Phone: the card lists the 5 latest invoices; "See all" shows the rest.
+  bool _allInvoices = false;
+  int _invoiceTotal = 0;
   @override
   void initState() {
     super.initState();
@@ -255,6 +258,14 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
                         ),
                       ),
                     ),
+                  if (!_allInvoices && _invoiceTotal > sales.length)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setState(() => _allInvoices = true),
+                        child: Text('${l10n.seeAll} ($_invoiceTotal)'),
+                      ),
+                    ),
                 ],
               ),
       ),
@@ -321,7 +332,9 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     final sales = widget.compact ? state.sales.take(5).toList() : state.sales;
 
     if (!widget.compact && MediaQuery.sizeOf(context).width < 840) {
-      return _phone(c, sales, months, usageColor, locale, l10n);
+      _invoiceTotal = sales.length;
+      final shown = _allInvoices ? sales : sales.take(5).toList();
+      return _phone(c, shown, months, usageColor, locale, l10n);
     }
 
     final sections = <Widget>[

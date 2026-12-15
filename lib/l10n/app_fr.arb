@@ -138,7 +138,7 @@
   "askYourBusiness": "Interrogez votre entreprise",
   "askQuestionSubtitle": "Posez une question sur vos ventes, votre stock ou vos clients",
   "askYourQuestion": "Posez votre question...",
-  "analyzingData": "Analyse de vos données...",
+  "analyzingData": "Réflexion en cours…",
   "suggestStockRupture": "Quels produits risquent une rupture ?",
   "suggestCustomerDebts": "Quels clients me doivent de l'argent ?",
   "suggestActivitySummary": "Fais-moi un résumé de mon activité",
@@ -720,4 +720,6 @@
   ,"movementFromPurchase": "Achat"
   ,"logoutConfirmAction": "Se déconnecter"
   ,"editProfile": "Modifier le profil"
+  ,"notifInvoicesOverdue": "{count, plural, =1{1 facture en retard} other{{count} factures en retard}}"
+  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}}
 }

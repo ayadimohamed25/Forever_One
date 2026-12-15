@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -184,18 +185,32 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
 ///
 /// So that it never covers the last row, the list under it ends with
 /// [AppSpacing.fabClearance] of bottom padding.
+///
+/// [compact]: while the list is scrolled the button shrinks to a round "+"
+/// (the list's table reports it), so it covers less of the rows.
 class AppAddFab extends StatelessWidget {
   final VoidCallback onPressed;
   final String label;
+  final ValueListenable<bool>? compact;
 
-  const AppAddFab({super.key, required this.onPressed, required this.label});
+  const AppAddFab({
+    super.key,
+    required this.onPressed,
+    required this.label,
+    this.compact,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (AppShellScope.maybeOf(context)?.sidebarVisible ?? false) {
       return const SizedBox.shrink();
     }
-    return FloatingActionButton.extended(
+    return ValueListenableBuilder<bool>(
+      valueListenable: compact ?? ValueNotifier<bool>(false),
+      builder: (context, small, _) => FloatingActionButton.extended(
+      isExtended: !small,
+      shape: small ? const CircleBorder() : null,
+      tooltip: label,
       // No hero: the tabs keep their pages (and these buttons) alive side by
       // side, so the shared default tag clashed when a page was pushed
       // ("multiple heroes that share the same tag").
@@ -206,7 +221,7 @@ class AppAddFab extends StatelessWidget {
       icon: const Icon(Icons.add, size: 22),
       label: Text(label),
       extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
-    );
+    ));
   }
 }
 

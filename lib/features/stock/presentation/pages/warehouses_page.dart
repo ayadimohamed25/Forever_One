@@ -24,6 +24,7 @@ class WarehousesPage extends ConsumerStatefulWidget {
 }
 
 class _WarehousesPageState extends ConsumerState<WarehousesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -261,6 +262,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(warehouseListProvider.notifier).load(),
               child: AppDataTable<WarehouseEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.warehouses,
                 initialSortColumn: 0,
@@ -292,6 +294,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               ),
             ),
       floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: () => _openForm(l10n),
         label: l10n.newWarehouse,
       ),

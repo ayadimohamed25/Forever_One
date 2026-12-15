@@ -30,7 +30,7 @@ String notificationDetail(NotificationItem n, AppLocalizations l10n) {
     case NotificationType.lowStock:
       return l10n.notifStockLeft(_qty(n.value), _qty(n.threshold ?? 0));
     case NotificationType.overduePayment:
-      return l10n.notifDaysOverdue(n.days ?? 0);
+      return l10n.notifInvoicesOverdue(n.invoices);
     case NotificationType.creditExceeded:
       return l10n.notifOverLimit(formatDT(n.threshold ?? 0));
     case NotificationType.supplierPaymentDue:

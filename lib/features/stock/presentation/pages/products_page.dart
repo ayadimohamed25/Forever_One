@@ -28,6 +28,7 @@ class ProductsPage extends ConsumerStatefulWidget {
 }
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -422,6 +423,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     onRefresh: () =>
                         ref.read(productListProvider.notifier).load(),
                     child: AppDataTable<ProductEntity>(
+                fabCompact: _fabCompact,
                       // Category chips scroll with the list, under the
                       // search field (phones) and above the figures.
                       header: [
@@ -532,6 +534,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         ],
       ),
       floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: _create,
         label: l10n.newProduct,
       ),

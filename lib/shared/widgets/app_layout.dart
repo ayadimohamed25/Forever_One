@@ -451,12 +451,28 @@ class AppSummaryCard extends StatelessWidget {
 
 /// Summary cards two per row, equal heights, 12 apart.
 class AppSummaryGrid extends StatelessWidget {
-  const AppSummaryGrid({super.key, required this.cards});
+  const AppSummaryGrid({super.key, required this.cards, this.perRow = 2});
 
   final List<Widget> cards;
 
+  /// Cards per row (2 by default; 3 for a trio of short figures).
+  final int perRow;
+
   @override
   Widget build(BuildContext context) {
+    if (perRow == 3 && cards.length == 3) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              Expanded(child: cards[i]),
+            ],
+          ],
+        ),
+      );
+    }
     final rows = <Widget>[];
     for (var i = 0; i < cards.length; i += 2) {
       if (rows.isNotEmpty) rows.add(const SizedBox(height: AppSpacing.gap));
@@ -494,7 +510,8 @@ class AppChipOption<T> {
 
 /// A horizontal row of filter chips with counts: "All (7)", "Unpaid (6)".
 /// Selected: navy with white text; the others white with a grey border.
-/// Scrolls sideways when they do not fit.
+/// They wrap onto a second row when they do not fit: no chip is ever
+/// hidden past the screen edge.
 class AppFilterChips<T> extends StatefulWidget {
   const AppFilterChips({
     super.key,
@@ -561,15 +578,14 @@ class _AppFilterChipsState<T> extends State<AppFilterChips<T>> {
   @override
   Widget build(BuildContext context) {
     final options = widget.options;
-    return SingleChildScrollView(
-      controller: _scroll,
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: widget.padding,
-      child: Row(
+      child: Wrap(
         key: _row,
+        spacing: AppSpacing.sm,
+        runSpacing: 2,
         children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.sm),
+          for (var i = 0; i < options.length; i++)
             _FilterChip(
               key: _keys.putIfAbsent(i, GlobalKey.new),
               label: options[i].count == null
@@ -578,7 +594,6 @@ class _AppFilterChipsState<T> extends State<AppFilterChips<T>> {
               selected: options[i].value == widget.selected,
               onTap: () => widget.onSelected(options[i].value),
             ),
-          ],
         ],
       ),
     );
@@ -610,20 +625,24 @@ class _FilterChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
         child: Container(
           height: 40,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(
                 color: selected ? AppColors.primary : AppColors.border),
           ),
-          child: Text(label,
-              maxLines: 1,
-              style: AppTheme.font(
-                size: 15,
-                weight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? Colors.white : AppColors.textSecondary,
-              )),
+          // Centre widthFactor 1: the chip is as wide as its text, so
+          // several fit on a row.
+          child: Center(
+            widthFactor: 1,
+            child: Text(label,
+                maxLines: 1,
+                style: AppTheme.font(
+                  size: 15,
+                  weight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                )),
+          ),
         ),
       ),
     );

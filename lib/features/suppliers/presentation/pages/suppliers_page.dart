@@ -25,6 +25,7 @@ class SuppliersPage extends ConsumerStatefulWidget {
 }
 
 class _SuppliersPageState extends ConsumerState<SuppliersPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -241,6 +242,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(supplierListProvider.notifier).load(),
               child: AppDataTable<SupplierEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.suppliers,
                 initialSortColumn: 0,
@@ -294,7 +296,8 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 addLabel: l10n.newSupplier,
               ),
             ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.newSupplier),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,onPressed: _create, label: l10n.newSupplier),
     );
   }
 }

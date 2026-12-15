@@ -27,6 +27,7 @@ class SalesPage extends ConsumerStatefulWidget {
 }
 
 class _SalesPageState extends ConsumerState<SalesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -366,6 +367,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           : RefreshIndicator(
               onRefresh: () => ref.read(saleListProvider.notifier).load(),
               child: AppDataTable<SaleEntity>(
+                fabCompact: _fabCompact,
                 columns: _columns(l10n),
                 rows: state.sales,
                 // Newest first, like an invoice book.
@@ -466,7 +468,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 addLabel: l10n.newSale,
               ),
             ),
-      floatingActionButton: AppAddFab(onPressed: _create, label: l10n.newSale),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,onPressed: _create, label: l10n.newSale),
     );
   }
 }

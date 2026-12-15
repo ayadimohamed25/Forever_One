@@ -222,6 +222,13 @@ class AppDataTable<T> extends StatefulWidget {
   final VoidCallback? onAdd;
   final String? addLabel;
 
+  /// Phones: true while the list is scrolled, so the page's floating add
+  /// button can shrink to a round "+".
+  final ValueNotifier<bool>? fabCompact;
+
+  /// Phones: figure cards per row (2, or 3 for a trio).
+  final int phoneSummaryColumns;
+
   /// Rows per page on wide screens.
   final int pageSize;
 
@@ -281,6 +288,8 @@ class AppDataTable<T> extends StatefulWidget {
     this.filters = const [],
     this.onAdd,
     this.addLabel,
+    this.fabCompact,
+    this.phoneSummaryColumns = 2,
     this.pageSize = 25,
     this.tabs,
     this.summary = const [],
@@ -347,6 +356,10 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(() {
+      final n = widget.fabCompact;
+      if (n != null && _scroll.hasClients) n.value = _scroll.offset > 24;
+    });
     _enteringTimer = Timer(const Duration(milliseconds: 900), () {
       _entering = false;
     });
@@ -970,6 +983,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                       onTab: tabs == null ? null : _selectTab,
                     )
                   : _PhoneSummary(
+                      perRow: widget.phoneSummaryColumns,
                       stats: widget.summary,
                       onTab: tabs == null ? null : _selectTab,
                     ),
@@ -1442,11 +1456,17 @@ class _PhoneTitle extends StatelessWidget {
 class _PhoneSummary extends StatelessWidget {
   final List<AppTableStat> stats;
   final ValueChanged<int>? onTab;
-  const _PhoneSummary({required this.stats, required this.onTab});
+  final int perRow;
+  const _PhoneSummary({
+    required this.stats,
+    required this.onTab,
+    this.perRow = 2,
+  });
 
   @override
   Widget build(BuildContext context) {
     return kit.AppSummaryGrid(
+      perRow: perRow,
       cards: [
         for (final s in stats)
           () {

@@ -408,7 +408,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askYourQuestion => 'Ask your question...';
 
   @override
-  String get analyzingData => 'Analyzing your data...';
+  String get analyzingData => 'Thinking…';
 
   @override
   String get suggestStockRupture => 'Which products risk running out?';
@@ -2364,4 +2364,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editProfile => 'Edit profile';
+
+  @override
+  String notifInvoicesOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invoices overdue',
+      one: '1 invoice overdue',
+    );
+    return '$_temp0';
+  }
 }

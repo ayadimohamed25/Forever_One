@@ -36,6 +36,9 @@ class NotificationItem {
   final double? threshold;
   final int? days;
 
+  /// Overdue payments are grouped by customer: how many invoices are late.
+  final int invoices;
+
   const NotificationItem({
     required this.type,
     required this.severity,
@@ -45,6 +48,7 @@ class NotificationItem {
     required this.value,
     this.threshold,
     this.days,
+    this.invoices = 1,
   });
 
   bool get isCritical => severity == 'critical';
@@ -62,6 +66,7 @@ class NotificationItem {
       value: toD(json['value']),
       threshold: json['threshold'] == null ? null : toD(json['threshold']),
       days: json['days'] == null ? null : (json['days'] as num).toInt(),
+      invoices: json['invoices'] == null ? 1 : (json['invoices'] as num).toInt(),
     );
   }
 }
