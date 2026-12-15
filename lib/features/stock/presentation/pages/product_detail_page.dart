@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/errors/error_text.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_snack.dart';
+import '../../../../shared/widgets/app_widgets.dart';
 import '../providers/product_provider.dart';
 import '../widgets/product_detail_body.dart';
 import '../widgets/product_form_route.dart';
@@ -38,6 +40,43 @@ class ProductDetailPage extends ConsumerWidget {
       reload();
     }
 
+    // Same confirmation and rules as the list's row menu.
+    Future<void> remove() async {
+      if (!loaded) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.deleteConfirmTitle(p.name)),
+          content: Text(l10n.deleteConfirmMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: Text(l10n.delete),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !context.mounted) return;
+      final error =
+          await ref.read(productListProvider.notifier).remove(p.id);
+      if (!context.mounted) return;
+      if (error == null) {
+        AppSnack.show(context, l10n.productDeleted);
+        Navigator.of(context).pop();
+      } else {
+        AppSnack.show(
+          context,
+          error == 'PRODUCT_IN_USE' ? l10n.productInUse : errorText(error, l10n),
+          error: true,
+        );
+      }
+    }
+
     Future<void> movement() async {
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute(
@@ -52,7 +91,26 @@ class ProductDetailPage extends ConsumerWidget {
     );
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppDetailTopBar(title: l10n.productDetails),
+      appBar: AppDetailTopBar(
+        title: l10n.productDetails,
+        actions: !loaded
+            ? const []
+            : [
+                AppRowMenu(actions: [
+                  AppMenuAction(
+                    label: l10n.edit,
+                    icon: Icons.edit_outlined,
+                    onTap: edit,
+                  ),
+                  AppMenuAction(
+                    label: l10n.delete,
+                    icon: Icons.delete_outline,
+                    destructive: true,
+                    onTap: remove,
+                  ),
+                ]),
+              ],
+      ),
       body: RefreshIndicator(
         onRefresh: reload,
         child: AppContentFrame(
