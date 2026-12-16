@@ -47,10 +47,16 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
 
     final result = await repository.getSales(search: query);
     result.fold(
-          (failure) => state = SaleListState(
-          error: failure.message, searchQuery: query, hasSearched: query.isNotEmpty),
-          (sales) => state = SaleListState(
-          sales: sales, searchQuery: query, hasSearched: query.isNotEmpty),
+      (failure) => state = SaleListState(
+        error: failure.message,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
+      (sales) => state = SaleListState(
+        sales: sales,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
     );
   }
 
@@ -83,10 +89,11 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
 
     final totals = result.fold((_) => null, (t) => t);
     state = SaleListState(
-        sales: state.sales,
-        lastTotal: totals?.total,
-        lastNumber: totals?.number,
-        searchQuery: state.searchQuery);
+      sales: state.sales,
+      lastTotal: totals?.total,
+      lastNumber: totals?.number,
+      searchQuery: state.searchQuery,
+    );
     await load();
   }
 
@@ -124,7 +131,8 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
   }
 }
 
-final saleListProvider =
-StateNotifierProvider<SaleListNotifier, SaleListState>((ref) {
-  return SaleListNotifier(ref.read(saleRepositoryProvider));
-});
+final saleListProvider = StateNotifierProvider<SaleListNotifier, SaleListState>(
+  (ref) {
+    return SaleListNotifier(ref.read(saleRepositoryProvider));
+  },
+);

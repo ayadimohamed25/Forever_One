@@ -46,86 +46,102 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   Future<void> _openInvoice(SaleEntity row, AppLocalizations l10n) async {
     final nav = screenNavigator(context);
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card));
-    await nav.push(MaterialPageRoute(
-      builder: (_) => AppInvoicePage(
-        title: row.displayNumber ?? l10n.sale,
-        body: _invoice(row, l10n, phone: true),
-        primary: row.isFullyPaid
-            ? null
-            : FilledButton(
-                style: FilledButton.styleFrom(shape: shape),
-                onPressed: () {
-                  nav.pop();
-                  _openPayment(row, l10n);
-                },
-                child: Text(l10n.recordThePayment),
-              ),
-        // Same outlined button with a pencil as the purchase page.
-        secondary: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 50), shape: shape),
-          onPressed: () {
-            nav.pop();
-            _edit(row, l10n);
-          },
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+    );
+    await nav.push(
+      MaterialPageRoute(
+        builder: (_) => AppInvoicePage(
+          title: row.displayNumber ?? l10n.sale,
+          body: _invoice(row, l10n, phone: true),
+          primary: row.isFullyPaid
+              ? null
+              : FilledButton(
+                  style: FilledButton.styleFrom(shape: shape),
+                  onPressed: () {
+                    nav.pop();
+                    _openPayment(row, l10n);
+                  },
+                  child: Text(l10n.recordThePayment),
+                ),
+          // Same outlined button with a pencil as the purchase page.
+          secondary: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 50),
+              shape: shape,
+            ),
+            onPressed: () {
+              nav.pop();
+              _edit(row, l10n);
+            },
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(l10n.edit),
+          ),
         ),
       ),
-    ));
+    );
     if (mounted) ref.read(saleListProvider.notifier).load();
   }
 
   Widget _panel(SaleEntity row, AppLocalizations l10n) => AppSidePanel(
-        closeLabel: l10n.close,
-        onClose: () => setState(() => selectedId = null),
-        child: _invoice(row, l10n),
-      );
+    closeLabel: l10n.close,
+    onClose: () => setState(() => selectedId = null),
+    child: _invoice(row, l10n),
+  );
 
   Widget _invoice(SaleEntity row, AppLocalizations l10n, {bool phone = false}) {
     return AppDetailLoader<SaleDetail>(
-        // A payment or edit changes the row; reload the panel with it.
-        key: ValueKey('${row.id}-${row.paid}-${row.total}'),
-        id: row.id,
-        load: (id) => ref.read(saleRepositoryProvider).getSaleDetail(id),
-        errorMessage: (code) => errorText(code, l10n),
-        retryLabel: l10n.retry,
-        builder: (d) => AppInvoicePanel(
-          party: row.customerName,
-          reference: row.displayNumber,
-          status: AppStatusPill(_status(row)),
-          dates: [
-            l10n.issuedOn(formatDate(row.createdAt)),
-            if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
-            // The optional reference typed in by the user, if any.
-            if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-              '${l10n.reference}: ${row.reference}',
-          ].join(' · '),
-          subtotal: row.subtotalHt,
-          vat: row.totalVat,
-          total: row.total,
-          paid: row.paid,
-          phone: phone,
-          lines: [
-            for (final l in d.lines)
-              AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitPrice),
-          ],
-          actions: phone ? const [] : [
-            if (!row.isFullyPaid)
-              FilledButton.icon(
-                onPressed: () => _openPayment(row, l10n),
-                icon: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(l10n.recordThePayment),
-              ),
-            OutlinedButton.icon(
-              onPressed: () => _edit(row, l10n),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text(l10n.edit),
-            ),
-          ],
-        ),
+      // A payment or edit changes the row; reload the panel with it.
+      key: ValueKey('${row.id}-${row.paid}-${row.total}'),
+      id: row.id,
+      load: (id) => ref.read(saleRepositoryProvider).getSaleDetail(id),
+      errorMessage: (code) => errorText(code, l10n),
+      retryLabel: l10n.retry,
+      builder: (d) => AppInvoicePanel(
+        party: row.customerName,
+        reference: row.displayNumber,
+        status: AppStatusPill(_status(row)),
+        dates: [
+          l10n.issuedOn(formatDate(row.createdAt)),
+          if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
+          // The optional reference typed in by the user, if any.
+          if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+            '${l10n.reference}: ${row.reference}',
+        ].join(' · '),
+        subtotal: row.subtotalHt,
+        vat: row.totalVat,
+        total: row.total,
+        paid: row.paid,
+        phone: phone,
+        onOpen: phone ? null : () => _openInvoice(row, l10n),
+        lines: [
+          for (final l in d.lines)
+            AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitPrice),
+        ],
+        // Phones keep them in the page's bottom area instead.
+        actions: phone && !isDesktopLayout(context)
+            ? const []
+            : [
+                if (!row.isFullyPaid)
+                  FilledButton.icon(
+                    onPressed: () {
+                      // The web invoice page closes first, as the phone's does.
+                      if (phone) screenNavigator(context).pop();
+                      _openPayment(row, l10n);
+                    },
+                    icon: const Icon(Icons.payments_outlined, size: 18),
+                    label: Text(l10n.recordThePayment),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _edit(row, l10n);
+                  },
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(l10n.edit),
+                ),
+              ],
+      ),
     );
   }
 
@@ -160,8 +176,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _create() async {
-    await screenNavigator(context).push(MaterialPageRoute(
-            fullscreenDialog: true, builder: (_) => const CreateSalePage()));
+    await screenNavigator(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const CreateSalePage(),
+      ),
+    );
     if (mounted) ref.read(saleListProvider.notifier).load();
   }
 
@@ -214,10 +234,10 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   AppStatus _status(SaleEntity s) => s.isFullyPaid
       ? AppStatus.paid
       : s.isOverdue
-          ? AppStatus.overdue
-          : s.paid > 0.009
-              ? AppStatus.partiallyPaid
-              : AppStatus.unpaid;
+      ? AppStatus.overdue
+      : s.paid > 0.009
+      ? AppStatus.partiallyPaid
+      : AppStatus.unpaid;
 
   int _statusRank(SaleEntity s) => s.isFullyPaid
       ? 0
@@ -238,16 +258,18 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           s.customerName,
           strong: true,
           maxLines: 2,
-          sub: AppTableWidth.of(context) >= 760
+          sub: AppTableWidth.of(context) >= 680
               ? null
-              : formatDateShort(s.createdAt,
-                  Localizations.localeOf(context).toString()),
+              : formatDateShort(
+                  s.createdAt,
+                  Localizations.localeOf(context).toString(),
+                ),
         ),
       ),
     ),
     AppTableColumn(
       label: l10n.date,
-      showFrom: 760,
+      showFrom: 680,
       measure: (s) => formatDate(s.createdAt),
       sortValue: (s) => s.createdAt,
       cell: (s) =>
@@ -340,6 +362,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               icon: Icons.point_of_sale_outlined,
               color: AppColors.sales,
               actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(onPressed: _create, label: l10n.newSale),
               ],
             ),
       body: state.isLoading && state.sales.isEmpty
@@ -370,21 +394,31 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 // Newest first, like an invoice book.
                 initialSortColumn: 1,
                 initialAscending: false,
-                phoneGroup: (s) => phoneDayGroup(l10n,
-                    Localizations.localeOf(context).toString(), s.createdAt),
+                phoneGroup: (s) => phoneDayGroup(
+                  l10n,
+                  Localizations.localeOf(context).toString(),
+                  s.createdAt,
+                ),
                 phoneTitle: l10n.sales,
                 phoneCount: l10n.salesCount(state.sales.length),
                 // Filter button beside the title (Stitch "Sales"): sort by
                 // date or amount, filter by payment status.
                 phoneSorts: [
-                  AppSortChoice('${l10n.date} (${l10n.sortNewestFirst})', 1,
-                      ascending: false),
+                  AppSortChoice(
+                    '${l10n.date} (${l10n.sortNewestFirst})',
+                    1,
+                    ascending: false,
+                  ),
                   AppSortChoice('${l10n.date} (${l10n.sortOldestFirst})', 1),
-                  AppSortChoice('${l10n.amount} (${l10n.sortHighestFirst})', 3,
-                      ascending: false),
+                  AppSortChoice(
+                    '${l10n.amount} (${l10n.sortHighestFirst})',
+                    3,
+                    ascending: false,
+                  ),
                   AppSortChoice('${l10n.amount} (${l10n.sortLowestFirst})', 3),
                 ],
-                phoneLeading: (s) => AppAvatar(s.customerName, size: 48, square: true),
+                phoneLeading: (s) =>
+                    AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
                 rowMenu: (s) => _rowMenu(s, l10n),
                 searchText: (s) => '${s.customerName} ${s.displayNumber ?? ''}',
@@ -396,40 +430,58 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     // Exclusive: each sale has exactly one status (the
                     // pill's), so the counts add up to All.
                     AppFilterOption(
-                        l10n.unpaid, (s) => _status(s) == AppStatus.unpaid),
-                    AppFilterOption(l10n.partiallyPaid,
-                        (s) => _status(s) == AppStatus.partiallyPaid),
+                      l10n.unpaid,
+                      (s) => _status(s) == AppStatus.unpaid,
+                    ),
                     AppFilterOption(
-                        l10n.overdue, (s) => _status(s) == AppStatus.overdue),
+                      l10n.partiallyPaid,
+                      (s) => _status(s) == AppStatus.partiallyPaid,
+                    ),
                     AppFilterOption(
-                        l10n.paid, (s) => _status(s) == AppStatus.paid),
+                      l10n.overdue,
+                      (s) => _status(s) == AppStatus.overdue,
+                    ),
+                    AppFilterOption(
+                      l10n.paid,
+                      (s) => _status(s) == AppStatus.paid,
+                    ),
                   ],
                 ),
                 summary: [
                   AppTableStat(
                     label: l10n.statInvoiced,
-                    value: formatDT(state.sales.fold<double>(0, (t, s) => t + s.total)),
+                    value: formatDT(
+                      state.sales.fold<double>(0, (t, s) => t + s.total),
+                    ),
                     icon: Icons.receipt_long_outlined,
                     tab: 0,
                   ),
                   AppTableStat(
                     label: l10n.paid,
-                    value: formatDT(state.sales.fold<double>(0, (t, s) => t + s.paid)),
+                    value: formatDT(
+                      state.sales.fold<double>(0, (t, s) => t + s.paid),
+                    ),
                     color: AppColors.successText,
                     icon: Icons.check_circle_outline,
                     tab: 4,
                   ),
                   AppTableStat(
                     label: l10n.toCollect,
-                    value: formatDT(state.sales.fold<double>(
-                        0, (t, s) => t + (s.balance > 0 ? s.balance : 0))),
+                    value: formatDT(
+                      state.sales.fold<double>(
+                        0,
+                        (t, s) => t + (s.balance > 0 ? s.balance : 0),
+                      ),
+                    ),
                     icon: Icons.hourglass_empty,
                   ),
                   AppTableStat(
                     label: l10n.overdue,
-                    value: formatDT(state.sales
-                        .where((s) => s.isOverdue)
-                        .fold<double>(0, (t, s) => t + s.balance)),
+                    value: formatDT(
+                      state.sales
+                          .where((s) => s.isOverdue)
+                          .fold<double>(0, (t, s) => t + s.balance),
+                    ),
                     color: AppColors.dangerText,
                     icon: Icons.warning_amber_rounded,
                     tab: 3,
@@ -437,11 +489,14 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 ],
                 isSelected: (s) => s.id == selectedId,
                 onSelectionHidden: () => setState(() => selectedId = null),
-                detailPanel: selectedId == null ||
+                detailPanel:
+                    selectedId == null ||
                         !state.sales.any((s) => s.id == selectedId)
                     ? null
                     : _panel(
-                        state.sales.firstWhere((s) => s.id == selectedId), l10n),
+                        state.sales.firstWhere((s) => s.id == selectedId),
+                        l10n,
+                      ),
                 filters: [
                   AppTableFilter(
                     label: l10n.date,
@@ -461,12 +516,16 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     ],
                   ),
                 ],
-                onAdd: _create,
+                // On the web the button is in the top bar.
+                onAdd: isDesktopLayout(context) ? null : _create,
                 addLabel: l10n.newSale,
               ),
             ),
       floatingActionButton: AppAddFab(
-        compact: _fabCompact,onPressed: _create, label: l10n.newSale),
+        compact: _fabCompact,
+        onPressed: _create,
+        label: l10n.newSale,
+      ),
     );
   }
 }

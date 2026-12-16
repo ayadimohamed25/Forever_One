@@ -326,7 +326,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recordPayment => 'Record a payment';
+  String get recordPayment => 'Record payment';
 
   @override
   String get payFullAmount => 'Pay full amount';
@@ -2384,4 +2384,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leavePage => 'Leave';
+
+  @override
+  String get pagePrevious => 'Previous';
+
+  @override
+  String get pageNext => 'Next';
+
+  @override
+  String get openInvoice => 'Open invoice';
 }

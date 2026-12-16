@@ -10,7 +10,9 @@ final paymentRepositoryProvider = Provider((ref) {
   return PaymentRepositoryImpl(PaymentRemoteDatasource(dio));
 });
 
-final recordPaymentUseCaseProvider = Provider((ref) => RecordPaymentUseCase(ref.read(paymentRepositoryProvider)));
+final recordPaymentUseCaseProvider = Provider(
+  (ref) => RecordPaymentUseCase(ref.read(paymentRepositoryProvider)),
+);
 
 class PaymentState {
   final bool isLoading;
@@ -22,14 +24,15 @@ class PaymentState {
 class PaymentNotifier extends StateNotifier<PaymentState> {
   final PaymentRepositoryImpl repository;
   final RecordPaymentUseCase recordPayment;
-  PaymentNotifier(this.repository, this.recordPayment) : super(const PaymentState());
+  PaymentNotifier(this.repository, this.recordPayment)
+    : super(const PaymentState());
 
   Future<void> loadSaleBalance(String saleId) async {
     state = const PaymentState(isLoading: true);
     final result = await repository.getSaleBalance(saleId);
     result.fold(
-          (failure) => state = PaymentState(error: failure.message),
-          (balance) => state = PaymentState(balance: balance),
+      (failure) => state = PaymentState(error: failure.message),
+      (balance) => state = PaymentState(balance: balance),
     );
   }
 
@@ -37,20 +40,36 @@ class PaymentNotifier extends StateNotifier<PaymentState> {
     state = const PaymentState(isLoading: true);
     final result = await repository.getPurchaseBalance(purchaseId);
     result.fold(
-          (failure) => state = PaymentState(error: failure.message),
-          (balance) => state = PaymentState(balance: balance),
+      (failure) => state = PaymentState(error: failure.message),
+      (balance) => state = PaymentState(balance: balance),
     );
   }
 
-  Future<void> pay({String? saleId, String? purchaseId, required double amount, required String method}) async {
-    final result = await recordPayment(saleId: saleId, purchaseId: purchaseId, amount: amount, method: method);
+  Future<void> pay({
+    String? saleId,
+    String? purchaseId,
+    required double amount,
+    required String method,
+  }) async {
+    final result = await recordPayment(
+      saleId: saleId,
+      purchaseId: purchaseId,
+      amount: amount,
+      method: method,
+    );
     result.fold(
-          (failure) => state = PaymentState(balance: state.balance, error: failure.message),
-          (balance) => state = PaymentState(balance: balance),
+      (failure) =>
+          state = PaymentState(balance: state.balance, error: failure.message),
+      (balance) => state = PaymentState(balance: balance),
     );
   }
 }
 
-final paymentProvider = StateNotifierProvider<PaymentNotifier, PaymentState>((ref) {
-  return PaymentNotifier(ref.read(paymentRepositoryProvider), ref.read(recordPaymentUseCaseProvider));
+final paymentProvider = StateNotifierProvider<PaymentNotifier, PaymentState>((
+  ref,
+) {
+  return PaymentNotifier(
+    ref.read(paymentRepositoryProvider),
+    ref.read(recordPaymentUseCaseProvider),
+  );
 });

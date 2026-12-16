@@ -14,6 +14,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../purchases/presentation/providers/purchase_provider.dart';
 import '../../../sales/presentation/providers/sale_provider.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Records a payment on one invoice (Stitch "Payment"): title "Payment",
 /// subtitle "customer · invoice number", the balance card with its progress,
@@ -105,10 +106,11 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
   void _pay() {
     final amount =
-        double.tryParse(amountController.text.replaceAll(',', '.').trim()) ??
-            0;
+        double.tryParse(amountController.text.replaceAll(',', '.').trim()) ?? 0;
     if (amount <= 0) return;
-    ref.read(paymentProvider.notifier).pay(
+    ref
+        .read(paymentProvider.notifier)
+        .pay(
           saleId: widget.saleId,
           purchaseId: widget.purchaseId,
           amount: amount,
@@ -129,34 +131,42 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   }
 
   static BoxDecoration get _card => BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.sheet),
-        border: Border.all(color: AppColors.border),
-        boxShadow: AppColors.cardShadow,
-      );
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(AppRadius.sheet),
+    border: Border.all(color: AppColors.border),
+    boxShadow: AppColors.cardShadow,
+  );
 
-  Widget _line(String label, double value,
-      {bool strong = false, Color? color}) {
+  Widget _line(
+    String label,
+    double value, {
+    bool strong = false,
+    Color? color,
+  }) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: strong ? 6 : 4),
       child: Row(
         children: [
-          Text(label,
-              style: strong
-                  ? AppTheme.font(size: 16, weight: FontWeight.w700)
-                  : AppTheme.font(size: 16, color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: strong
+                ? AppTheme.font(size: 16, weight: FontWeight.w700)
+                : AppTheme.font(size: 16, color: AppColors.textSecondary),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: Text(formatDT(value),
-                  style: AppTheme.font(
-                    size: strong ? 30 : 17,
-                    weight: strong ? FontWeight.w800 : FontWeight.w600,
-                    tabularFigures: true,
-                    color: color ?? AppColors.textPrimary,
-                  )),
+              child: Text(
+                formatDT(value),
+                style: AppTheme.font(
+                  size: strong ? 30 : 17,
+                  weight: strong ? FontWeight.w800 : FontWeight.w600,
+                  tabularFigures: true,
+                  color: color ?? AppColors.textPrimary,
+                ),
+              ),
             ),
           ),
         ],
@@ -166,18 +176,26 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
   /// The pill on the balance card: paid, overdue (with days), partially
   /// paid or unpaid.
-  Widget _status(AppLocalizations l10n, double total, double paid,
-      double balance) {
+  Widget _status(
+    AppLocalizations l10n,
+    double total,
+    double paid,
+    double balance,
+  ) {
     if (balance <= 0.009) return const AppStatusPill(AppStatus.paid);
     final due = _dueDate;
     final today = DateUtils.dateOnly(DateTime.now());
     if (due != null && DateUtils.dateOnly(due).isBefore(today)) {
       final days = today.difference(DateUtils.dateOnly(due)).inDays;
       return AppPillBox(
-          label: l10n.overdueDays(days), tone: AppStatusTone.danger, dot: true);
+        label: l10n.overdueDays(days),
+        tone: AppStatusTone.danger,
+        dot: true,
+      );
     }
     return AppStatusPill(
-        paid > 0.009 ? AppStatus.partiallyPaid : AppStatus.unpaid);
+      paid > 0.009 ? AppStatus.partiallyPaid : AppStatus.unpaid,
+    );
   }
 
   @override
@@ -194,6 +212,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
 
     final balance = state.balance;
     final isPaid = balance != null && balance.balance <= 0.009;
+    final desktop = isDesktopLayout(context);
     final progress = balance != null && balance.total > 0
         ? (balance.paid / balance.total).clamp(0.0, 1.0)
         : 0.0;
@@ -207,7 +226,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
           if (_reference != null && _reference!.isNotEmpty) _reference!,
         ].join(' · '),
       ),
-      bottomNavigationBar: balance == null || isPaid
+      // On the web the button sits in the form card.
+      bottomNavigationBar: balance == null || isPaid || desktop
           ? null
           : AppFixedActionButton(
               label: l10n.recordThePayment,
@@ -216,172 +236,250 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
             ),
       body: state.isLoading && balance == null || balance == null
           ? const Center(child: CircularProgressIndicator())
-          : AppContentFrame(
-              maxWidth: 720,
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.page),
-                children: [
-                  // ── Balance ──
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: _card,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [
-                          Expanded(
-                            child: Text(
-                                (isPaid ? l10n.paidInFull : l10n.balanceDue)
-                                    .toUpperCase(),
-                                style: AppTheme.labelSm.copyWith(fontSize: 13)),
-                          ),
-                          _status(l10n, balance.total, balance.paid,
-                              balance.balance),
-                        ]),
-                        const SizedBox(height: 18),
-                        Row(children: [
-                          Expanded(
-                            child: Text(
-                                l10n.percentSettled(
-                                    (progress * 100).toStringAsFixed(0)),
-                                style: AppTheme.font(
-                                    size: 15, color: AppColors.textSecondary)),
-                          ),
-                          Text(
-                              '${formatAmount(balance.paid)} / ${formatDT(balance.total)}',
-                              style: AppTheme.font(
-                                  size: 15,
-                                  tabularFigures: true,
-                                  color: AppColors.textSecondary)),
-                        ]),
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(AppRadius.pill),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 8,
-                            backgroundColor: AppColors.primarySoft,
-                            valueColor: AlwaysStoppedAnimation(isPaid
-                                ? AppColors.success
-                                : AppColors.primary),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(AppRadius.card),
-                          ),
-                          child: Column(children: [
-                            _line(l10n.total, balance.total),
-                            _line(l10n.alreadyPaid, balance.paid),
-                            _line(l10n.remainingDue, balance.balance,
-                                strong: true,
-                                color: isPaid
-                                    ? AppColors.successText
-                                    : AppColors.dangerText),
-                          ]),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  if (!isPaid) ...[
-                    const SizedBox(height: AppSpacing.lg),
-                    // ── Record a payment ──
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: _card,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+          : Builder(
+              builder: (context) {
+                final balanceCard = Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: _card,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
                         children: [
-                          Text(l10n.recordPayment,
-                              style: AppTheme.heading(size: 22)),
-                          const SizedBox(height: 18),
-                          Row(children: [
-                            Expanded(
-                              child: Text(l10n.amount,
-                                  style: AppTheme.font(
-                                      size: 16, weight: FontWeight.w500)),
-                            ),
-                            TextButton(
-                              onPressed: () => setState(() {
-                                amountController.text =
-                                    balance.balance.toStringAsFixed(2);
-                              }),
-                              child: Text(l10n.payFullAmount,
-                                  style: AppTheme.font(
-                                      size: 15,
-                                      weight: FontWeight.w600,
-                                      color: AppColors.primary)),
-                            ),
-                          ]),
-                          const SizedBox(height: 4),
-                          TextField(
-                            controller: amountController,
-                            keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9.,]')),
-                            ],
-                            textAlign: TextAlign.right,
-                            style: AppTheme.font(
-                                size: 28,
-                                weight: FontWeight.w700,
-                                tabularFigures: true),
-                            decoration: InputDecoration(
-                              hintText: '0.00',
-                              hintStyle: AppTheme.font(
-                                  size: 28,
-                                  weight: FontWeight.w700,
-                                  color: AppColors.textMuted),
-                              fillColor: AppColors.surface,
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 14),
-                              suffixIcon: Padding(
-                                padding: const EdgeInsets.only(right: 16),
-                                child: Align(
-                                  widthFactor: 1,
-                                  child: Text('DT',
-                                      style: AppTheme.font(
-                                          size: 18,
-                                          weight: FontWeight.w600,
-                                          color: AppColors.textSecondary)),
-                                ),
-                              ),
+                          Expanded(
+                            child: Text(
+                              (isPaid ? l10n.paidInFull : l10n.balanceDue)
+                                  .toUpperCase(),
+                              style: AppTheme.labelSm.copyWith(fontSize: 13),
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          Text(l10n.paymentMethod,
-                              style: AppTheme.font(
-                                  size: 16, weight: FontWeight.w500)),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              for (final e in methods.entries) ...[
-                                if (e.key != methods.keys.first)
-                                  const SizedBox(width: 10),
-                                Expanded(
-                                  child: _MethodTile(
-                                    label: e.value.label,
-                                    icon: e.value.icon,
-                                    selected: method == e.key,
-                                    onTap: () =>
-                                        setState(() => method = e.key),
-                                  ),
-                                ),
-                              ],
-                            ],
+                          _status(
+                            l10n,
+                            balance.total,
+                            balance.paid,
+                            balance.balance,
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                ],
-              ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.percentSettled(
+                                (progress * 100).toStringAsFixed(0),
+                              ),
+                              style: AppTheme.font(
+                                size: 15,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${formatAmount(balance.paid)} / ${formatDT(balance.total)}',
+                            style: AppTheme.font(
+                              size: 15,
+                              tabularFigures: true,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 8,
+                          backgroundColor: AppColors.primarySoft,
+                          valueColor: AlwaysStoppedAnimation(
+                            isPaid ? AppColors.success : AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                        ),
+                        child: Column(
+                          children: [
+                            _line(l10n.total, balance.total),
+                            _line(l10n.alreadyPaid, balance.paid),
+                            _line(
+                              l10n.remainingDue,
+                              balance.balance,
+                              strong: true,
+                              color: isPaid
+                                  ? AppColors.successText
+                                  : AppColors.dangerText,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+                final formCard = isPaid
+                    ? null
+                    : Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: _card,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              l10n.recordPayment,
+                              style: AppTheme.heading(size: 22),
+                            ),
+                            const SizedBox(height: 18),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    l10n.amount,
+                                    style: AppTheme.font(
+                                      size: 16,
+                                      weight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    amountController.text = balance.balance
+                                        .toStringAsFixed(2);
+                                  }),
+                                  child: Text(
+                                    l10n.payFullAmount,
+                                    style: AppTheme.font(
+                                      size: 15,
+                                      weight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: amountController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9.,]'),
+                                ),
+                              ],
+                              textAlign: TextAlign.right,
+                              style: AppTheme.font(
+                                size: 28,
+                                weight: FontWeight.w700,
+                                tabularFigures: true,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: '0.00',
+                                hintStyle: AppTheme.font(
+                                  size: 28,
+                                  weight: FontWeight.w700,
+                                  color: AppColors.textMuted,
+                                ),
+                                fillColor: AppColors.surface,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                suffixIcon: Padding(
+                                  padding: const EdgeInsets.only(right: 16),
+                                  child: Align(
+                                    widthFactor: 1,
+                                    child: Text(
+                                      'DT',
+                                      style: AppTheme.font(
+                                        size: 18,
+                                        weight: FontWeight.w600,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              l10n.paymentMethod,
+                              style: AppTheme.font(
+                                size: 16,
+                                weight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                for (final e in methods.entries) ...[
+                                  if (e.key != methods.keys.first)
+                                    const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _MethodTile(
+                                      label: e.value.label,
+                                      icon: e.value.icon,
+                                      selected: method == e.key,
+                                      onTap: () =>
+                                          setState(() => method = e.key),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            if (desktop) ...[
+                              const SizedBox(height: 24),
+                              SizedBox(
+                                height: 44,
+                                child: FilledButton(
+                                  onPressed: state.isLoading ? null : _pay,
+                                  child: Text(l10n.recordThePayment),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                if (desktop) {
+                  return WebPage(
+                    center: true,
+                    maxWidth: 1040,
+                    main: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: balanceCard),
+                          if (formCard != null) ...[
+                            const SizedBox(width: 24),
+                            Expanded(child: formCard),
+                          ],
+                        ],
+                      ),
+                    ],
+                  );
+                }
+                return AppContentFrame(
+                  maxWidth: 720,
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppSpacing.page),
+                    children: [
+                      balanceCard,
+                      if (formCard != null) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        formCard,
+                      ],
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                );
+              },
             ),
     );
   }
@@ -417,7 +515,8 @@ class _MethodTile extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
-              color: selected ? AppColors.primary : AppColors.fieldBorder),
+            color: selected ? AppColors.primary : AppColors.fieldBorder,
+          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -426,11 +525,16 @@ class _MethodTile extends StatelessWidget {
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(label,
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: AppTheme.font(
-                      size: 15, weight: FontWeight.w500, color: fg)),
+              child: Text(
+                label,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: AppTheme.font(
+                  size: 15,
+                  weight: FontWeight.w500,
+                  color: fg,
+                ),
+              ),
             ),
           ],
         ),

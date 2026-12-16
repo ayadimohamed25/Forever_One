@@ -327,7 +327,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get recordPayment => 'Enregistrer un paiement';
+  String get recordPayment => 'Enregistrer le paiement';
 
   @override
   String get payFullAmount => 'Régler la totalité';
@@ -2396,4 +2396,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get leavePage => 'Quitter';
+
+  @override
+  String get pagePrevious => 'Précédent';
+
+  @override
+  String get pageNext => 'Suivant';
+
+  @override
+  String get openInvoice => 'Ouvrir la facture';
 }

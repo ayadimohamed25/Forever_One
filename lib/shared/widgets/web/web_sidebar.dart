@@ -92,7 +92,7 @@ class WebSidebar extends ConsumerWidget {
           Semantics(
             header: true,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 18, 12, 6),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
               child: Text(
                 label.toUpperCase(),
                 style: AppTheme.labelSm.copyWith(
@@ -124,7 +124,7 @@ class WebSidebar extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 16, 16),
+              padding: const EdgeInsets.fromLTRB(22, 14, 16, 12),
               child: Row(
                 children: [
                   Container(
@@ -196,7 +196,7 @@ class WebSidebar extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: SizedBox(
-                      height: 38,
+                      height: 34,
                       child: Row(
                         children: [
                           const Icon(
@@ -286,7 +286,7 @@ class _Item extends StatelessWidget {
         hoverColor: AppColors.sidebarHover,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: detail == null ? 37 : 46,
+          height: detail == null ? 34 : 42,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),

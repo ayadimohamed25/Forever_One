@@ -7,8 +7,9 @@ class SaleRemoteDatasource {
   Future<List<dynamic>> getSales({String? search}) async {
     final response = await dio.get(
       '/sales',
-      queryParameters:
-      search != null && search.isNotEmpty ? {'search': search} : null,
+      queryParameters: search != null && search.isNotEmpty
+          ? {'search': search}
+          : null,
     );
     return response.data;
   }

@@ -6,6 +6,8 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_form_kit.dart';
 import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 import '../../../../shared/widgets/app_status_pill.dart';
 import '../../../stock/domain/entities/product_entity.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
@@ -207,9 +209,11 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
           next.lastTotal != null &&
           previous?.lastTotal != next.lastTotal) {
         final total = formatAmount(next.lastTotal!);
-        _showSnack(next.lastNumber != null
-            ? l10n.saleCreatedNumber(next.lastNumber!, total)
-            : l10n.saleCreated(total));
+        _showSnack(
+          next.lastNumber != null
+              ? l10n.saleCreatedNumber(next.lastNumber!, total)
+              : l10n.saleCreated(total),
+        );
         Navigator.of(context).pop();
       }
       if (next.error != null) {
@@ -261,12 +265,238 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
       if (v != null) setState(() => warehouseId = v);
     }
 
+    final desktop = isDesktopLayout(context);
+    final customerRow = customer == null
+        ? AppValueRow(
+            label: l10n.customer,
+            value: l10n.selectCustomer,
+            placeholder: true,
+            action: l10n.chooseAction,
+            onTap: pickCustomer,
+          )
+        : AppValueRow(
+            label: l10n.customer,
+            value: customer.name,
+            sub: customerLine(customer),
+            action: l10n.change,
+            onTap: pickCustomer,
+          );
+    final warehouseRow = AppValueRow(
+      label: l10n.warehouse,
+      value: warehouse?.name ?? l10n.selectWarehouse,
+      placeholder: warehouse == null,
+      action: activeWarehouses.length <= 1
+          ? null
+          : warehouse == null
+          ? l10n.chooseAction
+          : l10n.change,
+      onTap: activeWarehouses.length > 1 ? pickWarehouse : null,
+    );
+    final productDropdown = AppFilledDropdown<String>(
+      key: ValueKey('line-product-$lineFormVersion-${products.length}'),
+      hint: l10n.selectProduct,
+      value: lineProductId,
+      items: [
+        for (final p in products)
+          DropdownMenuItem<String>(
+            value: p.id,
+            // Nothing left: shown, marked, not selectable.
+            enabled: p.currentStock > 0,
+            child: Text(
+              p.currentStock > 0
+                  ? '${p.name} · ${formatDT(p.priceTtc)} ${l10n.inclVatShort}'
+                  : '${p.name} · ${l10n.statusOutOfStock}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: p.currentStock > 0
+                  ? null
+                  : const TextStyle(color: AppColors.dangerText),
+            ),
+          ),
+      ],
+      onChanged: (v) => setState(() => lineProductId = v),
+    );
+    final qtyField = AppFilledField(
+      controller: qtyController,
+      digitsOnly: true,
+      textAlign: TextAlign.center,
+      hint: l10n.quantity,
+      onChanged: (_) => setState(() {}),
+    );
+    final addButton = SizedBox(
+      height: desktop ? 48 : 56,
+      width: 110,
+      child: FilledButton(
+        onPressed: _canAddLine ? _addLine : null,
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+          ),
+        ),
+        child: Text(l10n.addAction),
+      ),
+    );
+    final noLines = Text(
+      l10n.addAtLeastOneProduct,
+      textAlign: TextAlign.center,
+      style: AppTheme.font(size: 15, color: AppColors.textSecondary),
+    );
+    final linesTitle = lines.isEmpty
+        ? l10n.lines
+        : '${l10n.lines} · ${lines.length}';
+    final notesField = AppFilledField(
+      controller: notesController,
+      hint: '${l10n.notes} (${l10n.optional})',
+      maxLines: 3,
+    );
+    final topBar = AppDetailTopBar(
+      title: isEditing ? l10n.editSale : l10n.newSale,
+      close: !isEditing,
+    );
+
+    if (desktop) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: topBar,
+        body: WebPage(
+          main: [
+            WebCard(
+              title: l10n.invoiceDetails,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: WebCard(
+                            padding: const EdgeInsets.all(16),
+                            child: customerRow,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: WebCard(
+                            padding: const EdgeInsets.all(16),
+                            child: warehouseRow,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AppFieldLabel('${l10n.reference} (${l10n.optional})'),
+                  AppFilledField(controller: referenceController),
+                ],
+              ),
+            ),
+            WebCard(
+              title: l10n.addProductLine,
+              child: Row(
+                children: [
+                  Expanded(child: productDropdown),
+                  const SizedBox(width: 12),
+                  SizedBox(width: 140, child: qtyField),
+                  const SizedBox(width: 12),
+                  addButton,
+                ],
+              ),
+            ),
+            WebCard(
+              title: linesTitle,
+              padding: EdgeInsets.zero,
+              child: lines.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      child: noLines,
+                    )
+                  : WebLineTable(
+                      headers: [
+                        l10n.product,
+                        l10n.qtyShort,
+                        '${l10n.price} ${l10n.inclVatShort}',
+                        l10n.total,
+                        '',
+                      ],
+                      widths: const [160, 130, 120, 48],
+                      rows: [
+                        for (var i = 0; i < lines.length; i++)
+                          [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  keepUnit(lines[i].productName),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.font(
+                                    size: 14,
+                                    weight: FontWeight.w500,
+                                  ),
+                                ),
+                                ?_stockNote(
+                                  byId[lines[i].productId],
+                                  lines[i].quantity,
+                                  l10n,
+                                ),
+                              ],
+                            ),
+                            AppQtyStepper(
+                              key: ValueKey('${lines[i].productId}-$i'),
+                              value: lines[i].quantity,
+                              onChanged: (q) => _setQty(i, q),
+                            ),
+                            Text(
+                              formatAmount(
+                                lines[i].unitPrice *
+                                    (1 + lines[i].vatRate / 100),
+                              ),
+                              style: AppTheme.font(
+                                size: 14,
+                                tabularFigures: true,
+                              ),
+                            ),
+                            Text(
+                              formatAmount(lines[i].lineTotalTtc),
+                              style: AppTheme.font(
+                                size: 14,
+                                weight: FontWeight.w600,
+                                tabularFigures: true,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: l10n.removeLine,
+                              onPressed: () =>
+                                  setState(() => lines.removeAt(i)),
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: AppColors.iconMuted,
+                              ),
+                            ),
+                          ],
+                      ],
+                    ),
+            ),
+            WebCard(title: l10n.notes, child: notesField),
+          ],
+          side: [
+            WebTotalsCard(
+              subtotal: subtotalHt,
+              vat: totalVat,
+              total: totalTtc,
+              buttonLabel: l10n.confirmSale,
+              loading: saleState.isLoading,
+              onPressed: _canSubmit ? () => _submit(l10n) : null,
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppDetailTopBar(
-        title: isEditing ? l10n.editSale : l10n.newSale,
-        close: !isEditing,
-      ),
+      appBar: topBar,
       body: GestureDetector(
         // A tap outside a field closes the keyboard.
         onTap: () => FocusScope.of(context).unfocus(),
@@ -287,34 +517,9 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                 AppSectionLabel(l10n.invoiceDetails, first: true),
                 AppFormCard(
                   children: [
-                    if (customer == null)
-                      AppValueRow(
-                        label: l10n.customer,
-                        value: l10n.selectCustomer,
-                        placeholder: true,
-                        action: l10n.chooseAction,
-                        onTap: pickCustomer,
-                      )
-                    else
-                      AppValueRow(
-                        label: l10n.customer,
-                        value: customer.name,
-                        sub: customerLine(customer),
-                        action: l10n.change,
-                        onTap: pickCustomer,
-                      ),
+                    customerRow,
                     const Divider(height: 24),
-                    AppValueRow(
-                      label: l10n.warehouse,
-                      value: warehouse?.name ?? l10n.selectWarehouse,
-                      placeholder: warehouse == null,
-                      action: activeWarehouses.length <= 1
-                          ? null
-                          : warehouse == null
-                          ? l10n.chooseAction
-                          : l10n.change,
-                      onTap: activeWarehouses.length > 1 ? pickWarehouse : null,
-                    ),
+                    warehouseRow,
                     const SizedBox(height: 12),
                     AppFieldLabel(l10n.reference),
                     AppFilledField(
@@ -327,85 +532,21 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                 AppSectionLabel(l10n.addProductLine),
                 AppFormCard(
                   children: [
-                    AppFilledDropdown<String>(
-                      key: ValueKey(
-                        'line-product-$lineFormVersion-${products.length}',
-                      ),
-                      hint: l10n.selectProduct,
-                      value: lineProductId,
-                      items: [
-                        for (final p in products)
-                          DropdownMenuItem<String>(
-                            value: p.id,
-                            // Nothing left: shown, marked, not selectable.
-                            enabled: p.currentStock > 0,
-                            child: Text(
-                              p.currentStock > 0
-                                  ? '${p.name} · ${formatDT(p.priceTtc)} ${l10n.inclVatShort}'
-                                  : '${p.name} · ${l10n.statusOutOfStock}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: p.currentStock > 0
-                                  ? null
-                                  : const TextStyle(
-                                      color: AppColors.dangerText,
-                                    ),
-                            ),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => lineProductId = v),
-                    ),
+                    productDropdown,
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Expanded(
-                          child: AppFilledField(
-                            controller: qtyController,
-                            digitsOnly: true,
-                            textAlign: TextAlign.center,
-                            hint: l10n.quantity,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
+                        Expanded(child: qtyField),
                         const SizedBox(width: 12),
-                        SizedBox(
-                          height: 56,
-                          width: 110,
-                          child: FilledButton(
-                            onPressed: _canAddLine ? _addLine : null,
-                            style: FilledButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.card,
-                                ),
-                              ),
-                            ),
-                            child: Text(l10n.addAction),
-                          ),
-                        ),
+                        addButton,
                       ],
                     ),
                   ],
                 ),
 
-                AppSectionLabel(
-                  lines.isEmpty
-                      ? l10n.lines
-                      : '${l10n.lines} · ${lines.length}',
-                ),
+                AppSectionLabel(linesTitle),
                 if (lines.isEmpty)
-                  AppFormCard(
-                    children: [
-                      Text(
-                        l10n.addAtLeastOneProduct,
-                        textAlign: TextAlign.center,
-                        style: AppTheme.font(
-                          size: 15,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  )
+                  AppFormCard(children: [noLines])
                 else
                   for (var i = 0; i < lines.length; i++)
                     AppFormLineCard(
@@ -425,11 +566,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                     ),
 
                 AppSectionLabel(l10n.notes),
-                AppFilledField(
-                  controller: notesController,
-                  hint: '${l10n.notes} (${l10n.optional})',
-                  maxLines: 3,
-                ),
+                notesField,
               ],
             ),
           ),

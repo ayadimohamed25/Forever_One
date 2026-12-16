@@ -110,7 +110,7 @@
   "alreadyPaid": "Déjà payé",
   "remainingDue": "Reste dû",
   "percentSettled": "{percent} % réglé",
-  "recordPayment": "Enregistrer un paiement",
+  "recordPayment": "Enregistrer le paiement",
   "payFullAmount": "Régler la totalité",
   "paymentMethod": "Mode de paiement",
   "cash": "Espèces",
@@ -724,5 +724,8 @@
   ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}},
   "leavePageTitle": "Quitter cette page ?",
   "leavePageBody": "Votre saisie sera perdue.",
-  "leavePage": "Quitter"
+  "leavePage": "Quitter",
+  "pagePrevious": "Précédent",
+  "pageNext": "Suivant",
+  "openInvoice": "Ouvrir la facture"
 }

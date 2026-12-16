@@ -113,10 +113,35 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+Future<void> _tap(WidgetTester tester, Finder finder,
+    {bool last = false}) async {
+  final count = finder.evaluate().length;
+  await tester.tap(count <= 1 ? finder : finder.at(last ? count - 1 : 0));
+  await _settle(tester);
+}
+
 final _shots = <_Shot>[
   const _Shot('01_login', '/login', signedOut: true),
   const _Shot('02_signup', '/signup', signedOut: true, height: 1000),
   const _Shot('03_home', '/dashboard', height: 1500),
+  _Shot('04_sales', '/sales', then: (t) => _tap(t, find.text('Café Majestic'))),
+  _Shot('05_invoice', '/sales', then: (t) async {
+    await _tap(t, find.text('Café Majestic'));
+    await _tap(t, find.byTooltip('Open invoice'));
+  }),
+  _Shot('06_payment', '/sales', then: (t) async {
+    await _tap(t, find.text('Overdue 3'));
+    await _tap(t, find.text('Restaurant Le Golfe'));
+    await _tap(t, find.text('Record payment'));
+  }),
+  _Shot('07_new_sale', '/sales', then: (t) async {
+    await _tap(t, find.text('New sale'));
+    await _tap(t, find.text('Select a customer'));
+    await _tap(t, find.text('Café Majestic'), last: true);
+    await _tap(t, find.text('Select a product'));
+    await _tap(t, find.textContaining("Huile d'olive"), last: true);
+    await _tap(t, find.text('Add'));
+  }),
 ];
 
 void main() {

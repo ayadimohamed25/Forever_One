@@ -695,7 +695,7 @@ abstract class AppLocalizations {
   /// No description provided for @recordPayment.
   ///
   /// In en, this message translates to:
-  /// **'Record a payment'**
+  /// **'Record payment'**
   String get recordPayment;
 
   /// No description provided for @payFullAmount.
@@ -4165,6 +4165,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave'**
   String get leavePage;
+
+  /// No description provided for @pagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get pagePrevious;
+
+  /// No description provided for @pageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get pageNext;
+
+  /// No description provided for @openInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Open invoice'**
+  String get openInvoice;
 }
 
 class _AppLocalizationsDelegate

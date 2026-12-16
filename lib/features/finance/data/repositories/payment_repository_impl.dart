@@ -21,7 +21,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
   }
 
   @override
-  Future<Either<Failure, BalanceEntity>> getPurchaseBalance(String purchaseId) async {
+  Future<Either<Failure, BalanceEntity>> getPurchaseBalance(
+    String purchaseId,
+  ) async {
     try {
       final data = await remote.getPurchaseBalance(purchaseId);
       return Right(BalanceModel.fromJson(data).toEntity());
@@ -51,6 +53,8 @@ class PaymentRepositoryImpl implements PaymentRepository {
   }
 
   String _extractError(DioException e, String fallback) {
-    return e.response?.data is Map ? (e.response?.data['error'] ?? fallback) : 'NETWORK_ERROR';
+    return e.response?.data is Map
+        ? (e.response?.data['error'] ?? fallback)
+        : 'NETWORK_ERROR';
   }
 }

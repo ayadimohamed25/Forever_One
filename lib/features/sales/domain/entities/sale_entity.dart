@@ -33,9 +33,11 @@ class SaleEntity {
     if (dueDate == null) return null;
     final today = DateTime.now();
     final due = dueDate!;
-    return DateTime(due.year, due.month, due.day)
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
+    return DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime(today.year, today.month, today.day)).inDays;
   }
 
   bool get isOverdue =>
@@ -43,6 +45,5 @@ class SaleEntity {
 
   /// The invoice / order number given by the backend (FAC-2026-0072,
   /// BC-2026-0012); the typed reference only for very old rows.
-  String? get displayNumber =>
-      (number ?? '').isNotEmpty ? number : reference;
+  String? get displayNumber => (number ?? '').isNotEmpty ? number : reference;
 }

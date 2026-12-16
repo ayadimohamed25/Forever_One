@@ -117,7 +117,7 @@
   "remainingDue": "Remaining due",
   "percentSettled": "{percent} % settled",
   "@percentSettled": { "placeholders": { "percent": { "type": "String" } } },
-  "recordPayment": "Record a payment",
+  "recordPayment": "Record payment",
   "payFullAmount": "Pay full amount",
   "paymentMethod": "Payment method",
   "cash": "Cash",
@@ -789,5 +789,8 @@
   ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}},
   "leavePageTitle": "Leave this page?",
   "leavePageBody": "What you typed will be lost.",
-  "leavePage": "Leave"
+  "leavePage": "Leave",
+  "pagePrevious": "Previous",
+  "pageNext": "Next",
+  "openInvoice": "Open invoice"
 }
