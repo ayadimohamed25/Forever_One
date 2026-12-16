@@ -31,6 +31,10 @@ import '../widgets/revenue_trend_chart.dart';
 import '../../../../shared/widgets/app_drawer.dart' show roleLabelFor;
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/web/web_top_bar.dart';
+import '../../../../core/router/app_destinations.dart';
+
+part 'dashboard_page_web.dart';
 
 /// Overview, in the "Ledger" layout (inspired by Mercury):
 ///
@@ -1817,6 +1821,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       body = RefreshIndicator(
         onRefresh: _reload,
         child: LayoutBuilder(builder: (context, box) {
+          if (isDesktopLayout(context)) {
+            return _webBody(
+                state, summary, notifications, user, reportState, l10n);
+          }
           final wide = box.maxWidth >= 840;
           if (!wide) {
             return _phoneBody(
@@ -1940,7 +1948,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         MediaQuery.sizeOf(context).width >= 840;
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: wideShell
+      appBar: isDesktopLayout(context)
+          ? WebTopBar(title: appDestinations.first.sidebarLabel(l10n))
+          : wideShell
           ? AppPageHeader(
               title: company,
               subtitle: who,
