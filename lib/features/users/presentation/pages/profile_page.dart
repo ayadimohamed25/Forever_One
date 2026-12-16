@@ -35,7 +35,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _edit(UserEntity user, AppLocalizations l10n) async {
-    final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
+    final changed = await screenNavigator(context).push<bool>(
       MaterialPageRoute(builder: (_) => ProfileEditPage(user: user)),
     );
     if (changed == true && mounted) _showSnack(l10n.userUpdated);

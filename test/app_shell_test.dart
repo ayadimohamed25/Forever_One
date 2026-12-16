@@ -11,6 +11,8 @@ import 'package:foreverone/l10n/app_localizations.dart';
 import 'package:foreverone/shared/widgets/app_drawer.dart';
 import 'package:foreverone/shared/widgets/app_page_header.dart';
 import 'package:foreverone/shared/widgets/app_shell.dart';
+import 'package:foreverone/shared/widgets/web/web_sidebar.dart';
+import 'package:foreverone/shared/widgets/web/web_top_bar.dart';
 
 class _MockRepo extends Mock implements AuthRepository {}
 
@@ -127,9 +129,24 @@ void main() {
     expect(tester.getSize(find.byType(AppSidebar)).width, 248);
   });
 
-  testWidgets('from 1200px the sidebar is a little wider', (tester) async {
-    await _pumpShell(tester, 1300);
-    expect(tester.getSize(find.byType(AppSidebar)).width, 264);
+  testWidgets('from 1024px the web layout: one fixed sidebar, every section '
+      'open, user, language and logout at the foot, one top bar',
+      (tester) async {
+    await _pumpShell(tester, 1280);
+    expect(find.byType(AppSidebar), findsNothing);
+    expect(tester.getSize(find.byType(WebSidebar)).width, 264);
+    expect(find.byType(WebTopBar), findsOneWidget);
+    expect(find.text('INVENTORY'), findsOneWidget);
+    expect(find.text('Categories'), findsOneWidget);
+    // Nothing collapses, and nothing the user may not open is listed.
+    expect(find.byTooltip('Collapse sidebar'), findsNothing);
+    expect(find.text('PURCHASING'), findsNothing);
+    final role = tester.getTopLeft(find.text('Administrator')).dy;
+    final language = tester.getTopLeft(find.text('EN')).dy;
+    final logout = tester.getTopLeft(find.text('Logout')).dy;
+    expect(role, lessThan(language));
+    expect(language, lessThan(logout));
+    expect(logout, greaterThan(830));
   });
 
   testWidgets('the sidebar collapses to a 72px rail and back', (tester) async {

@@ -88,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       //   │    Home · Sales · Stock · Customers · More
       //   └─ the other screens (no bottom bar; phones push them from More)
       ShellRoute(
+        navigatorKey: sectionNavigatorKeys[0],
         builder: (context, state, child) =>
             AppShell(location: state.uri.toString(), child: child),
         routes: [
@@ -96,13 +97,18 @@ final routerProvider = Provider<GoRouter>((ref) {
                 AppTabsScaffold(navigationShell: navigationShell),
             branches: [
               StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[1],
                   routes: [_page('/dashboard', const DashboardPage())]),
-              StatefulShellBranch(routes: [_page('/sales', const SalesPage())]),
               StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[2],routes: [_page('/sales', const SalesPage())]),
+              StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[3],
                   routes: [_page('/products', const ProductsPage())]),
               StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[4],
                   routes: [_page('/customers', const CustomersPage())]),
               StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[5],
                   routes: [_page(moreRoute, const AppMorePage())]),
             ],
           ),

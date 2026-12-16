@@ -45,7 +45,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   }
 
   Future<void> _openInvoice(PurchaseEntity row, AppLocalizations l10n) async {
-    final nav = Navigator.of(context, rootNavigator: true);
+    final nav = screenNavigator(context);
     final shape =
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
     final canPay = !row.isFullyPaid && row.status != 'cancelled';
@@ -158,7 +158,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   }
 
   Future<void> _openPayment(PurchaseEntity p, AppLocalizations l10n) async {
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(
         builder: (_) => PaymentPage(
           purchaseId: p.id,
@@ -171,16 +171,13 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   }
 
   Future<void> _create() async {
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(
+    await screenNavigator(context).push(MaterialPageRoute(
             fullscreenDialog: true, builder: (_) => const CreatePurchasePage()));
     if (mounted) ref.read(purchaseListProvider.notifier).load();
   }
 
   Future<void> _edit(PurchaseEntity p, AppLocalizations l10n) async {
-    final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
+    final changed = await screenNavigator(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CreatePurchasePage(existingPurchaseId: p.id),
       ),

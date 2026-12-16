@@ -100,7 +100,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
       setState(() => selectedId = s.id);
       return;
     }
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(builder: (_) => SupplierDetailPage(supplierId: s.id)),
     );
     if (mounted) ref.read(supplierListProvider.notifier).load();

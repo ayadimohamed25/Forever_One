@@ -112,7 +112,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       setState(() => selectedId = product.id);
       return;
     }
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(
         builder: (_) => ProductDetailPage(productId: product.id),
       ),
@@ -124,7 +124,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   /// product whose barcode or SKU is the code (all products, whatever the
   /// category filter).
   Future<void> _scan(AppLocalizations l10n) async {
-    final code = await Navigator.of(context, rootNavigator: true).push<String>(
+    final code = await screenNavigator(context).push<String>(
       MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
     );
     if (code == null || !mounted) return;
@@ -149,10 +149,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   }
 
   Future<void> _openCategories() async {
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(builder: (_) => const CategoriesPage()));
+    await screenNavigator(context).push(MaterialPageRoute(builder: (_) => const CategoriesPage()));
     if (mounted) {
       ref.read(categoryListProvider.notifier).load();
       ref.read(productListProvider.notifier).load();

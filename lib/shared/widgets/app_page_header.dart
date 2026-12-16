@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import 'app_notification_bell.dart';
 import 'app_pressable.dart';
 import 'app_shell.dart';
+import 'web/web_top_bar.dart';
 
 /// Page header: a white bar with a bottom border. Menu button on the LEFT
 /// (phones), title and optional grey subtitle, actions, and on main screens
@@ -44,6 +45,17 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (isDesktopLayout(context)) {
+      return WebTopBar(
+        title: title,
+        subtitle: subtitle,
+        actions: actions,
+        onBack: (ModalRoute.of(context)?.canPop ?? false)
+            ? () => Navigator.of(context).maybePop()
+            : null,
+      );
+    }
+
     final shell = AppShellScope.maybeOf(context);
     // A main screen opened on top of another (Categories from Products)
     // shows Back instead of the menu, so the user can return.

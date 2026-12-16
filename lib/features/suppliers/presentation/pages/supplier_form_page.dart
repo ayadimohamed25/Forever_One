@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../../domain/repositories/supplier_repository.dart';
+import '../../../../shared/widgets/app_shell.dart';
 
 /// Opens the supplier form as a full page (like every other form) and
 /// returns what the user saved, or null if they backed out.
@@ -13,7 +14,7 @@ Future<SupplierInput?> openSupplierForm(
   BuildContext context, {
   SupplierEntity? existing,
 }) {
-  return Navigator.of(context, rootNavigator: true).push<SupplierInput>(
+  return screenNavigator(context).push<SupplierInput>(
     MaterialPageRoute(builder: (_) => SupplierFormPage(existing: existing)),
   );
 }

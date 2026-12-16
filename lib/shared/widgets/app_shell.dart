@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import 'app_drawer.dart';
 import 'app_motion.dart';
+import 'web/web_sidebar.dart';
 
 /// Window-size breakpoints (Material 3 window classes).
 class AppBreakpoints {
@@ -14,8 +15,13 @@ class AppBreakpoints {
   /// From here the sidebar is permanent instead of a modal drawer.
   static const double sidebar = 840;
 
-  /// From here the sidebar is a little wider.
-  static const double wide = 1200;
+  /// From here the web layout (the "Forever One Web" design): its own
+  /// sidebar, top bar and page layouts. Below, nothing changes.
+  static const double desktop = 1024;
+
+  /// The web layout for pages outside the shell (sign in, sign up).
+  static bool isDesktopWindow(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= desktop;
 
   static bool isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= sidebar;
@@ -35,6 +41,9 @@ class AppContentWidth {
 /// sidebar is visible (pages hide their menu button when it is).
 class AppShellScope extends InheritedWidget {
   final bool sidebarVisible;
+
+  /// The web layout is on (see [AppBreakpoints.desktop]).
+  final bool desktop;
   final VoidCallback openNavigation;
 
   const AppShellScope({
@@ -42,6 +51,7 @@ class AppShellScope extends InheritedWidget {
     required this.sidebarVisible,
     required this.openNavigation,
     required super.child,
+    this.desktop = false,
   });
 
   static AppShellScope? maybeOf(BuildContext context) =>
@@ -49,13 +59,24 @@ class AppShellScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppShellScope old) =>
-      old.sidebarVisible != sidebarVisible;
+      old.sidebarVisible != sidebarVisible || old.desktop != desktop;
 }
+
+/// Whether [context] is inside the shell's web layout. False on phones and
+/// outside the shell (dialogs, tests of a single page).
+bool isDesktopLayout(BuildContext context) =>
+    AppShellScope.maybeOf(context)?.desktop ?? false;
+
+/// The navigator for detail pages and forms. Phones push over everything (no
+/// bottom bar); the web pushes inside the shell, so the sidebar stays.
+NavigatorState screenNavigator(BuildContext context) =>
+    Navigator.of(context, rootNavigator: !isDesktopLayout(context));
 
 /// The frame around every signed-in screen.
 ///
 ///   width < 840   Scaffold(drawer: AppDrawer) + page   (phones, unchanged)
-///   width ≥ 840   Row[ AppSidebar(248 | 264 | 72 rail), page ]
+///   width ≥ 840   Row[ AppSidebar(248 | 72 rail), page ]
+///   width ≥ 1024  Row[ WebSidebar(264), page ] (web layout)
 ///
 /// Pages keep their own Scaffold and header; they no longer build a drawer.
 class AppShell extends ConsumerStatefulWidget {
@@ -86,9 +107,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
       final sidebarVisible = width >= AppBreakpoints.sidebar;
+      final desktop = width >= AppBreakpoints.desktop;
 
       final page = AppShellScope(
         sidebarVisible: sidebarVisible,
+        desktop: desktop,
         openNavigation: () => _scaffoldKey.currentState?.openDrawer(),
         // The one place section navigation animates (see AppSectionSwitcher).
         child: AppSectionSwitcher(
@@ -100,10 +123,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       final body = sidebarVisible
           ? Row(
               children: [
-                AppSidebar(
-                  location: widget.location,
-                  width: width >= AppBreakpoints.wide ? 264 : 248,
-                ),
+                if (desktop)
+                  WebSidebar(location: widget.location)
+                else
+                  AppSidebar(location: widget.location, width: 248),
                 Expanded(child: page),
               ],
             )

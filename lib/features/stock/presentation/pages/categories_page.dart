@@ -44,7 +44,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   Future<void> _openForm({CategoryEntity? existing}) async {
-    final result = await Navigator.of(context, rootNavigator: true)
+    final result = await screenNavigator(context)
         .push<CategoryFormResult>(
           MaterialPageRoute(
             builder: (_) => CategoryFormPage(existing: existing),

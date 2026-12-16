@@ -19,6 +19,7 @@ import '../../domain/entities/customer_entity.dart';
 import '../../domain/entities/customer_sale_entity.dart';
 import '../providers/customer_provider.dart';
 import 'customer_form_route.dart';
+import '../../../../shared/widgets/app_shell.dart';
 
 /// Everything about one customer, shared by the side panel (wide list) and
 /// the full detail page (phones), so there is one way to show a customer.
@@ -80,7 +81,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     CustomerEntity c,
     AppLocalizations l10n,
   ) async {
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(
         builder: (_) => PaymentPage(
           saleId: s.id,

@@ -786,5 +786,8 @@
   ,"logoutConfirmAction": "Log out"
   ,"editProfile": "Edit profile"
   ,"notifInvoicesOverdue": "{count, plural, =1{1 invoice overdue} other{{count} invoices overdue}}"
-  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}}
+  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}},
+  "leavePageTitle": "Leave this page?",
+  "leavePageBody": "What you typed will be lost.",
+  "leavePage": "Leave"
 }

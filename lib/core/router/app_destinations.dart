@@ -182,6 +182,11 @@ const tabRoutes = ['/dashboard', '/sales', '/products', '/customers', moreRoute]
 /// open it, and the sidebar never shows it.
 const moreRoute = '/more';
 
+/// The shell's navigator and one per bottom-bar tab. The web sidebar closes
+/// the pages pushed on them before it switches section.
+final sectionNavigatorKeys =
+    List.generate(6, (_) => GlobalKey<NavigatorState>());
+
 /// The destination a location belongs to, matched on its first segment so
 /// `/products/42` still selects Products.
 AppDestination? destinationFor(String location) {

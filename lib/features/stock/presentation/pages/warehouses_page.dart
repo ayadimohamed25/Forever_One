@@ -48,7 +48,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     AppLocalizations l10n, {
     WarehouseEntity? existing,
   }) async {
-    final input = await Navigator.of(context, rootNavigator: true)
+    final input = await screenNavigator(context)
         .push<WarehouseInput>(
           MaterialPageRoute(
             builder: (_) => WarehouseFormPage(existing: existing),

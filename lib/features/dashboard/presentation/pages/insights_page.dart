@@ -36,14 +36,11 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   void _openProduct(String id) {
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)));
+    screenNavigator(context).push(MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)));
   }
 
   void _openCustomer(String id) {
-    Navigator.of(context, rootNavigator: true).push(
+    screenNavigator(context).push(
       MaterialPageRoute(builder: (_) => CustomerDetailPage(customerId: id)),
     );
   }

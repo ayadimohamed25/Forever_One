@@ -45,7 +45,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _openInvoice(SaleEntity row, AppLocalizations l10n) async {
-    final nav = Navigator.of(context, rootNavigator: true);
+    final nav = screenNavigator(context);
     final shape =
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card));
     await nav.push(MaterialPageRoute(
@@ -146,7 +146,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _openPayment(SaleEntity s, AppLocalizations l10n) async {
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(
         builder: (_) => PaymentPage(
           saleId: s.id,
@@ -160,16 +160,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _create() async {
-    await Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(MaterialPageRoute(
+    await screenNavigator(context).push(MaterialPageRoute(
             fullscreenDialog: true, builder: (_) => const CreateSalePage()));
     if (mounted) ref.read(saleListProvider.notifier).load();
   }
 
   Future<void> _edit(SaleEntity s, AppLocalizations l10n) async {
-    final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
+    final changed = await screenNavigator(context).push<bool>(
       MaterialPageRoute(builder: (_) => CreateSalePage(existingSaleId: s.id)),
     );
     if (changed == true && mounted) {

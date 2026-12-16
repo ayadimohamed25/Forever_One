@@ -100,7 +100,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       setState(() => selectedId = c.id);
       return;
     }
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(builder: (_) => CustomerDetailPage(customerId: c.id)),
     );
     if (mounted) ref.read(customerListProvider.notifier).load();

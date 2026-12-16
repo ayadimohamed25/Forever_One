@@ -4147,6 +4147,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 invoice overdue} other{{count} invoices overdue}}'**
   String notifInvoicesOverdue(int count);
+
+  /// No description provided for @leavePageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this page?'**
+  String get leavePageTitle;
+
+  /// No description provided for @leavePageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed will be lost.'**
+  String get leavePageBody;
+
+  /// No description provided for @leavePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leavePage;
 }
 
 class _AppLocalizationsDelegate

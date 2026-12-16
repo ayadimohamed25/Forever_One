@@ -6,6 +6,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_widgets.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 
@@ -49,7 +50,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
     });
 
-    final label = AppTheme.titleSm.copyWith(fontSize: 15);
+    // The web design has plain outlined fields; phones keep the tinted ones
+    // with a leading icon.
+    final web = AppBreakpoints.isDesktopWindow(context);
+    final label = AppTheme.titleSm.copyWith(fontSize: web ? 14 : 15);
+
+    final eye = IconButton(
+      tooltip: obscurePassword ? l10n.showPassword : l10n.hidePassword,
+      icon: Icon(obscurePassword
+          ? Icons.visibility_outlined
+          : Icons.visibility_off_outlined),
+      onPressed: () => setState(() => obscurePassword = !obscurePassword),
+    );
 
     // Stitch "Login": centred on the canvas, the brand and tagline, the form
     // in a white card, then EN / FR and the copyright. The fields start
@@ -65,7 +77,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   minHeight: (constraints.maxHeight - 48).clamp(0, double.infinity)),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
+                  constraints: BoxConstraints(maxWidth: web ? 400 : 440),
                   child: AutofillGroup(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -99,12 +111,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
                                 style: AppTheme.bodyLg,
-                                decoration: authFilledDecoration(
-                                  icon: Icons.mail_outline,
-                                  // Example placeholder: shown while empty,
-                                  // gone as soon as you type.
-                                  hint: 'name@company.tn',
-                                ),
+                                // Example placeholder: shown while empty,
+                                // gone as soon as you type.
+                                decoration: web
+                                    ? const InputDecoration(
+                                        hintText: 'name@company.tn')
+                                    : authFilledDecoration(
+                                        icon: Icons.mail_outline,
+                                        hint: 'name@company.tn',
+                                      ),
                               ),
                               const SizedBox(height: 18),
                               Text(l10n.password, style: label),
@@ -116,31 +131,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 autofillHints: const [AutofillHints.password],
                                 onSubmitted: (_) => _submit(),
                                 style: AppTheme.bodyLg,
-                                decoration: authFilledDecoration(
-                                  icon: Icons.lock_outline,
-                                  hint: l10n.password,
-                                  suffix: IconButton(
-                                    tooltip: obscurePassword
-                                        ? l10n.showPassword
-                                        : l10n.hidePassword,
-                                    icon: Icon(obscurePassword
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined),
-                                    onPressed: () => setState(() =>
-                                        obscurePassword = !obscurePassword),
-                                  ),
-                                ),
+                                decoration: web
+                                    ? InputDecoration(suffixIcon: eye)
+                                    : authFilledDecoration(
+                                        icon: Icons.lock_outline,
+                                        hint: l10n.password,
+                                        suffix: eye,
+                                      ),
                               ),
                               const SizedBox(height: 24),
                               SizedBox(
-                                height: 56,
+                                height: web ? 44 : 56,
                                 child: FilledButton(
                                   onPressed:
                                       authState.isLoading ? null : _submit,
                                   style: FilledButton.styleFrom(
                                     disabledBackgroundColor: AppColors.primary,
                                     textStyle: AppTheme.font(
-                                        size: 17, weight: FontWeight.w600),
+                                        size: web ? 15 : 17,
+                                        weight: FontWeight.w600),
                                   ),
                                   child: authState.isLoading
                                       ? const SizedBox(
@@ -150,7 +159,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                               strokeWidth: 2.5,
                                               color: Colors.white),
                                         )
-                                      : Row(
+                                      : web
+                                          ? Text(l10n.signIn)
+                                          : Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Text(l10n.signIn),

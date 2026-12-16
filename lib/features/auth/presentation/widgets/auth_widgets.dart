@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_logo.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_shell.dart';
 
 // Shared by Login and Sign up (Stitch "Login — Forever One" and "Sign up"):
 // the brand, the white card holding the form, the EN / FR switch.
@@ -21,14 +22,16 @@ class AuthBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final web = AppBreakpoints.isDesktopWindow(context);
     final name = Text(l10n.appTitle,
-        style: AppTheme.heading(size: stacked ? 24 : 28, height: 1.2));
+        style: AppTheme.heading(
+            size: web ? 26 : (stacked ? 24 : 28), height: 1.2));
     final mark = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         boxShadow: AppColors.floatingShadow,
       ),
-      child: const AppLogo(size: 56, semanticLabel: null),
+      child: AppLogo(size: web ? 48 : 56, semanticLabel: null),
     );
     return Semantics(
       header: true,
@@ -68,7 +71,9 @@ class AuthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+      padding: AppBreakpoints.isDesktopWindow(context)
+          ? const EdgeInsets.all(32)
+          : const EdgeInsets.fromLTRB(24, 28, 24, 24),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.sheet),
@@ -95,7 +100,10 @@ class AuthHeading extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: AppTheme.heading(size: 30, height: 1.2)),
+          child: Text(title,
+              style: AppTheme.heading(
+                  size: AppBreakpoints.isDesktopWindow(context) ? 24 : 30,
+                  height: 1.2)),
         ),
         const SizedBox(height: 6),
         Text(subtitle,

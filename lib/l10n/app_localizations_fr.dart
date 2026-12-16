@@ -2387,4 +2387,13 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get leavePageTitle => 'Quitter cette page ?';
+
+  @override
+  String get leavePageBody => 'Votre saisie sera perdue.';
+
+  @override
+  String get leavePage => 'Quitter';
 }

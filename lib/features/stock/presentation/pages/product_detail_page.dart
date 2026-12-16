@@ -78,7 +78,7 @@ class ProductDetailPage extends ConsumerWidget {
     }
 
     Future<void> movement() async {
-      await Navigator.of(context, rootNavigator: true).push(
+      await screenNavigator(context).push(
         MaterialPageRoute(
           builder: (_) => StockMovementPage(initialProductId: productId),
         ),

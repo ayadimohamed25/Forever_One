@@ -721,5 +721,8 @@
   ,"logoutConfirmAction": "Se déconnecter"
   ,"editProfile": "Modifier le profil"
   ,"notifInvoicesOverdue": "{count, plural, =1{1 facture en retard} other{{count} factures en retard}}"
-  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}}
+  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}},
+  "leavePageTitle": "Quitter cette page ?",
+  "leavePageBody": "Votre saisie sera perdue.",
+  "leavePage": "Quitter"
 }

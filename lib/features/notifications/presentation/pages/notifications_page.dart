@@ -15,10 +15,7 @@ import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/notification_provider.dart';
 
 /// Opens the Notifications screen above the shell.
-Future<void> openNotifications(BuildContext context) => Navigator.of(
-  context,
-  rootNavigator: true,
-).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
+Future<void> openNotifications(BuildContext context) => screenNavigator(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
 
 String _qty(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
@@ -94,10 +91,7 @@ Future<void> openNotificationItem(
     default:
       return;
   }
-  await Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(MaterialPageRoute(builder: (_) => page));
+  await screenNavigator(context).push(MaterialPageRoute(builder: (_) => page));
 }
 
 /// One group on the Notifications screen.

@@ -12,6 +12,7 @@ import 'app_notification_bell.dart';
 import 'app_page_header.dart';
 import 'app_pressable.dart';
 import 'app_shell.dart';
+import 'web/web_top_bar.dart';
 import 'app_widgets.dart';
 
 // The phone layout kit of the approved Stitch design ("Forever One
@@ -148,6 +149,19 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
     final route = ModalRoute.of(context);
     final asCross =
         close ?? (route is PageRoute && route.fullscreenDialog);
+
+    // The web layout has one top bar; a page opened from the sidebar has
+    // nothing to go back to.
+    if (isDesktopLayout(context)) {
+      return WebTopBar(
+        title: title,
+        subtitle: subtitle,
+        actions: actions,
+        onBack: (route?.canPop ?? false)
+            ? onBack ?? () => Navigator.of(context).maybePop()
+            : null,
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,

@@ -119,7 +119,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Future<void> _newPurchase() async {
-    await Navigator.of(context, rootNavigator: true)
+    await screenNavigator(context)
         .push(MaterialPageRoute(
             fullscreenDialog: true, builder: (_) => const CreatePurchasePage()));
     if (mounted) _reload();
@@ -213,7 +213,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Future<void> _newSale() async {
-    await Navigator.of(context, rootNavigator: true)
+    await screenNavigator(context)
         .push(MaterialPageRoute(
             fullscreenDialog: true, builder: (_) => const CreateSalePage()));
     if (mounted) _reload();
@@ -221,7 +221,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   /// The other shortcuts (purchase, product, scan), as quiet buttons.
   List<Widget> _shortcuts(UserEntity? user, AppLocalizations l10n) {
-    final nav = Navigator.of(context, rootNavigator: true);
+    final nav = screenNavigator(context);
     final items = <Widget>[
       if (_can(user, 'manage_purchases'))
         OutlinedButton.icon(

@@ -2375,4 +2375,13 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get leavePageTitle => 'Leave this page?';
+
+  @override
+  String get leavePageBody => 'What you typed will be lost.';
+
+  @override
+  String get leavePage => 'Leave';
 }

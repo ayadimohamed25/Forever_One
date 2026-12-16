@@ -20,6 +20,7 @@ import '../../domain/entities/supplier_entity.dart';
 import '../../domain/entities/supplier_purchase_entity.dart';
 import '../pages/supplier_form_page.dart';
 import '../providers/supplier_provider.dart';
+import '../../../../shared/widgets/app_shell.dart';
 
 /// Everything about one supplier, shared by the side panel (wide list) and
 /// the full detail page (phones). [compact] = panel.
@@ -73,7 +74,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
     SupplierEntity s,
     AppLocalizations l10n,
   ) async {
-    await Navigator.of(context, rootNavigator: true).push(
+    await screenNavigator(context).push(
       MaterialPageRoute(
         builder: (_) => PaymentPage(
           purchaseId: p.id,
