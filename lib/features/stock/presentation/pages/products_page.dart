@@ -19,7 +19,6 @@ import 'product_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/errors/error_text.dart';
-import '../../../../core/router/app_destinations.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
@@ -201,7 +200,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           // 12.60): the price joins the category under the name.
           child: Builder(
             builder: (context) {
-              if (AppTableWidth.of(context) >= 600) {
+              // The web table keeps its own cells, however narrow.
+              if (AppTableWidth.of(context) >= 600 ||
+                  isDesktopLayout(context)) {
                 return AppCellText(
                   p.name,
                   strong: true,
@@ -270,7 +271,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       sortValue: (p) => p.currentStock,
       cell: (p) => Builder(
         builder: (context) {
-          final phone = AppTableWidth.of(context) < 600;
+          final phone =
+              AppTableWidth.of(context) < 600 && !isDesktopLayout(context);
           final text = Text(
             phone ? _stockText(p, l10n) : '${p.currentStock}',
             maxLines: 1,
@@ -395,9 +397,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               },
             )
           : AppPageHeader(
-              title: isDesktopLayout(context)
-                  ? appDestinations[2].sidebarLabel(l10n)
-                  : l10n.products,
+              title: isDesktopLayout(context) ? l10n.stock : l10n.products,
               subtitle: subtitle,
               icon: Icons.inventory_2_outlined,
               color: AppColors.stock,

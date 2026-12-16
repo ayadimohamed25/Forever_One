@@ -144,7 +144,8 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     if (web)
       AppTableColumn(
         label: l10n.phone,
-        showFrom: 560,
+        // Beside the detail panel at 1280 px the names need the room.
+        showFrom: 640,
         measure: (c) => formatPhone(c.phone ?? '—'),
         sortValue: (c) => c.phone ?? '',
         cell: (c) => AppCellText(

@@ -3,6 +3,7 @@
 //
 //   flutter test tool/web_screens_test.dart
 //   flutter test tool/web_screens_test.dart --dart-define=ONLY=home,sales
+//   flutter test tool/web_screens_test.dart --dart-define=LANG=fr
 //
 // The whole app runs at web width; each API call is answered from
 // test/fixtures/web/, filled on first use by tool/fetch_fixture.php from the
@@ -35,6 +36,8 @@ const _php = 'C:/xampp/php/php.exe';
 const _fixtures = 'test/fixtures/web';
 const _out = 'docs/screens_check/web';
 const _only = String.fromEnvironment('ONLY');
+// fr: only the pages reached by route (the taps look for English labels).
+const _lang = String.fromEnvironment('LANG', defaultValue: 'en');
 
 String _read(String path, String query) {
   final name = '${path.substring(1)}${query.isEmpty ? '' : '_$query'}'
@@ -323,6 +326,7 @@ void main() {
       if (_only.isNotEmpty && !_only.split(',').any(shot.name.contains)) {
         continue;
       }
+      if (_lang != 'en' && shot.then != null) continue;
       testWidgets('${shot.name} at ${width.toInt()}', (tester) async {
         tester.view.physicalSize = Size(width, shot.height);
         tester.view.devicePixelRatio = 1;
@@ -365,7 +369,7 @@ void main() {
         );
         await container
             .read(localeProvider.notifier)
-            .setLocale(const Locale('en'));
+            .setLocale(const Locale(_lang));
         container.read(routerProvider).go(shot.route);
         await tester.runAsync(
           () => precacheImage(
@@ -384,7 +388,9 @@ void main() {
         await tester.runAsync(() async {
           final image = await boundary.toImage();
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          final suffix = width == 1440 ? '' : '_${width.toInt()}';
+          final suffix =
+              '${width == 1440 ? '' : '_${width.toInt()}'}'
+              '${_lang == 'en' ? '' : '_$_lang'}';
           File('$_out/${shot.name}$suffix.png')
             ..createSync(recursive: true)
             ..writeAsBytesSync(png!.buffer.asUint8List());

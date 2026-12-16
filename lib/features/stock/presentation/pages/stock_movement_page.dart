@@ -212,7 +212,11 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
   }
 
   /// Web: the whole shop's latest movements as a table beside the form.
-  Widget _recentTable(AppLocalizations l10n, {required bool source}) {
+  Widget _recentTable(
+    AppLocalizations l10n, {
+    required bool source,
+    required bool warehouse,
+  }) {
     final rows = ref.watch(recentMovementsProvider).valueOrNull ?? const [];
     Widget text(Object? v, {bool strong = false}) => Text(
       '${v ?? '—'}',
@@ -235,12 +239,16 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                 l10n.product,
                 l10n.colType,
                 l10n.qtyShort,
-                l10n.warehouse,
+                if (warehouse) l10n.warehouse,
                 if (source) l10n.colSource,
                 l10n.date,
               ],
-              widths: [84, 52, 140, if (source) 96, 92],
-              left: source ? const {1, 3, 4} : const {1, 3},
+              widths: [84, 52, if (warehouse) 140, if (source) 96, 92],
+              left: source
+                  ? const {1, 3, 4}
+                  : warehouse
+                  ? const {1, 3}
+                  : const {1},
               rows: [
                 for (final m in rows)
                   [
@@ -254,7 +262,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                         tabularFigures: true,
                       ),
                     ),
-                    text(m['warehouse_name']),
+                    if (warehouse) text(m['warehouse_name']),
                     if (source)
                       text(
                         movementNote(
@@ -400,8 +408,11 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                 Expanded(
                   // A narrower window drops the least needed column.
                   child: LayoutBuilder(
-                    builder: (context, box) =>
-                        _recentTable(l10n, source: box.maxWidth >= 640),
+                    builder: (context, box) => _recentTable(
+                      l10n,
+                      source: box.maxWidth >= 640,
+                      warehouse: box.maxWidth >= 600,
+                    ),
                   ),
                 ),
               ],
