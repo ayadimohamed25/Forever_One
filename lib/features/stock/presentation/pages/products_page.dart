@@ -313,7 +313,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     AppTableColumn(
       label: l10n.colVat,
       numeric: true,
-      showFrom: web ? 760 : 600,
+      showFrom: web && AppBreakpoints.isNarrowWeb(context) ? 760 : 600,
       measure: (p) => '${p.vatRate.toStringAsFixed(0)}%',
       sortValue: (p) => p.vatRate,
       cell: (p) =>
