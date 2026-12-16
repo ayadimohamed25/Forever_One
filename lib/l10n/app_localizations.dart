@@ -4183,6 +4183,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open invoice'**
   String get openInvoice;
+
+  /// No description provided for @colType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get colType;
+
+  /// No description provided for @colSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get colSource;
+
+  /// No description provided for @openProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Open product'**
+  String get openProduct;
 }
 
 class _AppLocalizationsDelegate

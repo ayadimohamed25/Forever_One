@@ -2405,4 +2405,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openInvoice => 'Ouvrir la facture';
+
+  @override
+  String get colType => 'Type';
+
+  @override
+  String get colSource => 'Origine';
+
+  @override
+  String get openProduct => 'Ouvrir le produit';
 }

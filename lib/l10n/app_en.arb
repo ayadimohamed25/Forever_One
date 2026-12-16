@@ -792,5 +792,8 @@
   "leavePage": "Leave",
   "pagePrevious": "Previous",
   "pageNext": "Next",
-  "openInvoice": "Open invoice"
+  "openInvoice": "Open invoice",
+  "colType": "Type",
+  "colSource": "Source",
+  "openProduct": "Open product"
 }

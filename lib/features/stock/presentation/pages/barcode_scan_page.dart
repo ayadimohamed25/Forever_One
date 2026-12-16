@@ -68,8 +68,11 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               color: AppColors.warningSoft,
               borderRadius: BorderRadius.circular(AppRadius.card),
             ),
-            child: const Icon(Icons.no_photography_outlined,
-                size: 30, color: AppColors.warningText),
+            child: const Icon(
+              Icons.no_photography_outlined,
+              size: 30,
+              color: AppColors.warningText,
+            ),
           ),
           const SizedBox(height: 20),
           Text(
@@ -105,62 +108,67 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               final on = state.torchState == TorchState.on;
               return IconButton(
                 tooltip: l10n.flashlight,
-                icon: Icon(on ? Icons.flash_on : Icons.flash_off,
-                    color: AppColors.icon),
+                icon: Icon(
+                  on ? Icons.flash_on : Icons.flash_off,
+                  color: AppColors.icon,
+                ),
                 onPressed: _controller.toggleTorch,
               );
             },
           ),
         ],
       ),
-      body: LayoutBuilder(builder: (context, box) {
-        final side = (box.maxWidth * 0.74).clamp(200.0, 320.0);
-        final window = Rect.fromCenter(
-          center: Offset(box.maxWidth / 2, box.maxHeight * 0.42),
-          width: side,
-          height: side * 0.62,
-        );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            MobileScanner(
-              controller: _controller,
-              onDetect: _onDetect,
-              scanWindow: window,
-              errorBuilder: _error,
-            ),
-            ValueListenableBuilder<MobileScannerState>(
-              valueListenable: _controller,
-              builder: (context, state, _) {
-                if (state.error != null) return const SizedBox.shrink();
-                return IgnorePointer(
-                  child: CustomPaint(painter: _WindowPainter(window)),
-                );
-              },
-            ),
-            ValueListenableBuilder<MobileScannerState>(
-              valueListenable: _controller,
-              builder: (context, state, _) {
-                if (state.error != null) return const SizedBox.shrink();
-                return Positioned(
-                  left: 32,
-                  right: 32,
-                  top: window.bottom + 28,
-                  child: Text(
-                    l10n.scanProductHint,
-                    textAlign: TextAlign.center,
-                    style: AppTheme.font(
+      body: LayoutBuilder(
+        builder: (context, box) {
+          final side = (box.maxWidth * 0.74).clamp(200.0, 320.0);
+          final window = Rect.fromCenter(
+            center: Offset(box.maxWidth / 2, box.maxHeight * 0.42),
+            width: side,
+            height: side * 0.62,
+          );
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              MobileScanner(
+                controller: _controller,
+                onDetect: _onDetect,
+                scanWindow: window,
+                errorBuilder: _error,
+              ),
+              ValueListenableBuilder<MobileScannerState>(
+                valueListenable: _controller,
+                builder: (context, state, _) {
+                  if (state.error != null) return const SizedBox.shrink();
+                  return IgnorePointer(
+                    child: CustomPaint(painter: _WindowPainter(window)),
+                  );
+                },
+              ),
+              ValueListenableBuilder<MobileScannerState>(
+                valueListenable: _controller,
+                builder: (context, state, _) {
+                  if (state.error != null) return const SizedBox.shrink();
+                  return Positioned(
+                    left: 32,
+                    right: 32,
+                    top: window.bottom + 28,
+                    child: Text(
+                      l10n.scanProductHint,
+                      textAlign: TextAlign.center,
+                      style: AppTheme.font(
                         size: 16,
                         weight: FontWeight.w500,
                         color: Colors.white,
-                        height: 1.4),
-                  ),
-                );
-              },
-            ),
-          ],
-        );
-      }),
+                        height: 1.4,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

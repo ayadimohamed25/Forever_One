@@ -665,6 +665,8 @@ InputDecoration appFieldDecoration({
         borderSide:
             c == null ? BorderSide.none : BorderSide(color: c, width: w),
       );
+  final web = _webFields;
+  final idle = web ? border(AppColors.fieldBorder) : border();
   return InputDecoration(
     hintText: hint,
     hintStyle: AppTheme.font(size: 16, color: AppColors.textMuted),
@@ -683,15 +685,23 @@ InputDecoration appFieldDecoration({
           ),
     suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
     filled: true,
-    fillColor: AppColors.primarySoft,
+    fillColor: web ? AppColors.surface : AppColors.primarySoft,
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    border: border(),
-    enabledBorder: border(),
-    disabledBorder: border(),
+    border: idle,
+    enabledBorder: idle,
+    disabledBorder: idle,
     focusedBorder: border(AppColors.primary, 2),
     errorBorder: border(AppColors.danger),
     focusedErrorBorder: border(AppColors.danger, 2),
   );
+}
+
+/// The web layout's fields are white and outlined (Stitch); phones keep the
+/// tinted ones. Read from the window: decorations have no context.
+bool get _webFields {
+  final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+  return view != null &&
+      view.physicalSize.width / view.devicePixelRatio >= 1024;
 }
 
 /// A form or detail section: section title and content in ONE flat white
@@ -1035,6 +1045,27 @@ class AppBottomActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 840;
+    // Web: the button lines up with the right edge of the form column.
+    if (MediaQuery.sizeOf(context).width >= 1024) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 752),
+            child: Align(
+              alignment: Alignment.centerRight,
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 160),
+                child: SizedBox(height: 44, child: child),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return SafeArea(
       top: false,
       child: Container(

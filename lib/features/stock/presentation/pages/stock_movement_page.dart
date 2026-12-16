@@ -12,6 +12,9 @@ import '../providers/stock_movement_provider.dart';
 import '../providers/warehouse_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
+import '../widgets/product_detail_body.dart';
 
 typedef _MovementType = ({String label, IconData icon, Color color});
 
@@ -119,14 +122,16 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                 height: 60,
                 child: Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: isDesktopLayout(context) ? 2 : 6,
+                    ),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         t.label,
                         maxLines: 1,
                         style: AppTheme.font(
-                          size: 16,
+                          size: isDesktopLayout(context) ? 14 : 16,
                           weight: FontWeight.w600,
                           color: selected
                               ? AppColors.textOn(t.color)
@@ -206,8 +211,71 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
     );
   }
 
+  /// Web: the whole shop's latest movements as a table beside the form.
+  Widget _recentTable(AppLocalizations l10n, {required bool source}) {
+    final rows = ref.watch(recentMovementsProvider).valueOrNull ?? const [];
+    Widget text(Object? v, {bool strong = false}) => Text(
+      '${v ?? '—'}',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: strong
+          ? AppTheme.font(size: 14, weight: FontWeight.w600)
+          : AppTheme.label,
+    );
+    return WebCard(
+      title: l10n.recentMovements,
+      padding: EdgeInsets.zero,
+      child: rows.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Text(l10n.noStockHistory, style: AppTheme.label),
+            )
+          : WebLineTable(
+              headers: [
+                l10n.product,
+                l10n.colType,
+                l10n.qtyShort,
+                l10n.warehouse,
+                if (source) l10n.colSource,
+                l10n.date,
+              ],
+              widths: [84, 52, 140, if (source) 96, 92],
+              left: source ? const {1, 3, 4} : const {1, 3},
+              rows: [
+                for (final m in rows)
+                  [
+                    text(m['product_name'], strong: true),
+                    movementBadge('${m['type']}', l10n),
+                    Text(
+                      '${m['quantity']}',
+                      style: AppTheme.font(
+                        size: 14,
+                        weight: FontWeight.w600,
+                        tabularFigures: true,
+                      ),
+                    ),
+                    text(m['warehouse_name']),
+                    if (source)
+                      text(
+                        movementNote(
+                          (m['note'] ?? '').toString(),
+                          sale: l10n.movementFromSale,
+                          purchase: l10n.movementFromPurchase,
+                        ),
+                      ),
+                    text(switch (DateTime.tryParse('${m['created_at']}')) {
+                      final DateTime d => formatDate(d),
+                      null => null,
+                    }),
+                  ],
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final desktop = isDesktopLayout(context);
     final l10n = AppLocalizations.of(context)!;
     final products = ref
         .watch(productListProvider)
@@ -237,6 +305,112 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
       }
     });
 
+    final productField = AppFilledDropdown<String>(
+      key: ValueKey('products-${products.length}'),
+      hint: l10n.selectProduct,
+      value: products.any((p) => p.id == productId) ? productId : null,
+      items: [
+        for (final p in products)
+          DropdownMenuItem<String>(
+            value: p.id,
+            child: Text(
+              '${p.name} · ${p.currentStock} ${p.unit}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      selectedLabel: (id) => products.firstWhere((p) => p.id == id).name,
+      onChanged: (v) => setState(() => productId = v),
+    );
+    final warehouseField = AppFilledDropdown<String>(
+      key: ValueKey('warehouses-${warehouses.length}'),
+      hint: l10n.selectWarehouse2,
+      value: warehouses.any((w) => w.id == warehouseId) ? warehouseId : null,
+      items: [
+        for (final w in warehouses)
+          DropdownMenuItem<String>(
+            value: w.id,
+            child: Text(w.name, maxLines: 1),
+          ),
+      ],
+      onChanged: (v) => setState(() => warehouseId = v),
+    );
+    final typeTiles = Row(
+      children: [for (final e in types.entries) _typeCard(e.key, e.value)],
+    );
+    final fields = <Widget>[
+      AppFieldLabel(l10n.product),
+      productField,
+      const SizedBox(height: 16),
+      AppFieldLabel(l10n.warehouse),
+      warehouseField,
+      const SizedBox(height: 16),
+      AppFieldLabel(l10n.quantity),
+      AppFilledField(
+        controller: quantityController,
+        hint: l10n.enterQuantity,
+        digitsOnly: true,
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 16),
+      AppFieldLabel('${l10n.reasonNotes} (${l10n.optional})'),
+      AppFilledField(
+        controller: noteController,
+        hint: l10n.reasonHint,
+        maxLines: 3,
+      ),
+    ];
+
+    if (desktop) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: AppDetailTopBar(title: l10n.movements),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 400,
+                  child: WebCard(
+                    title: l10n.movementType,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        typeTiles,
+                        const SizedBox(height: 16),
+                        ...fields,
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          height: 44,
+                          child: FilledButton(
+                            onPressed: _canSubmit && !state.isLoading
+                                ? _submit
+                                : null,
+                            child: Text(l10n.recordMovement),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  // A narrower window drops the least needed column.
+                  child: LayoutBuilder(
+                    builder: (context, box) =>
+                        _recentTable(l10n, source: box.maxWidth >= 640),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppDetailTopBar(title: l10n.stockMovement),
@@ -257,73 +431,9 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
               ),
               children: [
                 AppSectionLabel(l10n.movementType, first: true),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  child: Row(
-                    children: [
-                      for (final e in types.entries) _typeCard(e.key, e.value),
-                    ],
-                  ),
-                ),
+                typeTiles,
                 AppSectionLabel(l10n.details),
-                AppFormCard(
-                  children: [
-                    AppFieldLabel(l10n.product),
-                    AppFilledDropdown<String>(
-                      key: ValueKey('products-${products.length}'),
-                      hint: l10n.selectProduct,
-                      value: products.any((p) => p.id == productId)
-                          ? productId
-                          : null,
-                      items: [
-                        for (final p in products)
-                          DropdownMenuItem<String>(
-                            value: p.id,
-                            child: Text(
-                              '${p.name} · ${p.currentStock} ${p.unit}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      selectedLabel: (id) =>
-                        products.firstWhere((p) => p.id == id).name,
-                    onChanged: (v) => setState(() => productId = v),
-                    ),
-                    const SizedBox(height: 16),
-                    AppFieldLabel(l10n.warehouse),
-                    AppFilledDropdown<String>(
-                      key: ValueKey('warehouses-${warehouses.length}'),
-                      hint: l10n.selectWarehouse2,
-                      value: warehouses.any((w) => w.id == warehouseId)
-                          ? warehouseId
-                          : null,
-                      items: [
-                        for (final w in warehouses)
-                          DropdownMenuItem<String>(
-                            value: w.id,
-                            child: Text(w.name, maxLines: 1),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => warehouseId = v),
-                    ),
-                    const SizedBox(height: 16),
-                    AppFieldLabel(l10n.quantity),
-                    AppFilledField(
-                      controller: quantityController,
-                      hint: l10n.enterQuantity,
-                      digitsOnly: true,
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 16),
-                    AppFieldLabel('${l10n.reasonNotes} (${l10n.optional})'),
-                    AppFilledField(
-                      controller: noteController,
-                      hint: l10n.reasonHint,
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
+                AppFormCard(children: fields),
                 if (state.lastCurrentStock != null) ...[
                   const SizedBox(height: 16),
                   Container(

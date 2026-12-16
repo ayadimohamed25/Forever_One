@@ -10,6 +10,7 @@ import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/product_provider.dart';
 import '../../../../shared/widgets/app_widgets.dart';
+import '../../../../shared/widgets/app_shell.dart';
 
 /// Tunisian VAT rates.
 const _vatRates = [0.0, 7.0, 13.0, 19.0];
@@ -166,6 +167,21 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         : Column(children: [left, const SizedBox(height: 14), right]),
   );
 
+  /// Web: short fields side by side. Phones: one under the other, as before.
+  List<Widget> _group(List<Widget> fields) => !isDesktopLayout(context)
+      ? fields
+      : [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < fields.length; i++) ...[
+                if (i > 0) const SizedBox(width: 16),
+                Expanded(child: fields[i]),
+              ],
+            ],
+          ),
+        ];
+
   Widget _field(
     TextEditingController controller,
     String label, {
@@ -214,35 +230,40 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   }
 
   /// Stitch: one tile per VAT rate, the chosen one navy.
-  Widget _vatTiles(List<double> rates) => Row(children: [
-        for (var i = 0; i < rates.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(
-            child: AppPressable(
-              onTap: () => setState(() => vatRate = rates[i]),
-              selected: vatRate == rates[i],
-              semanticLabel: '${rates[i].toStringAsFixed(0)} %',
-              color: vatRate == rates[i]
-                  ? AppColors.primary
-                  : AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-              child: SizedBox(
-                height: 52,
-                child: Center(
-                  child: Text('${rates[i].toStringAsFixed(0)} %',
-                      style: AppTheme.font(
-                          size: 16,
-                          weight: FontWeight.w600,
-                          tabularFigures: true,
-                          color: vatRate == rates[i]
-                              ? Colors.white
-                              : AppColors.textPrimary)),
+  Widget _vatTiles(List<double> rates) => Row(
+    children: [
+      for (var i = 0; i < rates.length; i++) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(
+          child: AppPressable(
+            onTap: () => setState(() => vatRate = rates[i]),
+            selected: vatRate == rates[i],
+            semanticLabel: '${rates[i].toStringAsFixed(0)} %',
+            color: vatRate == rates[i]
+                ? AppColors.primary
+                : AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: SizedBox(
+              height: 52,
+              child: Center(
+                child: Text(
+                  '${rates[i].toStringAsFixed(0)} %',
+                  style: AppTheme.font(
+                    size: 16,
+                    weight: FontWeight.w600,
+                    tabularFigures: true,
+                    color: vatRate == rates[i]
+                        ? Colors.white
+                        : AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
           ),
-        ],
-      ]);
+        ),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -270,55 +291,75 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.page),
+            padding: EdgeInsets.all(
+              isDesktopLayout(context) ? 24 : AppSpacing.page,
+            ),
             children: [
               _section(l10n.generalInfo, [
-                _field(nameController, l10n.name,
-                    required: true, hint: l10n.hintProductName),
-                _field(skuController, l10n.sku, hint: l10n.productCodeAutoHint),
-                _field(barcodeController, l10n.barcode, hint: 'EAN-13'),
-                _dropdown<String?>(
-                  key: ValueKey('category-${categories.length}'),
-                  label: l10n.category,
-                  icon: Icons.category_outlined,
-                  value: safeCategory,
-                  items: [
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(l10n.noCategory),
-                    ),
-                    ...categories.map(
-                      (c) => DropdownMenuItem<String?>(
-                        value: c.id,
-                        child: Text(c.name, maxLines: 1),
-                      ),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => categoryId = v),
+                _field(
+                  nameController,
+                  l10n.name,
+                  required: true,
+                  hint: l10n.hintProductName,
                 ),
-                _dropdown<String?>(
-                  key: ValueKey('supplier-${suppliers.length}'),
-                  label: l10n.defaultSupplier,
-                  icon: Icons.local_shipping_outlined,
-                  value: safeSupplier,
-                  items: [
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(l10n.noSupplier),
-                    ),
-                    ...suppliers.map(
-                      (s) => DropdownMenuItem<String?>(
-                        value: s.id,
-                        child: Text(s.name, maxLines: 1),
+                ..._group([
+                  _field(
+                    skuController,
+                    l10n.sku,
+                    hint: l10n.productCodeAutoHint,
+                  ),
+                  _field(barcodeController, l10n.barcode, hint: 'EAN-13'),
+                ]),
+                ..._group([
+                  _dropdown<String?>(
+                    key: ValueKey('category-${categories.length}'),
+                    label: l10n.category,
+                    icon: Icons.category_outlined,
+                    value: safeCategory,
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.noCategory),
                       ),
-                    ),
-                  ],
-                  onChanged: (v) => setState(() => supplierId = v),
+                      ...categories.map(
+                        (c) => DropdownMenuItem<String?>(
+                          value: c.id,
+                          child: Text(c.name, maxLines: 1),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => categoryId = v),
+                  ),
+                  _dropdown<String?>(
+                    key: ValueKey('supplier-${suppliers.length}'),
+                    label: l10n.defaultSupplier,
+                    icon: Icons.local_shipping_outlined,
+                    value: safeSupplier,
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.noSupplier),
+                      ),
+                      ...suppliers.map(
+                        (s) => DropdownMenuItem<String?>(
+                          value: s.id,
+                          child: Text(s.name, maxLines: 1),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => supplierId = v),
+                  ),
+                ]),
+                _field(
+                  descriptionController,
+                  l10n.description,
+                  maxLines: 3,
+                  hint: l10n.hintDescription,
                 ),
-                _field(descriptionController, l10n.description,
-                    maxLines: 3, hint: l10n.hintDescription),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: isActive,
@@ -330,59 +371,97 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ),
               ]),
               _section(l10n.pricingAndVat, [
-                _field(
-                  priceController,
-                  l10n.priceHt,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
+                ..._group([
+                  _field(
+                    priceController,
+                    l10n.priceHt,
+                    keyboard: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    suffix: 'DT',
+                    hint: '0.00',
                   ),
-                  suffix: 'DT',
-                  hint: '0.00',
-                ),
-                _field(
-                  costController,
-                  l10n.cost,
-                  keyboard: const TextInputType.numberWithOptions(
-                    decimal: true,
+                  _field(
+                    costController,
+                    l10n.cost,
+                    keyboard: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    suffix: 'DT',
+                    hint: '0.00',
                   ),
-                  suffix: 'DT',
-                  hint: '0.00',
-                ),
-                AppLabeledField(
-                  label: l10n.vatRate,
-                  child: _vatTiles(vatOptions),
-                ),
+                  AppLabeledField(
+                    label: l10n.vatRate,
+                    child: _vatTiles(vatOptions),
+                  ),
+                ]),
               ]),
               _section(l10n.unitsAndPackaging, [
-                _field(unitController, l10n.saleUnit, hint: l10n.hintSaleUnit),
-                _field(purchaseUnitController, l10n.purchaseUnit,
-                    hint: l10n.hintPurchaseUnit),
-                _field(
-                  unitsPerPurchaseController,
-                  l10n.unitsPerPurchase,
-                  keyboard: TextInputType.number,
-                  hint: l10n.hintUnitsPer,
-                ),
+                ..._group([
+                  _field(
+                    unitController,
+                    l10n.saleUnit,
+                    hint: l10n.hintSaleUnit,
+                  ),
+                  _field(
+                    purchaseUnitController,
+                    l10n.purchaseUnit,
+                    hint: l10n.hintPurchaseUnit,
+                  ),
+                  _field(
+                    unitsPerPurchaseController,
+                    l10n.unitsPerPurchase,
+                    keyboard: TextInputType.number,
+                    hint: l10n.hintUnitsPer,
+                  ),
+                ]),
               ]),
               _section(l10n.stockSettings, [
-                _pair(
-                  _field(
-                    minController,
-                    l10n.minThreshold,
-                    keyboard: TextInputType.number,
+                if (isDesktopLayout(context))
+                  ..._group([
+                    _field(
+                      minController,
+                      l10n.minThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      maxController,
+                      l10n.maxThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      shelfController,
+                      l10n.shelfLocation,
+                      hint: l10n.hintShelf,
+                    ),
+                  ])
+                else ...[
+                  _pair(
+                    _field(
+                      minController,
+                      l10n.minThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      maxController,
+                      l10n.maxThreshold,
+                      keyboard: TextInputType.number,
+                    ),
                   ),
                   _field(
-                    maxController,
-                    l10n.maxThreshold,
-                    keyboard: TextInputType.number,
+                    shelfController,
+                    l10n.shelfLocation,
+                    hint: l10n.hintShelf,
                   ),
-                ),
-                _field(shelfController, l10n.shelfLocation,
-                    hint: l10n.hintShelf),
+                ],
               ]),
               _section(l10n.notes, [
-                _field(notesController, l10n.notes,
-                    maxLines: 3, hint: l10n.hintNotes),
+                _field(
+                  notesController,
+                  l10n.notes,
+                  maxLines: 3,
+                  hint: l10n.hintNotes,
+                ),
               ]),
               const SizedBox(height: 4),
               Text(

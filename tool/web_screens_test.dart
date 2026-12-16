@@ -35,14 +35,16 @@ const _out = 'docs/screens_check/web';
 const _only = String.fromEnvironment('ONLY');
 
 String _read(String path, String query) {
-  final name =
-      '${path.substring(1)}${query.isEmpty ? '' : '_$query'}'
-          .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  final name = '${path.substring(1)}${query.isEmpty ? '' : '_$query'}'
+      .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
   final file = File('$_fixtures/$name.json');
   if (file.existsSync()) return file.readAsStringSync();
   final r = Process.runSync(
-      _php, ['tool/fetch_fixture.php', _backend, path, query],
-      stdoutEncoding: utf8, stderrEncoding: utf8);
+    _php,
+    ['tool/fetch_fixture.php', _backend, path, query],
+    stdoutEncoding: utf8,
+    stderrEncoding: utf8,
+  );
   if (r.exitCode != 0) {
     stderr.writeln('fixture $path?$query: ${r.stderr}${r.stdout}');
     return '{}';
@@ -54,14 +56,22 @@ String _read(String path, String query) {
 
 class _Fixtures implements HttpClientAdapter {
   @override
-  Future<ResponseBody> fetch(RequestOptions options,
-      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     final path = options.uri.path.split('/api/v1').last;
-    final body =
-        options.method == 'GET' ? _read(path, options.uri.query) : '{}';
-    return ResponseBody.fromString(body, 200, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    final body = options.method == 'GET'
+        ? _read(path, options.uri.query)
+        : '{}';
+    return ResponseBody.fromString(
+      body,
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -82,17 +92,19 @@ class _SignedIn extends AuthNotifier {
 Future<void> _loadFonts() async {
   final inter = FontLoader('Inter');
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
-    inter.addFont(File('assets/fonts/Inter-$w.ttf')
-        .readAsBytes()
-        .then((b) => ByteData.view(b.buffer)));
+    inter.addFont(
+      File(
+        'assets/fonts/Inter-$w.ttf',
+      ).readAsBytes().then((b) => ByteData.view(b.buffer)),
+    );
   }
   await inter.load();
   final sdk = Platform.environment['FLUTTER_ROOT']!;
-  await (FontLoader('MaterialIcons')
-        ..addFont(File(
-                '$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-            .readAsBytes()
-            .then((b) => ByteData.view(b.buffer))))
+  await (FontLoader('MaterialIcons')..addFont(
+        File(
+          '$sdk/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+        ).readAsBytes().then((b) => ByteData.view(b.buffer)),
+      ))
       .load();
 }
 
@@ -103,8 +115,13 @@ class _Shot {
   final double height;
   final bool signedOut;
   final Future<void> Function(WidgetTester tester)? then;
-  const _Shot(this.name, this.route,
-      {this.height = 900, this.signedOut = false, this.then});
+  const _Shot(
+    this.name,
+    this.route, {
+    this.height = 900,
+    this.signedOut = false,
+    this.then,
+  });
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -113,8 +130,11 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _tap(WidgetTester tester, Finder finder,
-    {bool last = false}) async {
+Future<void> _tap(
+  WidgetTester tester,
+  Finder finder, {
+  bool last = false,
+}) async {
   final count = finder.evaluate().length;
   await tester.tap(count <= 1 ? finder : finder.at(last ? count - 1 : 0));
   await _settle(tester);
@@ -125,23 +145,58 @@ final _shots = <_Shot>[
   const _Shot('02_signup', '/signup', signedOut: true, height: 1000),
   const _Shot('03_home', '/dashboard', height: 1500),
   _Shot('04_sales', '/sales', then: (t) => _tap(t, find.text('Café Majestic'))),
-  _Shot('05_invoice', '/sales', then: (t) async {
-    await _tap(t, find.text('Café Majestic'));
-    await _tap(t, find.byTooltip('Open invoice'));
-  }),
-  _Shot('06_payment', '/sales', then: (t) async {
-    await _tap(t, find.text('Overdue 3'));
-    await _tap(t, find.text('Restaurant Le Golfe'));
-    await _tap(t, find.text('Record payment'));
-  }),
-  _Shot('07_new_sale', '/sales', then: (t) async {
-    await _tap(t, find.text('New sale'));
-    await _tap(t, find.text('Select a customer'));
-    await _tap(t, find.text('Café Majestic'), last: true);
-    await _tap(t, find.text('Select a product'));
-    await _tap(t, find.textContaining("Huile d'olive"), last: true);
-    await _tap(t, find.text('Add'));
-  }),
+  _Shot(
+    '05_invoice',
+    '/sales',
+    then: (t) async {
+      await _tap(t, find.text('Café Majestic'));
+      await _tap(t, find.byTooltip('Open invoice'));
+    },
+  ),
+  _Shot(
+    '06_payment',
+    '/sales',
+    then: (t) async {
+      await _tap(t, find.text('Overdue 3'));
+      await _tap(t, find.text('Restaurant Le Golfe'));
+      await _tap(t, find.text('Record payment'));
+    },
+  ),
+  _Shot(
+    '07_new_sale',
+    '/sales',
+    then: (t) async {
+      await _tap(t, find.text('New sale'));
+      await _tap(t, find.text('Select a customer'));
+      await _tap(t, find.text('Café Majestic'), last: true);
+      await _tap(t, find.text('Select a product'));
+      await _tap(t, find.textContaining("Huile d'olive"), last: true);
+      await _tap(t, find.text('Add'));
+    },
+  ),
+  _Shot(
+    '08_stock',
+    '/products',
+    then: (t) => _tap(t, find.textContaining('Concentré de tomate')),
+  ),
+  _Shot(
+    '09_product',
+    '/products',
+    height: 1200,
+    then: (t) async {
+      await _tap(t, find.textContaining('Concentré de tomate'));
+      await _tap(t, find.byTooltip('Open product'));
+    },
+  ),
+  _Shot(
+    '10_new_product',
+    '/products',
+    height: 1600,
+    then: (t) => _tap(t, find.text('New product')),
+  ),
+  _Shot('11_categories', '/categories'),
+  _Shot('12_warehouses', '/warehouses'),
+  _Shot('13_movements', '/stock-movement'),
 ];
 
 void main() {
@@ -170,28 +225,38 @@ void main() {
 
         final key = GlobalKey();
         late ProviderContainer container;
-        await tester.pumpWidget(RepaintBoundary(
-          key: key,
-          child: ProviderScope(
-            overrides: [
-              apiClientProvider.overrideWithValue(client),
-              authNotifierProvider.overrideWith((ref) => _SignedIn(
-                  ref.read(loginUsecaseProvider),
-                  ref.read(authRepositoryProvider),
-                  shot.signedOut ? null : user)),
-            ],
-            child: const MyApp(),
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: ProviderScope(
+              overrides: [
+                apiClientProvider.overrideWithValue(client),
+                authNotifierProvider.overrideWith(
+                  (ref) => _SignedIn(
+                    ref.read(loginUsecaseProvider),
+                    ref.read(authRepositoryProvider),
+                    shot.signedOut ? null : user,
+                  ),
+                ),
+              ],
+              child: const MyApp(),
+            ),
           ),
-        ));
+        );
         await tester.pump();
-        container = ProviderScope.containerOf(tester.element(find.byType(MyApp)));
+        container = ProviderScope.containerOf(
+          tester.element(find.byType(MyApp)),
+        );
         await container
             .read(localeProvider.notifier)
             .setLocale(const Locale('en'));
         container.read(routerProvider).go(shot.route);
-        await tester.runAsync(() => precacheImage(
+        await tester.runAsync(
+          () => precacheImage(
             const AssetImage(AppLogo.asset),
-            tester.element(find.byType(MyApp))));
+            tester.element(find.byType(MyApp)),
+          ),
+        );
         await _settle(tester);
         if (shot.then != null) {
           await shot.then!(tester);

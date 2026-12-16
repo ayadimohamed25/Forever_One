@@ -12,6 +12,7 @@ import '../providers/product_provider.dart';
 import '../widgets/product_detail_body.dart';
 import '../widgets/product_form_route.dart';
 import 'stock_movement_page.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// One product on its own page (phones, deep links), Stitch "Product
 /// details": the cards of [ProductDetailBody], then Edit and Record
@@ -62,8 +63,7 @@ class ProductDetailPage extends ConsumerWidget {
         ),
       );
       if (confirmed != true || !context.mounted) return;
-      final error =
-          await ref.read(productListProvider.notifier).remove(p.id);
+      final error = await ref.read(productListProvider.notifier).remove(p.id);
       if (!context.mounted) return;
       if (error == null) {
         AppSnack.show(context, l10n.productDeleted);
@@ -71,7 +71,9 @@ class ProductDetailPage extends ConsumerWidget {
       } else {
         AppSnack.show(
           context,
-          error == 'PRODUCT_IN_USE' ? l10n.productInUse : errorText(error, l10n),
+          error == 'PRODUCT_IN_USE'
+              ? l10n.productInUse
+              : errorText(error, l10n),
           error: true,
         );
       }
@@ -96,37 +98,42 @@ class ProductDetailPage extends ConsumerWidget {
         actions: !loaded
             ? const []
             : [
-                AppRowMenu(actions: [
-                  AppMenuAction(
-                    label: l10n.edit,
-                    icon: Icons.edit_outlined,
-                    onTap: edit,
-                  ),
-                  AppMenuAction(
-                    label: l10n.delete,
-                    icon: Icons.delete_outline,
-                    destructive: true,
-                    onTap: remove,
-                  ),
-                ]),
+                AppRowMenu(
+                  actions: [
+                    AppMenuAction(
+                      label: l10n.edit,
+                      icon: Icons.edit_outlined,
+                      onTap: edit,
+                    ),
+                    AppMenuAction(
+                      label: l10n.delete,
+                      icon: Icons.delete_outline,
+                      destructive: true,
+                      onTap: remove,
+                    ),
+                  ],
+                ),
               ],
       ),
-      body: RefreshIndicator(
-        onRefresh: reload,
-        child: AppContentFrame(
-          maxWidth: 760,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              AppSpacing.sm,
-              AppSpacing.page,
-              24,
+      body: isDesktopLayout(context)
+          ? WebPage(main: [ProductDetailBody(productId: productId)])
+          : RefreshIndicator(
+              onRefresh: reload,
+              child: AppContentFrame(
+                maxWidth: 760,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.sm,
+                    AppSpacing.page,
+                    24,
+                  ),
+                  children: [ProductDetailBody(productId: productId)],
+                ),
+              ),
             ),
-            children: [ProductDetailBody(productId: productId)],
-          ),
-        ),
-      ),
-      bottomNavigationBar: !loaded
+      // The web header card has the two buttons.
+      bottomNavigationBar: !loaded || isDesktopLayout(context)
           ? null
           : Container(
               decoration: const BoxDecoration(

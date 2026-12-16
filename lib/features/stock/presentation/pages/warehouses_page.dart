@@ -48,12 +48,9 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     AppLocalizations l10n, {
     WarehouseEntity? existing,
   }) async {
-    final input = await screenNavigator(context)
-        .push<WarehouseInput>(
-          MaterialPageRoute(
-            builder: (_) => WarehouseFormPage(existing: existing),
-          ),
-        );
+    final input = await screenNavigator(context).push<WarehouseInput>(
+      MaterialPageRoute(builder: (_) => WarehouseFormPage(existing: existing)),
+    );
     if (input == null) return;
 
     if (existing == null) {
@@ -98,37 +95,60 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
   }
 
   // Order: name, information, amounts, Status, ⋮.
-  List<AppTableColumn<WarehouseEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<WarehouseEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.warehouse,
       sortValue: (w) => w.name.toLowerCase(),
-      cell: (w) => Builder(builder: (context) {
-        if (!AppTableWidth.isPhone(context)) {
-          return AppCellText(w.name,
-              strong: true, maxLines: 2, sub: w.location);
-        }
-        // Phones (Stitch "Warehouses"): name, place, then the manager.
-        final grey = AppTheme.font(size: 15, color: AppColors.textSecondary);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(w.name,
+      cell: (w) => Builder(
+        builder: (context) {
+          if (!AppTableWidth.isPhone(context)) {
+            return AppCellText(
+              w.name,
+              strong: true,
+              maxLines: 2,
+              sub: web ? null : w.location,
+            );
+          }
+          // Phones (Stitch "Warehouses"): name, place, then the manager.
+          final grey = AppTheme.font(size: 15, color: AppColors.textSecondary);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                w.name,
                 maxLines: 2,
-                style: AppTheme.font(size: 17, weight: FontWeight.w600)),
-            if ((w.location ?? '').trim().isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(w.location!, maxLines: 1, style: grey),
+                style: AppTheme.font(size: 17, weight: FontWeight.w600),
+              ),
+              if ((w.location ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(w.location!, maxLines: 1, style: grey),
+              ],
+              if ((w.managerName ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${l10n.manager} · ${w.managerName}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: grey,
+                ),
+              ],
             ],
-            if ((w.managerName ?? '').trim().isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text('${l10n.manager} · ${w.managerName}',
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: grey),
-            ],
-          ],
-        );
-      }),
+          );
+        },
+      ),
     ),
+    if (web)
+      AppTableColumn(
+        label: l10n.location,
+        measure: (w) => w.location ?? '—',
+        sortValue: (w) => (w.location ?? '').toLowerCase(),
+        cell: (w) =>
+            AppCellText(w.location ?? '—', color: AppColors.textSecondary),
+      ),
     AppTableColumn(
       label: l10n.manager,
       showFrom: 760,
@@ -161,10 +181,14 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                 children: [
                   AppCellText(formatDT(w.stockValue), numeric: true),
                   const SizedBox(height: 2),
-                  Text(l10n.productsCount(w.productCount),
-                      maxLines: 1,
-                      style: AppTheme.font(
-                          size: 15, color: AppColors.textSecondary)),
+                  Text(
+                    l10n.productsCount(w.productCount),
+                    maxLines: 1,
+                    style: AppTheme.font(
+                      size: 15,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
       ),
@@ -238,7 +262,13 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               subtitle: subtitle,
               icon: Icons.warehouse_outlined,
               color: AppColors.stock,
-              actions: [],
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: () => _openForm(l10n),
+                    label: l10n.newWarehouse,
+                  ),
+              ],
             ),
       body: state.isLoading && state.warehouses.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -263,7 +293,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               onRefresh: () => ref.read(warehouseListProvider.notifier).load(),
               child: AppDataTable<WarehouseEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.warehouses,
                 initialSortColumn: 0,
                 phoneLeading: (_) => Container(
@@ -273,8 +303,11 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                     color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(AppRadius.card),
                   ),
-                  child: const Icon(Icons.warehouse_outlined,
-                      color: AppColors.primary, size: 26),
+                  child: const Icon(
+                    Icons.warehouse_outlined,
+                    color: AppColors.primary,
+                    size: 26,
+                  ),
                 ),
                 onRowTap: (w) => _openForm(l10n, existing: w),
                 rowMenu: (w) => _rowMenu(w, l10n),
@@ -289,7 +322,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                     AppFilterOption(l10n.inactive, (w) => !w.isActive),
                   ],
                 ),
-                onAdd: () => _openForm(l10n),
+                onAdd: isDesktopLayout(context) ? null : () => _openForm(l10n),
                 addLabel: l10n.warehouse,
               ),
             ),

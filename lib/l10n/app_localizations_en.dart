@@ -2393,4 +2393,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openInvoice => 'Open invoice';
+
+  @override
+  String get colType => 'Type';
+
+  @override
+  String get colSource => 'Source';
+
+  @override
+  String get openProduct => 'Open product';
 }

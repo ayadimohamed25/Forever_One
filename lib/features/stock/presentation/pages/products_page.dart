@@ -19,6 +19,7 @@ import 'product_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/app_destinations.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
@@ -59,7 +60,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     if (input == null) return;
     final saved = await ref.read(productListProvider.notifier).add(input);
     if (mounted && (saved?.sku ?? '').isNotEmpty) {
-      _showSnack(AppLocalizations.of(context)!.productSavedWithCode(saved!.sku!));
+      _showSnack(
+        AppLocalizations.of(context)!.productSavedWithCode(saved!.sku!),
+      );
     }
   }
 
@@ -124,23 +127,20 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   /// product whose barcode or SKU is the code (all products, whatever the
   /// category filter).
   Future<void> _scan(AppLocalizations l10n) async {
-    final code = await screenNavigator(context).push<String>(
-      MaterialPageRoute(builder: (_) => const BarcodeScanPage()),
-    );
+    final code = await screenNavigator(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanPage()));
     if (code == null || !mounted) return;
     final result = await ref
         .read(productRepositoryProvider)
         .getProducts(search: code, activeOnly: false);
     if (!mounted) return;
-    final found = result.fold<ProductEntity?>(
-      (_) => null,
-      (list) {
-        for (final p in list) {
-          if (p.barcode?.trim() == code || p.sku?.trim() == code) return p;
-        }
-        return null;
-      },
-    );
+    final found = result.fold<ProductEntity?>((_) => null, (list) {
+      for (final p in list) {
+        if (p.barcode?.trim() == code || p.sku?.trim() == code) return p;
+      }
+      return null;
+    });
     if (found == null) {
       _showSnack(l10n.noProductForCode(code), isError: true);
       return;
@@ -149,7 +149,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   }
 
   Future<void> _openCategories() async {
-    await screenNavigator(context).push(MaterialPageRoute(builder: (_) => const CategoriesPage()));
+    await screenNavigator(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const CategoriesPage()));
     if (mounted) {
       ref.read(categoryListProvider.notifier).load();
       ref.read(productListProvider.notifier).load();
@@ -184,7 +186,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   // Order: name, information, amounts (there is no status column here; the
   // stock figure carries its own colour).
-  List<AppTableColumn<ProductEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<ProductEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.product,
       sortValue: (p) => p.name.toLowerCase(),
@@ -250,7 +255,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     ),
     AppTableColumn(
       label: l10n.supplier,
-      showFrom: 760,
+      // Web: still there beside the detail panel (Stitch).
+      showFrom: web ? 690 : 760,
       maxWidth: 200,
       measure: (p) => p.supplierName ?? '—',
       sortValue: (p) => (p.supplierName ?? '').toLowerCase(),
@@ -328,6 +334,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       sortValue: (p) => _priceTtc(p),
       cell: (p) => AppCellText(formatDT(_priceTtc(p)), numeric: true),
     ),
+    if (web)
+      AppTableColumn(
+        label: l10n.status,
+        chip: true,
+        measure: (p) => _status(p).label(l10n),
+        sortValue: (p) => _status(p).index,
+        cell: (p) => AppStatusPill(_status(p)),
+      ),
   ];
 
   Widget _rowMenu(ProductEntity p, AppLocalizations l10n) => AppRowMenu(
@@ -381,16 +395,22 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               },
             )
           : AppPageHeader(
-              title: l10n.products,
+              title: isDesktopLayout(context)
+                  ? appDestinations[2].sidebarLabel(l10n)
+                  : l10n.products,
               subtitle: subtitle,
               icon: Icons.inventory_2_outlined,
               color: AppColors.stock,
+              // The web sidebar has Categories; the page's action is New.
               actions: [
-                AppHeaderAction(
-                  icon: Icons.category_outlined,
-                  tooltip: l10n.categories,
-                  onTap: _openCategories,
-                ),
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(onPressed: _create, label: l10n.newProduct)
+                else
+                  AppHeaderAction(
+                    icon: Icons.category_outlined,
+                    tooltip: l10n.categories,
+                    onTap: _openCategories,
+                  ),
               ],
             ),
       body: Column(
@@ -420,7 +440,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     onRefresh: () =>
                         ref.read(productListProvider.notifier).load(),
                     child: AppDataTable<ProductEntity>(
-                fabCompact: _fabCompact,
+                      fabCompact: _fabCompact,
                       // Category chips scroll with the list, under the
                       // search field (phones) and above the figures.
                       header: [
@@ -444,7 +464,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                             ),
                           ),
                       ],
-                      columns: _columns(l10n),
+                      columns: _columns(l10n, web: isDesktopLayout(context)),
                       rows: state.products,
                       phoneTitle: l10n.stock,
                       phoneCount: l10n.productsCount(state.products.length),
@@ -523,7 +543,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                                     .load(),
                               ),
                             ),
-                      onAdd: _create,
+                      onAdd: isDesktopLayout(context) ? null : _create,
                       addLabel: l10n.product,
                     ),
                   ),

@@ -727,5 +727,8 @@
   "leavePage": "Quitter",
   "pagePrevious": "Précédent",
   "pageNext": "Suivant",
-  "openInvoice": "Ouvrir la facture"
+  "openInvoice": "Ouvrir la facture",
+  "colType": "Type",
+  "colSource": "Origine",
+  "openProduct": "Ouvrir le produit"
 }

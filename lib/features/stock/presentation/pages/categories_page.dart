@@ -44,12 +44,9 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   Future<void> _openForm({CategoryEntity? existing}) async {
-    final result = await screenNavigator(context)
-        .push<CategoryFormResult>(
-          MaterialPageRoute(
-            builder: (_) => CategoryFormPage(existing: existing),
-          ),
-        );
+    final result = await screenNavigator(context).push<CategoryFormResult>(
+      MaterialPageRoute(builder: (_) => CategoryFormPage(existing: existing)),
+    );
     if (result == null) return;
 
     if (existing == null) {
@@ -112,7 +109,10 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   // Category (colour dot + name, description under) | Products | ⋮.
-  List<AppTableColumn<CategoryEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<CategoryEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.category,
       sortValue: (c) => c.name.toLowerCase(),
@@ -125,12 +125,23 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               c.name,
               strong: true,
               maxLines: 2,
-              sub: (c.description ?? '').trim().isEmpty ? null : c.description,
+              sub: web || (c.description ?? '').trim().isEmpty
+                  ? null
+                  : c.description,
             ),
           ),
         ],
       ),
     ),
+    if (web)
+      AppTableColumn(
+        label: l10n.description,
+        measure: (c) => c.description ?? '',
+        maxWidth: 520,
+        sortValue: (c) => (c.description ?? '').toLowerCase(),
+        cell: (c) =>
+            AppCellText(c.description ?? '—', color: AppColors.textSecondary),
+      ),
     AppTableColumn(
       label: l10n.colProducts,
       numeric: true,
@@ -140,13 +151,16 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
       // Phones: "4 products" (no column title there).
       cell: (c) => Builder(
         builder: (context) => AppTableWidth.isPhone(context)
-            ? Text(l10n.productsCount(c.productCount),
+            ? Text(
+                l10n.productsCount(c.productCount),
                 maxLines: 1,
                 style: AppTheme.font(
-                    size: 16,
-                    weight: FontWeight.w500,
-                    tabularFigures: true,
-                    color: AppColors.textSecondary))
+                  size: 16,
+                  weight: FontWeight.w500,
+                  tabularFigures: true,
+                  color: AppColors.textSecondary,
+                ),
+              )
             : AppCellText('${c.productCount}', numeric: true),
       ),
     ),
@@ -208,7 +222,13 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                   : '${state.categories.length} ${l10n.categories.toLowerCase()}',
               icon: Icons.category_outlined,
               color: AppColors.accent,
-              actions: [],
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: () => _openForm(),
+                    label: l10n.newCategory,
+                  ),
+              ],
             ),
       body: state.isLoading && state.categories.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -234,14 +254,14 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               onRefresh: () => ref.read(categoryListProvider.notifier).load(),
               child: AppDataTable<CategoryEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.categories,
                 initialSortColumn: 0,
                 onRowTap: _openStock,
                 rowMenu: (c) => _rowMenu(c, l10n),
                 searchText: (c) => '${c.name} ${c.description ?? ''}',
                 searchHint: l10n.searchCategories,
-                onAdd: () => _openForm(),
+                onAdd: isDesktopLayout(context) ? null : () => _openForm(),
                 addLabel: l10n.category,
               ),
             ),

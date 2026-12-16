@@ -173,13 +173,28 @@ class WebLineTable extends StatelessWidget {
     required this.headers,
     required this.widths,
     required this.rows,
+    this.left = const {},
   });
 
   final List<String> headers;
 
-  /// Widths of every column after the first.
-  final List<double> widths;
+  /// Widths of every column after the first; null takes a share of the rest.
+  final List<double?> widths;
+
+  /// Columns after the first that hold words, not figures.
+  final Set<int> left;
   final List<List<Widget>> rows;
+
+  // A column of words stands clear of the figures before it.
+  Widget _cell(int i, Widget child) => Padding(
+    padding: EdgeInsets.only(left: left.contains(i) ? 24 : 0),
+    child: Align(
+      alignment: left.contains(i)
+          ? Alignment.centerLeft
+          : Alignment.centerRight,
+      child: child,
+    ),
+  );
 
   Widget _row(List<Widget> cells, {Color? color, double height = 56}) =>
       Container(
@@ -193,10 +208,9 @@ class WebLineTable extends StatelessWidget {
           children: [
             Expanded(child: cells.first),
             for (var i = 1; i < cells.length; i++)
-              SizedBox(
-                width: widths[i - 1],
-                child: Align(alignment: Alignment.centerRight, child: cells[i]),
-              ),
+              widths[i - 1] == null
+                  ? Expanded(child: _cell(i, cells[i]))
+                  : SizedBox(width: widths[i - 1], child: _cell(i, cells[i])),
           ],
         ),
       );
