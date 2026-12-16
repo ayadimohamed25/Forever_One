@@ -12,6 +12,7 @@ import '../providers/product_provider.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Tunisian VAT rates.
 const _vatRates = [0.0, 7.0, 13.0, 19.0];
@@ -27,7 +28,7 @@ class ProductFormPage extends ConsumerStatefulWidget {
   ConsumerState<ProductFormPage> createState() => _ProductFormPageState();
 }
 
-class _ProductFormPageState extends ConsumerState<ProductFormPage> {
+class _ProductFormPageState extends ConsumerState<ProductFormPage> with UnsavedChanges<ProductFormPage> {
   late final TextEditingController skuController;
   late final TextEditingController barcodeController;
   late final TextEditingController nameController;
@@ -49,6 +50,27 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
   bool get isEdit => widget.existing != null;
   bool get canSave => nameController.text.trim().isNotEmpty;
+
+  @override
+  List<Object?> get formValues => [
+    categoryId,
+    supplierId,
+    vatRate,
+    isActive,
+    skuController.text,
+    barcodeController.text,
+    nameController.text,
+    descriptionController.text,
+    priceController.text,
+    costController.text,
+    minController.text,
+    maxController.text,
+    shelfController.text,
+    unitController.text,
+    purchaseUnitController.text,
+    unitsPerPurchaseController.text,
+    notesController.text,
+  ];
 
   @override
   void initState() {
@@ -89,6 +111,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       ref.read(categoryListProvider.notifier).load();
       ref.read(supplierListProvider.notifier).load();
     });
+    markClean();
   }
 
   @override

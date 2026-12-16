@@ -154,7 +154,6 @@
   "orderUnits": "Commander {units} unités",
   "rupture": "Rupture",
   "soon": "Bientôt",
-  "ok": "OK",
   "noDormantProducts": "Aucun produit dormant",
   "allProductsSelling": "Tous vos produits se vendent régulièrement",
   "neverSold": "Jamais vendu",
@@ -649,7 +648,7 @@
   ,"decrease": "Diminuer"
   ,"increase": "Augmenter"
   ,"chooseAction": "Choisir"
-  ,"searchByNameOrCode": "Rechercher par nom ou code"
+  ,"searchByNameOrCode": "Nom ou code"
   ,"productCode": "Code produit"
   ,"minimumN": "Minimum {count}"
   ,"unitsOf": "{unit} de {count}"
@@ -739,5 +738,12 @@
   "perDayRate": "{value}/jour",
   "colAction": "Action",
   "colDetails": "Détails",
-  "colDateTime": "Date et heure"
+  "colDateTime": "Date et heure",
+  "colInvoice": "Facture",
+  "colOrder": "Commande",
+  "alertsOverdueCustomers": "{count, plural, =1{1 client en retard} other{{count} clients en retard}}",
+  "alertsLateDeliveries": "{count, plural, =1{1 livraison en retard} other{{count} livraisons en retard}}",
+  "alertsOverLimit": "{count, plural, =1{1 client au-dessus du plafond} other{{count} clients au-dessus du plafond}}",
+  "alertsSupplierBills": "{count, plural, =1{1 facture fournisseur à payer} other{{count} factures fournisseur à payer}}",
+  "alertsExpectedDeliveries": "{count, plural, =1{1 livraison attendue} other{{count} livraisons attendues}}"
 }

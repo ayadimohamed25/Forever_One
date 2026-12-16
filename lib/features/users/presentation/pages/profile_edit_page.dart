@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page form for the signed-in user's own details. Saves directly and
 /// pops with `true` on success, so the profile page can confirm it.
@@ -23,7 +24,7 @@ class ProfileEditPage extends ConsumerStatefulWidget {
   ConsumerState<ProfileEditPage> createState() => _ProfileEditPageState();
 }
 
-class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
+class _ProfileEditPageState extends ConsumerState<ProfileEditPage> with UnsavedChanges<ProfileEditPage> {
   late final TextEditingController nameController;
   late final TextEditingController emailController;
   late final TextEditingController phoneController;
@@ -32,12 +33,20 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
   bool get canSave => emailController.text.trim().isNotEmpty && !isSaving;
 
   @override
+  List<Object?> get formValues => [
+    nameController.text,
+    emailController.text,
+    phoneController.text,
+  ];
+
+  @override
   void initState() {
     super.initState();
     nameController = TextEditingController(text: widget.user.fullName ?? '');
     emailController = TextEditingController(text: widget.user.email)
       ..addListener(() => setState(() {}));
     phoneController = TextEditingController(text: widget.user.phone ?? '');
+    markClean();
   }
 
   @override

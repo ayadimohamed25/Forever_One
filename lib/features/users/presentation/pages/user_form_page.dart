@@ -9,6 +9,7 @@ import '../../domain/repositories/user_repository.dart';
 import '../widgets/user_roles.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page user form. Pops with a [UserInput] on save, or null when the
 /// user backs out. The password field only appears when creating a user —
@@ -22,7 +23,7 @@ class UserFormPage extends StatefulWidget {
   State<UserFormPage> createState() => _UserFormPageState();
 }
 
-class _UserFormPageState extends State<UserFormPage> {
+class _UserFormPageState extends State<UserFormPage> with UnsavedChanges<UserFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController emailController;
   late final TextEditingController phoneController;
@@ -38,6 +39,16 @@ class _UserFormPageState extends State<UserFormPage> {
       (isEdit || passwordController.text.length >= 8);
 
   @override
+  List<Object?> get formValues => [
+    role,
+    isActive,
+    nameController.text,
+    emailController.text,
+    phoneController.text,
+    passwordController.text,
+  ];
+
+  @override
   void initState() {
     super.initState();
     final e = widget.existing;
@@ -49,6 +60,7 @@ class _UserFormPageState extends State<UserFormPage> {
       ..addListener(() => setState(() {}));
     role = e?.role ?? 'employee';
     isActive = e?.isActive ?? true;
+    markClean();
   }
 
   @override

@@ -9,6 +9,9 @@ class PurchaseModel {
     return PurchaseEntity(
       id: '${json['id']}',
       supplierName: '${json['supplier_name'] ?? ''}',
+      supplierId: json['supplier_id']?.toString(),
+      warehouseId: json['warehouse_id']?.toString(),
+      notes: json['notes']?.toString(),
       reference: json['reference']?.toString(),
       number: json['number']?.toString(),
       subtotalHt: _d(json['subtotal_ht']),

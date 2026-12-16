@@ -457,9 +457,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soon => 'Soon';
 
   @override
-  String get ok => 'OK';
-
-  @override
   String get noDormantProducts => 'No dormant products';
 
   @override
@@ -2126,7 +2123,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseAction => 'Choose';
 
   @override
-  String get searchByNameOrCode => 'Search by name or scan a code';
+  String get searchByNameOrCode => 'Search name or code';
 
   @override
   String get productCode => 'Product code';
@@ -2431,4 +2428,65 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colDateTime => 'Date and time';
+
+  @override
+  String get colInvoice => 'Invoice';
+
+  @override
+  String get colOrder => 'Order';
+
+  @override
+  String alertsOverdueCustomers(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue customers',
+      one: '1 overdue customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsLateDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count late deliveries',
+      one: '1 late delivery',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOverLimit(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers over credit limit',
+      one: '1 customer over credit limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsSupplierBills(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count supplier bills due',
+      one: '1 supplier bill due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsExpectedDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deliveries expected',
+      one: '1 delivery expected',
+    );
+    return '$_temp0';
+  }
 }

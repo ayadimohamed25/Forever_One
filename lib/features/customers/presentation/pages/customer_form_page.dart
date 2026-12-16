@@ -8,6 +8,7 @@ import '../../domain/entities/customer_entity.dart';
 import '../../domain/repositories/customer_repository.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page customer form. Pops with a [CustomerInput] on save, or null
 /// when the user backs out.
@@ -20,7 +21,7 @@ class CustomerFormPage extends StatefulWidget {
   State<CustomerFormPage> createState() => _CustomerFormPageState();
 }
 
-class _CustomerFormPageState extends State<CustomerFormPage> {
+class _CustomerFormPageState extends State<CustomerFormPage> with UnsavedChanges<CustomerFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController taxIdController;
   late final TextEditingController phoneController;
@@ -33,6 +34,19 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
 
   bool get isEdit => widget.existing != null;
   bool get canSave => nameController.text.trim().isNotEmpty;
+
+  @override
+  List<Object?> get formValues => [
+    type,
+    nameController.text,
+    taxIdController.text,
+    phoneController.text,
+    emailController.text,
+    addressController.text,
+    creditLimitController.text,
+    termsController.text,
+    notesController.text,
+  ];
 
   @override
   void initState() {
@@ -52,6 +66,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     );
     notesController = TextEditingController(text: e?.notes ?? '');
     type = e?.customerType ?? CustomerType.company;
+    markClean();
   }
 
   @override

@@ -18,6 +18,7 @@ import '../../domain/entities/sale_line_entity.dart';
 import '../providers/sale_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 class CreateSalePage extends ConsumerStatefulWidget {
   /// When set, the page edits that sale instead of creating a new one.
@@ -29,7 +30,7 @@ class CreateSalePage extends ConsumerStatefulWidget {
   ConsumerState<CreateSalePage> createState() => _CreateSalePageState();
 }
 
-class _CreateSalePageState extends ConsumerState<CreateSalePage> {
+class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedChanges<CreateSalePage> {
   String? customerId;
   String? warehouseId;
   String? lineProductId;
@@ -43,6 +44,17 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
   final List<SaleLineEntity> lines = [];
 
   bool get isEditing => widget.existingSaleId != null;
+
+  @override
+  List<Object?> get formValues => [
+    customerId,
+    warehouseId,
+    lineProductId,
+    referenceController.text,
+    notesController.text,
+    qtyController.text,
+    for (final l in lines) (l.productId, l.quantity, l.unitPrice),
+  ];
 
   @override
   void initState() {
@@ -59,12 +71,17 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
         if (!mounted) return;
         result.fold((_) {}, (detail) {
           setState(() {
+            customerId = detail.sale.customerId;
+            warehouseId = detail.sale.warehouseId;
             referenceController.text = detail.sale.reference ?? '';
+            notesController.text = detail.sale.notes ?? '';
             lines.addAll(detail.lines);
           });
+          markClean();
         });
       }
     });
+    markClean();
   }
 
   @override
@@ -228,7 +245,9 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
     if (warehouseId == null && activeWarehouses.length == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && warehouseId == null) {
+          final untouched = !isDirty;
           setState(() => warehouseId = activeWarehouses.first.id);
+          if (untouched) markClean();
         }
       });
     }

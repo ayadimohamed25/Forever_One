@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 class CreatePurchasePage extends ConsumerStatefulWidget {
   /// When set, the page edits that purchase instead of creating a new one.
@@ -27,7 +28,7 @@ class CreatePurchasePage extends ConsumerStatefulWidget {
   ConsumerState<CreatePurchasePage> createState() => _CreatePurchasePageState();
 }
 
-class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
+class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with UnsavedChanges<CreatePurchasePage> {
   String? supplierId;
   String? warehouseId;
   String status = 'received';
@@ -40,6 +41,16 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
   final List<PurchaseLineEntity> lines = [];
 
   bool get isEditing => widget.existingPurchaseId != null;
+
+  @override
+  List<Object?> get formValues => [
+    supplierId,
+    warehouseId,
+    status,
+    referenceController.text,
+    notesController.text,
+    for (final l in lines) (l.productId, l.quantity, l.unitCost),
+  ];
 
   @override
   void initState() {
@@ -56,13 +67,18 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
         if (!mounted) return;
         result.fold((_) {}, (detail) {
           setState(() {
+            supplierId = detail.purchase.supplierId;
+            warehouseId = detail.purchase.warehouseId;
             referenceController.text = detail.purchase.reference ?? '';
+            notesController.text = detail.purchase.notes ?? '';
             status = detail.purchase.status;
             lines.addAll(detail.lines);
           });
+          markClean();
         });
       }
     });
+    markClean();
   }
 
   @override
@@ -205,7 +221,9 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
     if (warehouseId == null && activeWarehouses.length == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && warehouseId == null) {
+          final untouched = !isDirty;
           setState(() => warehouseId = activeWarehouses.first.id);
+          if (untouched) markClean();
         }
       });
     }

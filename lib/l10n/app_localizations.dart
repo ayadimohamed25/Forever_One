@@ -938,12 +938,6 @@ abstract class AppLocalizations {
   /// **'Soon'**
   String get soon;
 
-  /// No description provided for @ok.
-  ///
-  /// In en, this message translates to:
-  /// **'OK'**
-  String get ok;
-
   /// No description provided for @noDormantProducts.
   ///
   /// In en, this message translates to:
@@ -3737,7 +3731,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByNameOrCode.
   ///
   /// In en, this message translates to:
-  /// **'Search by name or scan a code'**
+  /// **'Search name or code'**
   String get searchByNameOrCode;
 
   /// No description provided for @productCode.
@@ -4255,6 +4249,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Date and time'**
   String get colDateTime;
+
+  /// No description provided for @colInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get colInvoice;
+
+  /// No description provided for @colOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get colOrder;
+
+  /// No description provided for @alertsOverdueCustomers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 overdue customer} other{{count} overdue customers}}'**
+  String alertsOverdueCustomers(num count);
+
+  /// No description provided for @alertsLateDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 late delivery} other{{count} late deliveries}}'**
+  String alertsLateDeliveries(num count);
+
+  /// No description provided for @alertsOverLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 customer over credit limit} other{{count} customers over credit limit}}'**
+  String alertsOverLimit(num count);
+
+  /// No description provided for @alertsSupplierBills.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 supplier bill due} other{{count} supplier bills due}}'**
+  String alertsSupplierBills(num count);
+
+  /// No description provided for @alertsExpectedDeliveries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 delivery expected} other{{count} deliveries expected}}'**
+  String alertsExpectedDeliveries(num count);
 }
 
 class _AppLocalizationsDelegate

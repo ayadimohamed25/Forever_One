@@ -459,9 +459,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get soon => 'Bientôt';
 
   @override
-  String get ok => 'OK';
-
-  @override
   String get noDormantProducts => 'Aucun produit dormant';
 
   @override
@@ -2135,7 +2132,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chooseAction => 'Choisir';
 
   @override
-  String get searchByNameOrCode => 'Rechercher par nom ou code';
+  String get searchByNameOrCode => 'Nom ou code';
 
   @override
   String get productCode => 'Code produit';
@@ -2443,4 +2440,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get colDateTime => 'Date et heure';
+
+  @override
+  String get colInvoice => 'Facture';
+
+  @override
+  String get colOrder => 'Commande';
+
+  @override
+  String alertsOverdueCustomers(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients en retard',
+      one: '1 client en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsLateDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count livraisons en retard',
+      one: '1 livraison en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOverLimit(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients au-dessus du plafond',
+      one: '1 client au-dessus du plafond',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsSupplierBills(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factures fournisseur à payer',
+      one: '1 facture fournisseur à payer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsExpectedDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count livraisons attendues',
+      one: '1 livraison attendue',
+    );
+    return '$_temp0';
+  }
 }

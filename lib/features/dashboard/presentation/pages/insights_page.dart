@@ -16,6 +16,7 @@ import '../../../stock/domain/entities/dormant_product_entity.dart';
 import '../../../stock/domain/entities/stock_forecast_entity.dart';
 import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/prediction_provider.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
@@ -36,14 +37,18 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   void _openProduct(String id) {
-    screenNavigator(
+    openScreen(
       context,
-    ).push(MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)));
+      '/products/$id',
+      (_) => ProductDetailPage(productId: id),
+    );
   }
 
   void _openCustomer(String id) {
-    screenNavigator(context).push(
-      MaterialPageRoute(builder: (_) => CustomerDetailPage(customerId: id)),
+    openScreen(
+      context,
+      '/customers/$id',
+      (_) => CustomerDetailPage(customerId: id),
     );
   }
 
@@ -91,13 +96,14 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             ),
             // Tabs side by side on the left, aligned with the table below.
             child: AppContentFrame(
-              maxWidth: 1248,
+              maxWidth: 1280,
               child: Padding(
                 padding: EdgeInsets.only(
-                  left:
-                      isDesktopLayout(context)
+                  left: isDesktopLayout(context)
+                      // The label's own 16px makes up the content's 24.
                       ? 8
                       : 0,
+                  right: isDesktopLayout(context) ? 24 : 0,
                 ),
                 child: TabBar(
                   isScrollable: true,
@@ -330,7 +336,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     label: l10n.statusReorderSoon,
                     tone: AppStatusTone.warning,
                   ),
-          _ => AppPillBox(label: l10n.ok, tone: AppStatusTone.success),
+          _ => const AppStatusPill(AppStatus.inStock),
         };
         return AppPressable(
           onTap: () => _openProduct(f.productId),
@@ -420,7 +426,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         f.currentStock <= f.minThreshold
             ? l10n.statusLowStock
             : l10n.statusReorderSoon,
-      _ => l10n.ok,
+      _ => l10n.statusInStock,
     };
 
     final web = isDesktopLayout(context);

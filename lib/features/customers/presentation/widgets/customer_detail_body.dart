@@ -21,6 +21,7 @@ import 'customer_form_route.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/customer_detail_page.dart';
+import '../../../../core/router/screen_routes.dart';
 
 /// Everything about one customer, shared by the side panel (wide list) and
 /// the full detail page (phones), so there is one way to show a customer.
@@ -82,16 +83,12 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     CustomerEntity c,
     AppLocalizations l10n,
   ) async {
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentPage(
+    await openScreen(context, '/sales/${s.id}/payment', (_) => PaymentPage(
           saleId: s.id,
           party: c.name,
           reference: s.displayNumber,
           dueDate: s.dueDate,
-        ),
-      ),
-    );
+        ));
     if (!mounted) return;
     widget.onChanged?.call();
     _load();
@@ -230,11 +227,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
             IconButton(
               tooltip: l10n.openCustomer,
               visualDensity: VisualDensity.compact,
-              onPressed: () => screenNavigator(context).push(
-                MaterialPageRoute(
-                  builder: (_) => CustomerDetailPage(customerId: c.id),
-                ),
-              ),
+              onPressed: () => openScreen(context, '/customers/${c.id}', (_) => CustomerDetailPage(customerId: c.id)),
               icon: const Icon(
                 Icons.open_in_full,
                 size: 16,

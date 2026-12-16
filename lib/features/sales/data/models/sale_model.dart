@@ -7,6 +7,9 @@ class SaleModel {
     return SaleEntity(
       id: '${json['id']}',
       customerName: '${json['customer_name'] ?? ''}',
+      customerId: json['customer_id']?.toString(),
+      warehouseId: json['warehouse_id']?.toString(),
+      notes: json['notes']?.toString(),
       reference: json['reference']?.toString(),
       number: json['number']?.toString(),
       subtotalHt: _d(json['subtotal_ht']),

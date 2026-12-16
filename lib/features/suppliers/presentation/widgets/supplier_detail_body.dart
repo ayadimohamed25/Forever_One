@@ -21,6 +21,7 @@ import '../providers/supplier_provider.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/supplier_detail_page.dart';
+import '../../../../core/router/screen_routes.dart';
 
 /// Everything about one supplier, shared by the side panel (wide list) and
 /// the full detail page (phones). [compact] = panel.
@@ -74,15 +75,11 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
     SupplierEntity s,
     AppLocalizations l10n,
   ) async {
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentPage(
+    await openScreen(context, '/purchases/${p.id}/payment', (_) => PaymentPage(
           purchaseId: p.id,
           party: s.name,
           reference: p.displayNumber,
-        ),
-      ),
-    );
+        ));
     if (!mounted) return;
     widget.onChanged?.call();
     _load();
@@ -181,11 +178,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
             IconButton(
               tooltip: l10n.openSupplier,
               visualDensity: VisualDensity.compact,
-              onPressed: () => screenNavigator(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SupplierDetailPage(supplierId: s.id),
-                ),
-              ),
+              onPressed: () => openScreen(context, '/suppliers/${s.id}', (_) => SupplierDetailPage(supplierId: s.id)),
               icon: const Icon(
                 Icons.open_in_full,
                 size: 16,

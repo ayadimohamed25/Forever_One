@@ -164,7 +164,6 @@
   "@orderUnits": { "placeholders": { "units": { "type": "int" } } },
   "rupture": "Out of stock",
   "soon": "Soon",
-  "ok": "OK",
   "noDormantProducts": "No dormant products",
   "allProductsSelling": "All your products are selling regularly",
   "neverSold": "Never sold",
@@ -704,7 +703,7 @@
   ,"decrease": "Decrease"
   ,"increase": "Increase"
   ,"chooseAction": "Choose"
-  ,"searchByNameOrCode": "Search by name or scan a code"
+  ,"searchByNameOrCode": "Search name or code"
   ,"productCode": "Product code"
   ,"minimumN": "Minimum {count}"
   ,"@minimumN": { "placeholders": { "count": { "type": "int" } } }
@@ -804,5 +803,12 @@
   "perDayRate": "{value}/day",
   "colAction": "Action",
   "colDetails": "Details",
-  "colDateTime": "Date and time"
+  "colDateTime": "Date and time",
+  "colInvoice": "Invoice",
+  "colOrder": "Order",
+  "alertsOverdueCustomers": "{count, plural, =1{1 overdue customer} other{{count} overdue customers}}",
+  "alertsLateDeliveries": "{count, plural, =1{1 late delivery} other{{count} late deliveries}}",
+  "alertsOverLimit": "{count, plural, =1{1 customer over credit limit} other{{count} customers over credit limit}}",
+  "alertsSupplierBills": "{count, plural, =1{1 supplier bill due} other{{count} supplier bills due}}",
+  "alertsExpectedDeliveries": "{count, plural, =1{1 delivery expected} other{{count} deliveries expected}}"
 }

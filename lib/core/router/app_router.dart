@@ -25,6 +25,7 @@ import '../../shared/widgets/app_tabs_scaffold.dart';
 import '../../shared/widgets/splash_page.dart';
 import 'app_destinations.dart';
 import 'auth_redirect.dart';
+import 'screen_routes.dart';
 
 /// Re-runs the router's redirect whenever the session status changes
 /// (restored, signed in, signed out, token rejected).
@@ -55,6 +56,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     (_, _) => refresh.ping(),
   );
   ref.onDispose(refresh.dispose);
+
+  // A page pushed on a section shows its own URL (see screen_routes.dart).
+  GoRouter.optionURLReflectsImperativeAPIs = true;
 
   return GoRouter(
     initialLocation: splashRoute,
@@ -89,8 +93,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       //   └─ the other screens (no bottom bar; phones push them from More)
       ShellRoute(
         navigatorKey: sectionNavigatorKeys[0],
-        builder: (context, state, child) =>
-            AppShell(location: state.uri.toString(), child: child),
+        builder: (context, state, child) => AppShell(
+          location: state.uri.toString(),
+          shownLocation: topLocation(GoRouter.of(context)),
+          child: child,
+        ),
         routes: [
           StatefulShellRoute.indexedStack(
             builder: (context, state, navigationShell) =>
@@ -123,6 +130,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           _page('/audit', const AuditPage()),
           _page('/users', const UsersPage()),
           _page('/profile', const ProfilePage()),
+          // Detail pages and forms, over any section.
+          ...screenRoutes(ref),
         ],
       ),
     ],

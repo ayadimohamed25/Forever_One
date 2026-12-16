@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/supplier_detail_body.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class SuppliersPage extends ConsumerStatefulWidget {
   const SuppliersPage({super.key});
@@ -100,9 +101,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
       setState(() => selectedId = s.id);
       return;
     }
-    await screenNavigator(context).push(
-      MaterialPageRoute(builder: (_) => SupplierDetailPage(supplierId: s.id)),
-    );
+    await openScreen(context, '/suppliers/${s.id}', (_) => SupplierDetailPage(supplierId: s.id));
     if (mounted) ref.read(supplierListProvider.notifier).load();
   }
 

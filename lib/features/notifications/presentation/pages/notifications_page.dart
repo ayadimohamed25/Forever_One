@@ -14,11 +14,11 @@ import '../../../purchases/presentation/pages/create_purchase_page.dart';
 import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/notification_provider.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../core/router/screen_routes.dart';
 
-/// Opens the Notifications screen above the shell.
-Future<void> openNotifications(BuildContext context) => screenNavigator(
-  context,
-).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
+/// Opens the Notifications screen.
+Future<void> openNotifications(BuildContext context) =>
+    openScreen(context, '/notifications', (_) => const NotificationsPage());
 
 String _qty(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
@@ -70,12 +70,16 @@ Future<void> openNotificationItem(
   AppLocalizations l10n,
 ) async {
   final Widget page;
+  final String location;
   switch (n.entity) {
     case 'product':
+      location = '/products/${n.entityId}';
       page = ProductDetailPage(productId: n.entityId);
     case 'customer':
+      location = '/customers/${n.entityId}';
       page = CustomerDetailPage(customerId: n.entityId);
     case 'sale':
+      location = '/sales/${n.entityId}/payment';
       page = PaymentPage(
         saleId: n.entityId,
         party: n.title,
@@ -87,13 +91,16 @@ Future<void> openNotificationItem(
             : null,
       );
     case 'purchase':
+      location = n.type == NotificationType.pendingDelivery
+          ? '/purchases/${n.entityId}/edit'
+          : '/purchases/${n.entityId}/payment';
       page = n.type == NotificationType.pendingDelivery
           ? CreatePurchasePage(existingPurchaseId: n.entityId)
           : PaymentPage(purchaseId: n.entityId, party: n.title);
     default:
       return;
   }
-  await screenNavigator(context).push(MaterialPageRoute(builder: (_) => page));
+  await openScreen<void>(context, location, (_) => page);
 }
 
 /// One group on the Notifications screen.
@@ -273,7 +280,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   /// per alert.
   Widget _web(List<NotificationItem> items, AppLocalizations l10n) => WebPage(
     maxWidth: 848,
-    center: true,
     main: [
       for (final g in notificationGroups(items, l10n))
         WebCard(

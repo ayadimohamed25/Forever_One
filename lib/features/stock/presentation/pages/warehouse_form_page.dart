@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/warehouse_entity.dart';
 import '../../domain/repositories/warehouse_repository.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page warehouse form. Pops with a [WarehouseInput] on save.
 class WarehouseFormPage extends StatefulWidget {
@@ -18,7 +19,7 @@ class WarehouseFormPage extends StatefulWidget {
   State<WarehouseFormPage> createState() => _WarehouseFormPageState();
 }
 
-class _WarehouseFormPageState extends State<WarehouseFormPage> {
+class _WarehouseFormPageState extends State<WarehouseFormPage> with UnsavedChanges<WarehouseFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController codeController;
   late final TextEditingController locationController;
@@ -30,6 +31,18 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
 
   bool get isEdit => widget.existing != null;
   bool get canSave => nameController.text.trim().isNotEmpty;
+
+  @override
+  List<Object?> get formValues => [
+    isActive,
+    nameController.text,
+    codeController.text,
+    locationController.text,
+    addressController.text,
+    managerController.text,
+    phoneController.text,
+    notesController.text,
+  ];
 
   @override
   void initState() {
@@ -44,6 +57,7 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
     phoneController = TextEditingController(text: e?.phone ?? '');
     notesController = TextEditingController(text: e?.notes ?? '');
     isActive = e?.isActive ?? true;
+    markClean();
   }
 
   @override

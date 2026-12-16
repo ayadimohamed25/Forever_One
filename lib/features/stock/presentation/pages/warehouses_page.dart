@@ -15,6 +15,7 @@ import 'warehouse_form_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class WarehousesPage extends ConsumerStatefulWidget {
   const WarehousesPage({super.key});
@@ -48,9 +49,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     AppLocalizations l10n, {
     WarehouseEntity? existing,
   }) async {
-    final input = await screenNavigator(context).push<WarehouseInput>(
-      MaterialPageRoute(builder: (_) => WarehouseFormPage(existing: existing)),
-    );
+    final input = await openScreen<WarehouseInput>(context, existing == null ? '/warehouses/new' : '/warehouses/${existing.id}/edit', (_) => WarehouseFormPage(existing: existing));
     if (input == null) return;
 
     if (existing == null) {

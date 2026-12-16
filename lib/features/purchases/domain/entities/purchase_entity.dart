@@ -1,6 +1,9 @@
 class PurchaseEntity {
   final String id;
   final String supplierName;
+  final String? supplierId;
+  final String? warehouseId;
+  final String? notes;
   final String? reference;
   final String? number;
   final double subtotalHt;
@@ -15,6 +18,9 @@ class PurchaseEntity {
   const PurchaseEntity({
     required this.id,
     required this.supplierName,
+    this.supplierId,
+    this.warehouseId,
+    this.notes,
     this.reference,
     this.number,
     this.subtotalHt = 0,

@@ -12,6 +12,7 @@ import '../app_drawer.dart';
 import '../app_logo.dart';
 import '../app_pressable.dart';
 import '../app_shell.dart';
+import '../unsaved_changes.dart';
 
 /// Less padding in the narrow sidebar, so long French labels fit.
 double _inset(BuildContext context) =>
@@ -38,17 +39,10 @@ class WebSidebar extends ConsumerWidget {
   ];
 
   /// Closes the pages opened over the sections (a detail, a form) so the
-  /// chosen section is what shows. Leaving a form asks first. False when the
-  /// user stays.
+  /// chosen section is what shows. Leaving a form with changes asks first.
+  /// False when the user stays.
   Future<bool> _closePushed(BuildContext context) async {
-    var onForm = false;
-    for (final key in sectionNavigatorKeys) {
-      key.currentState?.popUntil((r) {
-        if (r is PageRoute && r.fullscreenDialog) onForm = true;
-        return true;
-      });
-    }
-    if (onForm) {
+    if (UnsavedChanges.any) {
       final l10n = AppLocalizations.of(context)!;
       final leave = await showDialog<bool>(
         context: context,

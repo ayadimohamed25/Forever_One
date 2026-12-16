@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/customer_detail_body.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class CustomersPage extends ConsumerStatefulWidget {
   const CustomersPage({super.key});
@@ -100,9 +101,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       setState(() => selectedId = c.id);
       return;
     }
-    await screenNavigator(context).push(
-      MaterialPageRoute(builder: (_) => CustomerDetailPage(customerId: c.id)),
-    );
+    await openScreen(context, '/customers/${c.id}', (_) => CustomerDetailPage(customerId: c.id));
     if (mounted) ref.read(customerListProvider.notifier).load();
   }
 

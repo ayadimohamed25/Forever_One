@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../pages/product_form_page.dart';
-import '../../../../shared/widgets/app_shell.dart';
+import '../../../../core/router/screen_routes.dart';
 
 /// Opens the product form as a full page and returns what the user saved,
 /// or null if they backed out.
@@ -14,7 +14,5 @@ Future<ProductInput?> openProductForm(
   WidgetRef ref, {
   ProductEntity? existing,
 }) {
-  return screenNavigator(context).push<ProductInput>(
-    MaterialPageRoute(builder: (_) => ProductFormPage(existing: existing)),
-  );
+  return openScreen<ProductInput>(context, existing == null ? '/products/new' : '/products/${existing.id}/edit', (_) => ProductFormPage(existing: existing));
 }

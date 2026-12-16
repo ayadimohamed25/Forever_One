@@ -377,33 +377,36 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            WebFormAndList(
-              form: WebCard(
-                title: l10n.movementType,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    typeTiles,
-                    const SizedBox(height: 16),
-                    ...fields,
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 44,
-                      child: FilledButton(
-                        onPressed: _canSubmit && !state.isLoading
-                            ? _submit
-                            : null,
-                        child: Text(l10n.recordMovement),
+            AppContentFrame(
+              maxWidth: 1232,
+              child: WebFormAndList(
+                form: WebCard(
+                  title: l10n.movementType,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      typeTiles,
+                      const SizedBox(height: 16),
+                      ...fields,
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 44,
+                        child: FilledButton(
+                          onPressed: _canSubmit && !state.isLoading
+                              ? _submit
+                              : null,
+                          child: Text(l10n.recordMovement),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              list: LayoutBuilder(
-                builder: (context, box) => _recentTable(
-                  l10n,
-                  source: box.maxWidth >= 640,
-                  warehouse: box.maxWidth >= 600,
+                list: LayoutBuilder(
+                  builder: (context, box) => _recentTable(
+                    l10n,
+                    source: box.maxWidth >= 640,
+                    warehouse: box.maxWidth >= 600,
+                  ),
                 ),
               ),
             ),

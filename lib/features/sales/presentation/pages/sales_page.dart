@@ -18,9 +18,13 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../../domain/repositories/sale_repository.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class SalesPage extends ConsumerStatefulWidget {
-  const SalesPage({super.key});
+  const SalesPage({super.key, this.initialSelectedId});
+
+  /// The row whose panel is open from the start.
+  final String? initialSelectedId;
 
   @override
   ConsumerState<SalesPage> createState() => _SalesPageState();
@@ -32,7 +36,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   bool searchVisible = false;
 
   /// The sale open in the side panel (wide screens only).
-  String? selectedId;
+  late String? selectedId = widget.initialSelectedId;
 
   /// Wide: open the invoice panel. Phone: the invoice on its own screen,
   /// with Record payment and Edit in a bar at the bottom.
@@ -49,34 +53,34 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
     );
-    await nav.push(
-      MaterialPageRoute(
-        builder: (_) => AppInvoicePage(
-          title: row.displayNumber ?? l10n.sale,
-          body: _invoice(row, l10n, phone: true),
-          primary: row.isFullyPaid
-              ? null
-              : FilledButton(
-                  style: FilledButton.styleFrom(shape: shape),
-                  onPressed: () {
-                    nav.pop();
-                    _openPayment(row, l10n);
-                  },
-                  child: Text(l10n.recordThePayment),
-                ),
-          // Same outlined button with a pencil as the purchase page.
-          secondary: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 50),
-              shape: shape,
-            ),
-            onPressed: () {
-              nav.pop();
-              _edit(row, l10n);
-            },
-            icon: const Icon(Icons.edit_outlined, size: 18),
-            label: Text(l10n.edit),
+    await openScreen(
+      context,
+      '/sales/${row.id}',
+      (_) => AppInvoicePage(
+        title: row.displayNumber ?? l10n.sale,
+        body: _invoice(row, l10n, phone: true),
+        primary: row.isFullyPaid
+            ? null
+            : FilledButton(
+                style: FilledButton.styleFrom(shape: shape),
+                onPressed: () {
+                  nav.pop();
+                  _openPayment(row, l10n);
+                },
+                child: Text(l10n.recordThePayment),
+              ),
+        // Same outlined button with a pencil as the purchase page.
+        secondary: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 50),
+            shape: shape,
           ),
+          onPressed: () {
+            nav.pop();
+            _edit(row, l10n);
+          },
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(l10n.edit),
         ),
       ),
     );
@@ -162,32 +166,34 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   }
 
   Future<void> _openPayment(SaleEntity s, AppLocalizations l10n) async {
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        builder: (_) => PaymentPage(
-          saleId: s.id,
-          party: s.customerName,
-          reference: s.displayNumber,
-          dueDate: s.dueDate,
-        ),
+    await openScreen(
+      context,
+      '/sales/${s.id}/payment',
+      (_) => PaymentPage(
+        saleId: s.id,
+        party: s.customerName,
+        reference: s.displayNumber,
+        dueDate: s.dueDate,
       ),
     );
     if (mounted) ref.read(saleListProvider.notifier).load();
   }
 
   Future<void> _create() async {
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => const CreateSalePage(),
-      ),
+    await openScreen(
+      context,
+      '/sales/new',
+      (_) => const CreateSalePage(),
+      fullscreen: true,
     );
     if (mounted) ref.read(saleListProvider.notifier).load();
   }
 
   Future<void> _edit(SaleEntity s, AppLocalizations l10n) async {
-    final changed = await screenNavigator(context).push<bool>(
-      MaterialPageRoute(builder: (_) => CreateSalePage(existingSaleId: s.id)),
+    final changed = await openScreen<bool>(
+      context,
+      '/sales/${s.id}/edit',
+      (_) => CreateSalePage(existingSaleId: s.id),
     );
     if (changed == true && mounted) {
       _showSnack(l10n.saleUpdated);
@@ -247,29 +253,63 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       ? 1
       : 2;
 
-  // Order: name, information, amounts, Status, ⋮.
-  List<AppTableColumn<SaleEntity>> _columns(AppLocalizations l10n) => [
+  // Order: (web: Invoice), name, information, amounts, Status, ⋮.
+  List<AppTableColumn<SaleEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
+    if (web)
+      AppTableColumn(
+        label: l10n.colInvoice,
+        maxWidth: 150,
+        // Narrower, the number goes under the name instead.
+        showFrom: 640,
+        measure: (s) => s.displayNumber ?? '—',
+        sortValue: (s) => s.displayNumber ?? '',
+        cell: (s) => AppCellText(
+          s.displayNumber ?? '—',
+          color: AppColors.textSecondary,
+          numeric: true,
+        ),
+      ),
     AppTableColumn(
       label: l10n.customer,
+      nameWidth: web ? 340 : null,
       sortValue: (s) => s.customerName.toLowerCase(),
       // The date sits under the name only when the Date column is hidden.
       cell: (s) => Builder(
-        builder: (context) => AppCellText(
-          s.customerName,
-          strong: true,
-          maxLines: 2,
-          sub: AppTableWidth.of(context) >= 680
-              ? null
-              : formatDateShort(
-                  s.createdAt,
-                  Localizations.localeOf(context).toString(),
-                ),
-        ),
+        builder: (context) {
+          final width = AppTableWidth.of(context);
+          // What has no column of its own goes under the name.
+          final under = [
+            if (web && width < 640) s.displayNumber ?? '—',
+            if (width < (web ? 860 : 680))
+              formatDateShort(
+                s.createdAt,
+                Localizations.localeOf(context).toString(),
+              ),
+          ].join(' · ');
+          final name = AppCellText(
+            s.customerName,
+            strong: true,
+            maxLines: 2,
+            sub: under.isEmpty ? null : under,
+            wrap: web,
+          );
+          if (!web) return name;
+          return Row(
+            children: [
+              AppAvatar(s.customerName, size: 38, square: true),
+              const SizedBox(width: 10),
+              Expanded(child: name),
+            ],
+          );
+        },
       ),
     ),
     AppTableColumn(
       label: l10n.date,
-      showFrom: 680,
+      showFrom: web ? 860 : 680,
       measure: (s) => formatDate(s.createdAt),
       sortValue: (s) => s.createdAt,
       cell: (s) =>
@@ -278,7 +318,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     AppTableColumn(
       label: l10n.colBalance,
       numeric: true,
-      showFrom: 600,
+      showFrom: web ? 680 : 600,
       measure: (s) => s.isFullyPaid ? '—' : formatDT(s.balance),
       sortValue: (s) => s.balance,
       cell: (s) => AppCellText(
@@ -389,10 +429,12 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               onRefresh: () => ref.read(saleListProvider.notifier).load(),
               child: AppDataTable<SaleEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                // The web has one more column, so the positions differ.
+                key: ValueKey(isDesktopLayout(context)),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.sales,
                 // Newest first, like an invoice book.
-                initialSortColumn: 1,
+                initialSortColumn: isDesktopLayout(context) ? 2 : 1,
                 initialAscending: false,
                 phoneGroup: (s) => phoneDayGroup(
                   l10n,

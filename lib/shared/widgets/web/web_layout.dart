@@ -20,7 +20,7 @@ class WebPage extends StatelessWidget {
     this.side = const [],
     this.sideWidth = 380,
     this.maxWidth = WebTopBar.maxWidth - 2 * WebTopBar.padding,
-    this.center = false,
+    this.center = true,
   });
 
   final List<Widget> main;
@@ -28,7 +28,7 @@ class WebPage extends StatelessWidget {
   final double sideWidth;
   final double maxWidth;
 
-  /// Centre the columns in the page (narrow forms).
+  /// Centre the columns in the page, as the list pages are.
   final bool center;
 
   /// [main] beside a 380px [side], or above it when narrow.
@@ -268,7 +268,8 @@ class WebLineTable extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _row(
-              [for (final h in headers) Text(h, maxLines: 1, style: head)],
+              // A long title takes two lines rather than being cut.
+              [for (final h in headers) Text(h, maxLines: 2, style: head)],
               fitted,
               color: AppColors.surfaceAlt,
               height: 40,

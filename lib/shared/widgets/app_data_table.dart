@@ -70,6 +70,10 @@ class AppTableColumn<T> {
   /// Upper bound for a measured column (long values are ellipsized).
   final double maxWidth;
 
+  /// Web: this is the name column, and it grows no wider than this; the room
+  /// left over is shared between the columns.
+  final double? nameWidth;
+
   /// Right-aligned (amounts, quantities).
   final bool numeric;
 
@@ -100,6 +104,7 @@ class AppTableColumn<T> {
     this.shortLabel,
     this.width,
     this.maxWidth = 180,
+    this.nameWidth,
     this.numeric = false,
     this.chip = false,
     this.showFrom = 0,
@@ -606,6 +611,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
   Map<int, double> _columnWidths(
     List<int> visible,
     List<T> rows, {
+    required int flex,
     bool headers = true,
   }) {
     final head = AppTheme.font(size: 12, weight: FontWeight.w500);
@@ -617,7 +623,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
     );
     final chip = AppTheme.font(size: 12, weight: FontWeight.w500);
     final widths = <int, double>{};
-    for (final i in visible.skip(1)) {
+    for (final i in visible.where((i) => i != flex)) {
       final c = widget.columns[i];
       if (c.measure == null) {
         widths[i] = c.width ?? 80;
@@ -713,8 +719,18 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           for (final i in visible)
             if (i != stackChip) i,
         ];
+        // The column that takes the remaining width: the name, which is the
+        // first one unless a column says so itself.
+        final named = !wide
+            ? -1
+            : visible.firstWhere(
+                (i) => widget.columns[i].nameWidth != null,
+                orElse: () => -1,
+              );
+        final flex = named >= 0 ? named : visible.first;
         final widths = _columnWidths(
           visible,
+          flex: flex,
           rows.isEmpty ? all : rows,
           headers: wide,
         );
@@ -760,14 +776,34 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
             ? widget.phoneGroup
             : null;
 
+        // The name column stops at its own width when the table is roomy.
+        double? nameWidth;
+        if (named >= 0) {
+          final others = laidOut
+              .where((i) => i != named)
+              .fold<double>(0, (sum, i) => sum + (widths[i] ?? 0));
+          final room =
+              contentWidth -
+              others -
+              _gap * (laidOut.length - 1) -
+              (hasMenu ? _hPad + _menuWidth + 4 : 2 * _hPad) -
+              2;
+          nameWidth = room
+              .clamp(0, widget.columns[named].nameWidth!)
+              .toDouble();
+        }
+
         Widget rowCells(Widget Function(int i) cellOf) => Row(
+          mainAxisAlignment: named >= 0
+              ? MainAxisAlignment.spaceBetween
+              : MainAxisAlignment.start,
           children: [
             for (final i in laidOut) ...[
               if (i != laidOut.first) SizedBox(width: wide ? _gap : _phoneGap),
               _cell(
                 widget.columns[i],
                 cellOf(i),
-                i == laidOut.first ? null : widths[i],
+                i == flex ? nameWidth : widths[i],
               ),
             ],
             if (hasMenu) const SizedBox(width: 4),
@@ -1880,6 +1916,9 @@ class AppCellText extends StatelessWidget {
   final bool numeric;
   final int maxLines;
 
+  /// Web tables keep values on one line; a name may take [maxLines].
+  final bool wrap;
+
   /// Optional widget before the sub line (a category colour dot).
   final Widget? subLeading;
 
@@ -1891,6 +1930,7 @@ class AppCellText extends StatelessWidget {
     this.color,
     this.numeric = false,
     this.maxLines = 1,
+    this.wrap = false,
     this.subLeading,
   });
 
@@ -1898,7 +1938,7 @@ class AppCellText extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = AppTableWidth.isPhone(context);
     // Web tables keep every value on one line, cut with "…".
-    final lines = isDesktopLayout(context) ? 1 : maxLines;
+    final lines = isDesktopLayout(context) && !wrap ? 1 : maxLines;
     final style = AppTheme.font(
       size: phone ? (strong || numeric ? 17 : 15) : 14,
       weight: phone

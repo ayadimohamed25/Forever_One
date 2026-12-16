@@ -14,6 +14,7 @@ import '../providers/product_provider.dart';
 import 'category_form_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class CategoriesPage extends ConsumerStatefulWidget {
   const CategoriesPage({super.key});
@@ -44,9 +45,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   Future<void> _openForm({CategoryEntity? existing}) async {
-    final result = await screenNavigator(context).push<CategoryFormResult>(
-      MaterialPageRoute(builder: (_) => CategoryFormPage(existing: existing)),
-    );
+    final result = await openScreen<CategoryFormResult>(context, existing == null ? '/categories/new' : '/categories/${existing.id}/edit', (_) => CategoryFormPage(existing: existing));
     if (result == null) return;
 
     if (existing == null) {

@@ -15,6 +15,7 @@ import '../../../../core/errors/error_text.dart';
 import '../../../purchases/presentation/providers/purchase_provider.dart';
 import '../../../sales/presentation/providers/sale_provider.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Records a payment on one invoice (Stitch "Payment"): title "Payment",
 /// subtitle "customer · invoice number", the balance card with its progress,
@@ -48,7 +49,7 @@ class PaymentPage extends ConsumerStatefulWidget {
   ConsumerState<PaymentPage> createState() => _PaymentPageState();
 }
 
-class _PaymentPageState extends ConsumerState<PaymentPage> {
+class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<PaymentPage> {
   final amountController = TextEditingController();
   String method = 'cash';
   late String? _reference = widget.reference;
@@ -84,6 +85,12 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
   }
 
   @override
+  List<Object?> get formValues => [
+    method,
+    amountController.text,
+  ];
+
+  @override
   void initState() {
     super.initState();
     Future.microtask(() {
@@ -96,6 +103,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       }
       _loadReference();
     });
+    markClean();
   }
 
   @override
@@ -449,7 +457,6 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
                       );
                 if (desktop) {
                   return WebPage(
-                    center: true,
                     maxWidth: 1040,
                     main: [
                       Row(

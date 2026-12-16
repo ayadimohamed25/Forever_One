@@ -456,7 +456,7 @@ class AppValueRow extends StatelessWidget {
             children: [
               AppFieldLabel(label),
               Text(value,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: placeholder
                       ? AppTheme.font(size: 18, color: AppColors.textMuted)

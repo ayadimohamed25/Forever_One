@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/category_entity.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// What the form gives back to the categories page.
 typedef CategoryFormResult = ({
@@ -40,13 +41,20 @@ class CategoryFormPage extends StatefulWidget {
   State<CategoryFormPage> createState() => _CategoryFormPageState();
 }
 
-class _CategoryFormPageState extends State<CategoryFormPage> {
+class _CategoryFormPageState extends State<CategoryFormPage> with UnsavedChanges<CategoryFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController descriptionController;
   late String colorHex;
 
   bool get isEdit => widget.existing != null;
   bool get canSave => nameController.text.trim().isNotEmpty;
+
+  @override
+  List<Object?> get formValues => [
+    colorHex,
+    nameController.text,
+    descriptionController.text,
+  ];
 
   @override
   void initState() {
@@ -63,6 +71,7 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
     colorHex = categoryPalette.contains(current)
         ? current!
         : categoryPalette.first;
+    markClean();
   }
 
   @override

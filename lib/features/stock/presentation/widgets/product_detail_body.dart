@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/product_detail_page.dart';
 import '../pages/stock_movement_page.dart';
+import '../../../../core/router/screen_routes.dart';
 
 /// The category colour of a product, or null without a valid one.
 Color? productCategoryColor(ProductEntity p) {
@@ -77,11 +78,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
   }
 
   Future<void> _movement(ProductEntity p) async {
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        builder: (_) => StockMovementPage(initialProductId: p.id),
-      ),
-    );
+    await openScreen(context, '/products/${p.id}/movement', (_) => StockMovementPage(initialProductId: p.id));
     if (!mounted) return;
     widget.onChanged?.call();
     _load();
@@ -168,11 +165,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
           IconButton(
             tooltip: l10n.openProduct,
             visualDensity: VisualDensity.compact,
-            onPressed: () => screenNavigator(context).push(
-              MaterialPageRoute(
-                builder: (_) => ProductDetailPage(productId: p.id),
-              ),
-            ),
+            onPressed: () => openScreen(context, '/products/${p.id}', (_) => ProductDetailPage(productId: p.id)),
             icon: const Icon(
               Icons.open_in_full,
               size: 16,

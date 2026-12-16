@@ -1,6 +1,9 @@
 class SaleEntity {
   final String id;
   final String customerName;
+  final String? customerId;
+  final String? warehouseId;
+  final String? notes;
   final String? reference;
   final String? number;
   final double subtotalHt;
@@ -14,6 +17,9 @@ class SaleEntity {
   const SaleEntity({
     required this.id,
     required this.customerName,
+    this.customerId,
+    this.warehouseId,
+    this.notes,
     this.reference,
     this.number,
     this.subtotalHt = 0,

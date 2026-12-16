@@ -425,6 +425,37 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     );
   }
 
+  /// The suggestions over the input, never cut off: the web wraps them; a
+  /// phone scrolls them, fading out at the edge while there is more.
+  Widget _suggestionRow(List<String> suggestions, bool disabled) {
+    final chips = [
+      for (final s in suggestions)
+        SizedBox(height: 44, child: _suggestionChip(s, disabled)),
+    ];
+    if (isDesktopLayout(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
+        child: Wrap(runSpacing: 8, children: chips),
+      );
+    }
+    return SizedBox(
+      height: 52,
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => LinearGradient(
+          colors: const [Colors.black, Colors.black, Colors.transparent],
+          stops: [0, 1 - 40 / bounds.width, 1],
+        ).createShader(bounds),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          // Room after the last chip, so it ends clear of the fade.
+          padding: const EdgeInsets.fromLTRB(16, 6, 40, 2),
+          children: chips,
+        ),
+      ),
+    );
+  }
+
   Widget _suggestionChip(String text, bool disabled) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -634,17 +665,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
             if (state.error != null) _errorCard(state, l10n),
 
             if (state.messages.isNotEmpty)
-              SizedBox(
-                height: 52,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
-                  children: [
-                    for (final s in suggestions)
-                      _suggestionChip(s, state.isLoading),
-                  ],
-                ),
-              ),
+              _suggestionRow(suggestions, state.isLoading),
 
             Container(
               color: AppColors.canvas,

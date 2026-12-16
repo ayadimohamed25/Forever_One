@@ -16,6 +16,7 @@ import 'profile_edit_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -36,9 +37,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _edit(UserEntity user, AppLocalizations l10n) async {
-    final changed = await screenNavigator(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ProfileEditPage(user: user)),
-    );
+    final changed = await openScreen<bool>(context, '/profile/edit', (_) => ProfileEditPage(user: user));
     if (changed == true && mounted) _showSnack(l10n.userUpdated);
   }
 
@@ -139,7 +138,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Widget _web(UserEntity user, AppLocalizations l10n) => WebPage(
     maxWidth: 780,
-    center: true,
     main: [
       Row(
         children: [

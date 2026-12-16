@@ -79,7 +79,15 @@ class AppShell extends ConsumerStatefulWidget {
   final String location;
   final Widget child;
 
-  const AppShell({super.key, required this.location, required this.child});
+  /// The URL of the page on top, when it was pushed over [location].
+  final String shownLocation;
+
+  const AppShell({
+    super.key,
+    required this.location,
+    required this.child,
+    String? shownLocation,
+  }) : shownLocation = shownLocation ?? location;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -118,7 +126,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ? Row(
               children: [
                 WebSidebar(
-                  location: widget.location,
+                  location: widget.shownLocation,
                   width: width >= AppBreakpoints.wideSidebar
                       ? WebSidebar.wide
                       : WebSidebar.narrow,

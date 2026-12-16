@@ -35,6 +35,7 @@ import 'package:foreverone/shared/widgets/app_logo.dart';
 import 'package:foreverone/shared/widgets/app_widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
+import 'package:foreverone/core/router/screen_routes.dart';
 
 const _backend = 'C:/xampp/htdocs/forever-one-backend';
 const _php = 'C:/xampp/php/php.exe';
@@ -117,6 +118,12 @@ String _read(String path, String query) {
   file.createSync(recursive: true);
   file.writeAsStringSync(r.stdout as String);
   return r.stdout as String;
+}
+
+String _first(String list) {
+  final data = jsonDecode(_read('/$list', ''));
+  final rows = data is List ? data : (data as Map).values.first as List;
+  return (rows.first as Map)['id'].toString();
 }
 
 /// "Gallery" picks the logo, and the server answers with a sample reading
@@ -494,6 +501,36 @@ final _shots = <_Shot>[
     await _settle(t);
     await _tap(t, find.byIcon(Icons.calendar_today_outlined));
   }),
+  // ── Each page opened by its URL (as after a refresh) ──
+  _Shot('72_url_notifications', '/notifications'),
+  _Shot('73_url_new_sale', '/sales/new'),
+  _Shot('74_url_edit_sale', '/sales/:sales/edit', height: 1200),
+  _Shot('75_url_edit_purchase', '/purchases/:purchases/edit', height: 1200),
+  _Shot('76_url_sale', '/sales/:sales'),
+  _Shot('77_url_payment', '/sales/:sales/payment'),
+  _Shot('78_url_customer', '/customers/:customers', height: 1200),
+  _Shot('79_url_edit_customer', '/customers/:customers/edit', height: 1300),
+  _Shot('80_url_edit_product', '/products/:products/edit', height: 1600),
+  _Shot('81_url_edit_profile', '/profile/edit'),
+  _Shot('82_url_edit_category', '/categories/:categories/edit'),
+  _Shot('83_url_new_warehouse', '/warehouses/new'),
+  _Shot('84_url_edit_user', '/users/:users/edit', height: 1200),
+  _Shot('85_url_purchase_payment', '/purchases/:purchases/payment'),
+  _Shot('86_url_edit_supplier', '/suppliers/:suppliers/edit', height: 1300),
+  _Shot(
+    '87_url_back',
+    '/customers/:customers',
+    then: (t) => _tap(t, find.byIcon(Icons.arrow_back)),
+  ),
+  // ── Leaving an untouched form asks nothing ──
+  _Shot('88_leave_untouched', '/sales', then: (t) async {
+    await _tap(t, _label('New sale'));
+    await _tap(t, _label('Home'));
+  }),
+  _Shot('89_leave_untouched_edit', '/sales', then: (t) async {
+    await _menu(t, 'Edit');
+    await _tap(t, _label('Home'));
+  }),
 ];
 
 void main() {
@@ -547,7 +584,10 @@ void main() {
         await container
             .read(localeProvider.notifier)
             .setLocale(const Locale(_lang));
-        container.read(routerProvider).go(shot.route);
+        // ':sales' in a route is the first record of that list.
+        container.read(routerProvider).go(
+          shot.route.replaceAllMapped(RegExp(r':(\w+)'), (m) => _first(m[1]!)),
+        );
         await tester.runAsync(
           () => precacheImage(
             const AssetImage(AppLogo.asset),
@@ -560,6 +600,13 @@ void main() {
           await _settle(tester);
         }
         _audit('${shot.name}|${width.toInt()}');
+        if (!shot.signedOut) {
+          final router = container.read(routerProvider);
+          debugPrint(
+            'URL|${shot.name}|${width.toInt()}|${topLocation(router)}'
+            '|back ${router.canPop()}',
+          );
+        }
 
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

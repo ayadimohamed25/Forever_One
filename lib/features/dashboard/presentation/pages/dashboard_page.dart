@@ -32,6 +32,7 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/web/web_top_bar.dart';
 import '../../../../core/router/app_destinations.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../core/router/screen_routes.dart';
 
 part 'dashboard_page_web.dart';
 
@@ -122,9 +123,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Future<void> _newPurchase() async {
-    await screenNavigator(context)
-        .push(MaterialPageRoute(
-            fullscreenDialog: true, builder: (_) => const CreatePurchasePage()));
+    await openScreen(context, '/purchases/new', (_) => const CreatePurchasePage(), fullscreen: true);
     if (mounted) _reload();
   }
 
@@ -141,9 +140,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   }
 
   Future<void> _newSale() async {
-    await screenNavigator(context)
-        .push(MaterialPageRoute(
-            fullscreenDialog: true, builder: (_) => const CreateSalePage()));
+    await openScreen(context, '/sales/new', (_) => const CreateSalePage(), fullscreen: true);
     if (mounted) _reload();
   }
 
@@ -154,19 +151,30 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   /// them all. Red when one is critical, amber otherwise; hidden when clear.
   Widget? _alertStrip(NotificationState n, AppLocalizations l10n) {
     if (n.count == 0) return null;
-    // An overdue alert is a customer; count their invoices.
-    int count(NotificationType t) => n.items
-        .where((i) => i.type == t)
-        .fold<int>(0, (s, i) => s + (t == NotificationType.overduePayment ? i.invoices : 1));
-    final overdue = count(NotificationType.overduePayment);
-    final out = count(NotificationType.outOfStock);
-    final low = count(NotificationType.lowStock);
+    // One part per kind of alert (every item is one alert), so the parts add
+    // up to the total.
+    int count(bool Function(NotificationItem) test) =>
+        n.items.where(test).length;
+    int of(NotificationType type) => count((i) => i.type == type);
+    final overdue = of(NotificationType.overduePayment);
+    final out = of(NotificationType.outOfStock);
+    final low = of(NotificationType.lowStock);
+    final late = count(
+      (i) => i.type == NotificationType.pendingDelivery && (i.days ?? 0) < 0,
+    );
+    final expected = of(NotificationType.pendingDelivery) - late;
+    final overLimit = of(NotificationType.creditExceeded);
+    final bills = of(NotificationType.supplierPaymentDue);
     final critical = n.items.any((i) => i.isCritical);
     final fg = critical ? AppColors.dangerText : AppColors.warningText;
     final details = [
-      if (overdue > 0) l10n.overduePayments(overdue),
+      if (overdue > 0) l10n.alertsOverdueCustomers(overdue),
       if (out > 0) l10n.alertsOutOfStock(out),
       if (low > 0) l10n.alertsLowStock(low),
+      if (late > 0) l10n.alertsLateDeliveries(late),
+      if (overLimit > 0) l10n.alertsOverLimit(overLimit),
+      if (bills > 0) l10n.alertsSupplierBills(bills),
+      if (expected > 0) l10n.alertsExpectedDeliveries(expected),
     ].join(' · ');
     return AppPressable(
       onTap: () async {
@@ -198,7 +206,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       text: '  ·  $details',
                       style: AppTheme.font(size: 13, color: fg)),
               ]),
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
           ),

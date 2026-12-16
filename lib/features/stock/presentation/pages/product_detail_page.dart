@@ -13,6 +13,7 @@ import '../widgets/product_detail_body.dart';
 import '../widgets/product_form_route.dart';
 import 'stock_movement_page.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../core/router/screen_routes.dart';
 
 /// One product on its own page (phones, deep links), Stitch "Product
 /// details": the cards of [ProductDetailBody], then Edit and Record
@@ -80,11 +81,7 @@ class ProductDetailPage extends ConsumerWidget {
     }
 
     Future<void> movement() async {
-      await screenNavigator(context).push(
-        MaterialPageRoute(
-          builder: (_) => StockMovementPage(initialProductId: productId),
-        ),
-      );
+      await openScreen(context, '/products/$productId/movement', (_) => StockMovementPage(initialProductId: productId));
       reload();
     }
 

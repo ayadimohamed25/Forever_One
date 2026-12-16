@@ -19,6 +19,7 @@ import 'product_detail_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
@@ -114,11 +115,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       setState(() => selectedId = product.id);
       return;
     }
-    await screenNavigator(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProductDetailPage(productId: product.id),
-      ),
-    );
+    await openScreen(context, '/products/${product.id}', (_) => ProductDetailPage(productId: product.id));
     if (mounted) ref.read(productListProvider.notifier).load();
   }
 
@@ -126,9 +123,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   /// product whose barcode or SKU is the code (all products, whatever the
   /// category filter).
   Future<void> _scan(AppLocalizations l10n) async {
-    final code = await screenNavigator(
-      context,
-    ).push<String>(MaterialPageRoute(builder: (_) => const BarcodeScanPage()));
+    final code = await openScreen<String>(context, '/products/barcode', (_) => const BarcodeScanPage());
     if (code == null || !mounted) return;
     final result = await ref
         .read(productRepositoryProvider)
@@ -148,9 +143,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   }
 
   Future<void> _openCategories() async {
-    await screenNavigator(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const CategoriesPage()));
+    await openScreen(context, '/categories', (_) => const CategoriesPage());
     if (mounted) {
       ref.read(categoryListProvider.notifier).load();
       ref.read(productListProvider.notifier).load();
