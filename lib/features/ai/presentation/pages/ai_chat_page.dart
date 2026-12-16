@@ -208,7 +208,9 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: isDesktopLayout(context)
+              ? 560
+              : MediaQuery.of(context).size.width * 0.8,
         ),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -569,7 +571,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
             )
           : AppDetailTopBar(title: l10n.aiCopilot) as PreferredSizeWidget,
       body: AppContentFrame(
-        maxWidth: 920,
+        maxWidth: isDesktopLayout(context) ? 842 : 920,
         child: Column(
           children: [
             Expanded(

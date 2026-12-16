@@ -36,7 +36,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   void _openProduct(String id) {
-    screenNavigator(context).push(MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)));
+    screenNavigator(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)));
   }
 
   void _openCustomer(String id) {
@@ -123,42 +125,93 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
 
     if (_phone) return _phoneScaffold(state, l10n, reload);
 
+    final desktop = isDesktopLayout(context);
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
-        appBar: _header(state, l10n),
-        body: state.isLoading
-            ? AppSkeletonList(semanticLabel: l10n.loading)
-            : state.error != null &&
-                  state.stockForecast.isEmpty &&
-                  state.dormantProducts.isEmpty &&
-                  state.customerScores.isEmpty
-            ? AppErrorState(
-                title: l10n.loadFailedTitle,
-                message: l10n.serverUnreachable,
-                retryLabel: l10n.retry,
-                onRetry: reload,
-              )
-            : TabBarView(
-                children: [
-                  RefreshIndicator(
-                    onRefresh: reload,
-                    child: _stockTab(state.stockForecast, l10n),
-                  ),
-                  RefreshIndicator(
-                    onRefresh: reload,
-                    child: _dormantTab(state.dormantProducts, l10n),
-                  ),
-                  RefreshIndicator(
-                    onRefresh: reload,
-                    child: _followUpTab(state.customerScores, l10n),
-                  ),
-                ],
-              ),
+        appBar: desktop ? _webHeader(state, l10n) : _header(state, l10n),
+        body: _withTabs(
+          desktop,
+          l10n,
+          state.isLoading
+              ? AppSkeletonList(semanticLabel: l10n.loading)
+              : state.error != null &&
+                    state.stockForecast.isEmpty &&
+                    state.dormantProducts.isEmpty &&
+                    state.customerScores.isEmpty
+              ? AppErrorState(
+                  title: l10n.loadFailedTitle,
+                  message: l10n.serverUnreachable,
+                  retryLabel: l10n.retry,
+                  onRetry: reload,
+                )
+              : TabBarView(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _stockTab(state.stockForecast, l10n),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _dormantTab(state.dormantProducts, l10n),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _followUpTab(state.customerScores, l10n),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
+
+  PreferredSizeWidget _webHeader(PredictionState state, AppLocalizations l10n) {
+    final outOfStock = state.stockForecast
+        .where((f) => f.currentStock <= 0)
+        .length;
+    return AppPageHeader(
+      title: l10n.insightsAndForecasts,
+      subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+      icon: Icons.insights_outlined,
+      color: AppColors.primary,
+      actions: [
+        AppHeaderAction(
+          icon: Icons.refresh,
+          tooltip: l10n.refresh,
+          onTap: () => ref.read(predictionProvider.notifier).loadAll(),
+        ),
+      ],
+    );
+  }
+
+  /// Web: the tabs sit on the page, above the table.
+  Widget _withTabs(bool desktop, AppLocalizations l10n, Widget body) => !desktop
+      ? body
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              margin: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              alignment: Alignment.centerLeft,
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
+              ),
+              child: TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+                tabs: [
+                  Tab(text: l10n.stock),
+                  Tab(text: l10n.dormant),
+                  Tab(text: l10n.followUps),
+                ],
+              ),
+            ),
+            Expanded(child: body),
+          ],
+        );
 
   Widget _phoneScaffold(
     PredictionState state,
@@ -370,12 +423,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       _ => l10n.ok,
     };
 
+    final web = isDesktopLayout(context);
     return AppDataTable<StockForecastEntity>(
       bottomPadding: 24,
       rows: items,
-      initialSortColumn: 4,
+      initialSortColumn: web ? 6 : 4,
       initialAscending: false,
       onRowTap: (f) => _openProduct(f.productId),
+      searchText: web ? (f) => f.name : null,
+      searchHint: web ? l10n.searchProducts : null,
       columns: [
         AppTableColumn(
           label: l10n.product,
@@ -384,7 +440,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             f.name,
             strong: true,
             maxLines: 2,
-            sub: f.daysOfCoverage != null
+            sub: web
+                ? null
+                : f.daysOfCoverage != null
                 ? l10n.daysOfCoverage(
                     f.daysOfCoverage!,
                     f.dailySalesRate.toStringAsFixed(2),
@@ -392,6 +450,31 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                 : l10n.noRecentSales,
           ),
         ),
+        // Web (Stitch): coverage and the daily rate in their own columns.
+        if (web) ...[
+          AppTableColumn(
+            label: l10n.colCoverage,
+            numeric: true,
+            showFrom: 720,
+            measure: (f) => '${f.daysOfCoverage ?? '—'}',
+            sortValue: (f) => f.daysOfCoverage ?? 1 << 30,
+            cell: (f) =>
+                AppCellText('${f.daysOfCoverage ?? '—'}', numeric: true),
+          ),
+          AppTableColumn(
+            label: l10n.colDailySales,
+            numeric: true,
+            showFrom: 820,
+            measure: (f) =>
+                l10n.perDayRate(f.dailySalesRate.toStringAsFixed(2)),
+            sortValue: (f) => f.dailySalesRate,
+            cell: (f) => AppCellText(
+              l10n.perDayRate(f.dailySalesRate.toStringAsFixed(2)),
+              numeric: true,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
         AppTableColumn(
           label: l10n.stock,
           numeric: true,
@@ -480,8 +563,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               sub: AppTableWidth.of(context) >= 600
                   ? null
                   : d.neverSold
-                      ? l10n.neverSold
-                      : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
+                  ? l10n.neverSold
+                  : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
             ),
           ),
         ),
@@ -518,8 +601,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   AppStatus _customerStatus(CustomerScoreEntity c) => c.overdueCount > 0
       ? AppStatus.overdue
       : c.balance > 0.009
-          ? AppStatus.unpaid
-          : AppStatus.upToDate;
+      ? AppStatus.unpaid
+      : AppStatus.upToDate;
 
   Widget _followUpTab(List<CustomerScoreEntity> items, AppLocalizations l10n) {
     if (items.isEmpty) {

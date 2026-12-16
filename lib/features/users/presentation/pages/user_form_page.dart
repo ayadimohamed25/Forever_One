@@ -7,6 +7,8 @@ import '../../../../shared/widgets/app_widgets.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../widgets/user_roles.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Full-page user form. Pops with a [UserInput] on save, or null when the
 /// user backs out. The password field only appears when creating a user —
@@ -139,7 +141,9 @@ class _UserFormPageState extends State<UserFormPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
@@ -152,7 +156,8 @@ class _UserFormPageState extends State<UserFormPage> {
                     hint: l10n.hintFullName,
                     autofocus: !isEdit,
                   ),
-                  AppTextField(
+                  ...webFieldRow(context, [
+AppTextField(
                     controller: emailController,
                     label: l10n.email,
                     required: true,
@@ -165,6 +170,7 @@ class _UserFormPageState extends State<UserFormPage> {
                     hint: l10n.hintPhone,
                     keyboardType: TextInputType.phone,
                   ),
+]),
                 ],
               ),
 

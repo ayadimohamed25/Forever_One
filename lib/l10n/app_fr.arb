@@ -733,5 +733,11 @@
   "openProduct": "Ouvrir le produit",
   "purchaseDetails": "Détails de l'achat",
   "openCustomer": "Ouvrir le client",
-  "openSupplier": "Ouvrir le fournisseur"
+  "openSupplier": "Ouvrir le fournisseur",
+  "colCoverage": "Jours de couverture",
+  "colDailySales": "Ventes par jour",
+  "perDayRate": "{value}/jour",
+  "colAction": "Action",
+  "colDetails": "Détails",
+  "colDateTime": "Date et heure"
 }

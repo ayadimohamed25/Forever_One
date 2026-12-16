@@ -798,5 +798,11 @@
   "openProduct": "Open product",
   "purchaseDetails": "Purchase details",
   "openCustomer": "Open customer",
-  "openSupplier": "Open supplier"
+  "openSupplier": "Open supplier",
+  "colCoverage": "Days of coverage",
+  "colDailySales": "Daily sales",
+  "perDayRate": "{value}/day",
+  "colAction": "Action",
+  "colDetails": "Details",
+  "colDateTime": "Date and time"
 }

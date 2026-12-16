@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +13,8 @@ import '../../../../shared/widgets/app_widgets.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../domain/entities/document_entity.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 class ScanPage extends ConsumerStatefulWidget {
   const ScanPage({super.key});
@@ -22,7 +24,8 @@ class ScanPage extends ConsumerStatefulWidget {
 }
 
 class _ScanPageState extends ConsumerState<ScanPage> {
-  File? pickedImage;
+  Uint8List? pickedImage;
+  XFile? pickedFile;
   final amountController = TextEditingController();
   final dateController = TextEditingController();
   bool showRawText = false;
@@ -38,8 +41,13 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     final picker = ImagePicker();
     final file = await picker.pickImage(source: source, imageQuality: 85);
     if (file == null) return;
-    setState(() => pickedImage = File(file.path));
-    await ref.read(scanProvider.notifier).scan(pickedImage!);
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      pickedImage = bytes;
+      pickedFile = file;
+    });
+    await ref.read(scanProvider.notifier).scan(pickedFile!);
     final doc = ref.read(scanProvider).document;
     if (doc != null) {
       amountController.text = doc.extractedAmount?.toStringAsFixed(2) ?? '';
@@ -108,7 +116,24 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     border: Border.all(color: AppColors.border),
   );
 
-  Widget _sourceButton(IconData icon, String label, VoidCallback onTap) {
+  Widget _sourceButton(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    bool outlined = false,
+  }) {
+    if (outlined) {
+      return Expanded(
+        child: SizedBox(
+          height: 48,
+          child: OutlinedButton.icon(
+            onPressed: onTap,
+            icon: Icon(icon, size: 20),
+            label: Text(label),
+          ),
+        ),
+      );
+    }
     return Expanded(
       child: SizedBox(
         height: 56,
@@ -199,6 +224,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                 Icons.photo_library_outlined,
                 l10n.gallery,
                 () => _pickImage(ImageSource.gallery),
+                outlined: isDesktopLayout(context),
               ),
             ],
           ),
@@ -213,71 +239,13 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final state = ref.watch(scanProvider);
-    final l10n = AppLocalizations.of(context)!;
-
-    ref.listen(scanProvider, (previous, next) {
-      if (next.confirmed && previous?.confirmed != true) {
-        AppSnack.success(context, l10n.documentValidated);
-      }
-      if (next.error != null) {
-        AppSnack.error(context, errorText(next.error, l10n));
-      }
-    });
-
-    // The provider keeps the last document: only review one picked on this
-    // visit, so reopening the page starts clean.
-    final doc = state.isLoading || pickedImage == null ? null : state.document;
-    final wide = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
-
-    return Scaffold(
-      backgroundColor: AppColors.canvas,
-      appBar: wide
-          ? AppPageHeader(
-              title: l10n.scanDocument,
-              icon: Icons.document_scanner_outlined,
-              color: AppColors.primary,
-            )
-          : AppDetailTopBar(title: l10n.scanDocument) as PreferredSizeWidget,
-      bottomNavigationBar: doc == null || state.confirmed
-          ? null
-          : AppFixedActionButton(
-              label: l10n.validateAndSave,
-              onPressed: () => _validate(doc.id),
-            ),
-      body: AppContentFrame(
-        maxWidth: 720,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            16,
-            AppSpacing.page,
-            24,
-          ),
-          children: [
-            if (doc == null && !state.isLoading) _pickCard(l10n),
-
-            if (state.isLoading) ...[
-              const SizedBox(height: 36),
-              const Center(child: CircularProgressIndicator()),
-              const SizedBox(height: 14),
-              Center(
-                child: Text(
-                  l10n.analyzingDocument,
-                  style: AppTheme.font(
-                    size: 15,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-
-            // Stitch "Scanner review": thumbnail and confidence, the two
-            // editable values, then the raw text.
-            if (doc != null) ...[
-              // Once saved, say so where the button was.
+  /// The review, in phone order: saved notice, the photo, the values, the
+  /// raw text.
+  List<Widget> _review(
+    DocumentEntity doc,
+    ScanState state,
+    AppLocalizations l10n,
+  ) => [
               if (state.confirmed) ...[
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -307,6 +275,14 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                 ),
                 const SizedBox(height: 12),
               ],
+      _thumbCard(doc, l10n),
+      const SizedBox(height: 22),
+      ..._checkCard(l10n),
+      const SizedBox(height: 16),
+      _rawCard(doc, l10n),
+  ];
+
+  Widget _thumbCard(DocumentEntity doc, AppLocalizations l10n) =>
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: _card,
@@ -315,7 +291,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.control),
                       child: pickedImage != null
-                          ? Image.file(
+                          ? Image.memory(
                               pickedImage!,
                               width: 84,
                               height: 104,
@@ -369,8 +345,9 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 22),
+              );
+
+  List<Widget> _checkCard(AppLocalizations l10n) => [
               Text(
                 l10n.checkAndCorrect,
                 style: AppTheme.font(size: 18, weight: FontWeight.w700),
@@ -410,7 +387,9 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+  ];
+
+  Widget _rawCard(DocumentEntity doc, AppLocalizations l10n) =>
               Container(
                 decoration: _card,
                 child: Column(
@@ -472,8 +451,106 @@ class _ScanPageState extends ConsumerState<ScanPage> {
                       ),
                   ],
                 ),
+              );
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(scanProvider);
+    final l10n = AppLocalizations.of(context)!;
+
+    ref.listen(scanProvider, (previous, next) {
+      if (next.confirmed && previous?.confirmed != true) {
+        AppSnack.success(context, l10n.documentValidated);
+      }
+      if (next.error != null) {
+        AppSnack.error(context, errorText(next.error, l10n));
+      }
+    });
+
+    // The provider keeps the last document: only review one picked on this
+    // visit, so reopening the page starts clean.
+    final doc = state.isLoading || pickedImage == null ? null : state.document;
+    final wide = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
+
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      appBar: wide
+          ? AppPageHeader(
+              title: l10n.scanDocument,
+              icon: Icons.document_scanner_outlined,
+              color: AppColors.primary,
+            )
+          : AppDetailTopBar(title: l10n.scanDocument) as PreferredSizeWidget,
+      bottomNavigationBar:
+          doc == null || state.confirmed || isDesktopLayout(context)
+          ? null
+          : AppFixedActionButton(
+              label: l10n.validateAndSave,
+              onPressed: () => _validate(doc.id),
+            ),
+      body: isDesktopLayout(context) && doc != null
+          // Web: the photo and its text left, the values to check right.
+          ? WebPage(
+              main: [_thumbCard(doc, l10n), _rawCard(doc, l10n)],
+              side: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._checkCard(l10n),
+                    const SizedBox(height: 16),
+                    state.confirmed
+                        ? AppPillBox(
+                            label: l10n.documentValidated,
+                            tone: AppStatusTone.success,
+                          )
+                        : FilledButton(
+                            onPressed: () => _validate(doc.id),
+                            child: Text(l10n.validateAndSave),
+                          ),
+                  ],
+                ),
+              ],
+            )
+          : isDesktopLayout(context) && !state.isLoading
+          ? Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: _pickCard(l10n),
+                ),
+              ),
+            )
+          : AppContentFrame(
+        maxWidth: 720,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            16,
+            AppSpacing.page,
+            24,
+          ),
+          children: [
+            if (doc == null && !state.isLoading) _pickCard(l10n),
+
+            if (state.isLoading) ...[
+              const SizedBox(height: 36),
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 14),
+              Center(
+                child: Text(
+                  l10n.analyzingDocument,
+                  style: AppTheme.font(
+                    size: 15,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ),
             ],
+
+            // Stitch "Scanner review": thumbnail and confidence, the two
+            // editable values, then the raw text.
+            if (doc != null) ..._review(doc, state, l10n),
           ],
         ),
       ),

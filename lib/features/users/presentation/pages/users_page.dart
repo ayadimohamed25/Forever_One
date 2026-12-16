@@ -176,7 +176,10 @@ class _UsersPageState extends ConsumerState<UsersPage> {
   }
 
   // Order: name, information, Status, ⋮.
-  List<AppTableColumn<UserEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<UserEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.user,
       sortValue: (u) => u.displayName.toLowerCase(),
@@ -215,6 +218,20 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         ],
       ),
     ),
+    // Web (Stitch): phone and role before the last login.
+    if (web) ...[
+      AppTableColumn(
+        label: l10n.phone,
+        showFrom: 820,
+        measure: (u) => formatPhone(u.phone ?? '—'),
+        sortValue: (u) => u.phone ?? '',
+        cell: (u) => AppCellText(
+          formatPhone(u.phone ?? '—'),
+          color: AppColors.textSecondary,
+        ),
+      ),
+      _roleColumn(l10n),
+    ],
     AppTableColumn(
       label: l10n.lastLogin,
       showFrom: 760,
@@ -226,14 +243,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
         color: AppColors.textSecondary,
       ),
     ),
-    AppTableColumn(
-      label: l10n.role,
-      chip: true,
-      showFrom: 480,
-      measure: (u) => roleLabel(u.role, l10n),
-      sortValue: (u) => roleLabel(u.role, l10n),
-      cell: (u) => _rolePill(u, l10n),
-    ),
+    if (!web) _roleColumn(l10n),
     AppTableColumn(
       label: l10n.status,
       chip: true,
@@ -261,6 +271,16 @@ class _UsersPageState extends ConsumerState<UsersPage> {
       ),
     ),
   ];
+
+  AppTableColumn<UserEntity> _roleColumn(AppLocalizations l10n) =>
+      AppTableColumn(
+        label: l10n.role,
+        chip: true,
+        showFrom: 480,
+        measure: (u) => roleLabel(u.role, l10n),
+        sortValue: (u) => roleLabel(u.role, l10n),
+        cell: (u) => _rolePill(u, l10n),
+      );
 
   Widget _rolePill(UserEntity u, AppLocalizations l10n) => AppPillBox(
     label: roleLabel(u.role, l10n),
@@ -332,6 +352,11 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   tooltip: l10n.refresh,
                   onTap: () => ref.read(userListProvider.notifier).load(),
                 ),
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: () => _create(l10n),
+                    label: l10n.newUser,
+                  ),
               ],
             ),
       body: state.isLoading && state.users.isEmpty
@@ -356,7 +381,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
               onRefresh: () => ref.read(userListProvider.notifier).load(),
               child: AppDataTable<UserEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.users,
                 initialSortColumn: 0,
                 onRowTap: (u) => _edit(u, l10n),
@@ -371,7 +396,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                     AppFilterOption(l10n.inactive, (u) => !u.isActive),
                   ],
                 ),
-                onAdd: () => _create(l10n),
+                onAdd: isDesktopLayout(context) ? null : () => _create(l10n),
                 addLabel: l10n.newUser,
               ),
             ),

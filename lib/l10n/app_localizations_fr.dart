@@ -2423,4 +2423,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openSupplier => 'Ouvrir le fournisseur';
+
+  @override
+  String get colCoverage => 'Jours de couverture';
+
+  @override
+  String get colDailySales => 'Ventes par jour';
+
+  @override
+  String perDayRate(Object value) {
+    return '$value/jour';
+  }
+
+  @override
+  String get colAction => 'Action';
+
+  @override
+  String get colDetails => 'Détails';
+
+  @override
+  String get colDateTime => 'Date et heure';
 }

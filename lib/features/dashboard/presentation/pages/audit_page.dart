@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_widgets.dart';
 import '../../../users/presentation/widgets/user_roles.dart';
 import '../../domain/entities/audit_log_entity.dart';
 import '../providers/audit_provider.dart';
+import '../../../../shared/widgets/app_data_table.dart';
 
 class AuditPage extends ConsumerStatefulWidget {
   const AuditPage({super.key});
@@ -345,6 +346,129 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     ];
   }
 
+  /// Web (Stitch): the filters as buttons, then one table.
+  Widget _web(
+    List<AuditLogEntity> logs,
+    List<({String key, String label})> filters,
+    AppLocalizations l10n,
+  ) {
+    Widget filter(String key, String label) {
+      final on = (selectedFilter ?? '') == key;
+      void tap() => setState(() => selectedFilter = key.isEmpty ? null : key);
+      const size = Size(0, 36);
+      return on
+          ? FilledButton(
+              onPressed: tap,
+              style: FilledButton.styleFrom(minimumSize: size),
+              child: Text(label),
+            )
+          : OutlinedButton(
+              onPressed: tap,
+              style: OutlinedButton.styleFrom(minimumSize: size),
+              child: Text(label),
+            );
+    }
+
+    String detail(AuditLogEntity log) {
+      final pills = _detailPills(log.details);
+      return pills.isEmpty ? '—' : pills.join(' · ');
+    }
+
+    DateTime at(AuditLogEntity log) =>
+        DateTime.tryParse(log.createdAt) ?? DateTime(1970);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              filter('', l10n.all),
+              for (final f in filters) filter(f.key, f.label),
+            ],
+          ),
+        ),
+        Expanded(
+          child: logs.isEmpty
+              ? AppEmptyState(
+                  icon: Icons.filter_alt_off_outlined,
+                  title: l10n.noActionsOfThisType,
+                  subtitle: '',
+                )
+              : AppDataTable<AuditLogEntity>(
+                  bottomPadding: 24,
+                  rows: logs,
+                  initialSortColumn: 3,
+                  initialAscending: false,
+                  searchText: (log) =>
+                      '${_actionLabel(log.action, l10n)} '
+                      '${log.userEmail ?? ''} ${detail(log)}',
+                  searchHint: l10n.search,
+                  columns: [
+                    AppTableColumn(
+                      label: l10n.colAction,
+                      sortValue: (log) => _actionLabel(log.action, l10n),
+                      cell: (log) => Row(
+                        children: [
+                          Icon(
+                            _icon(log.action),
+                            size: 18,
+                            color: log.action.startsWith('delete')
+                                ? AppColors.dangerText
+                                : AppColors.iconMuted,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: AppCellText(
+                              _actionLabel(log.action, l10n),
+                              strong: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    AppTableColumn(
+                      label: l10n.user,
+                      showFrom: 600,
+                      measure: (log) => log.userEmail ?? l10n.system,
+                      sortValue: (log) => log.userEmail ?? '',
+                      cell: (log) => AppCellText(
+                        log.userEmail ?? l10n.system,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    AppTableColumn(
+                      label: l10n.colDetails,
+                      showFrom: 760,
+                      // Room for a short sentence; longer ones are cut.
+                      measure: (log) {
+                        final d = detail(log);
+                        return d.length > 36 ? d.substring(0, 36) : d;
+                      },
+                      sortValue: detail,
+                      cell: (log) => AppCellText(detail(log)),
+                    ),
+                    AppTableColumn(
+                      label: l10n.colDateTime,
+                      numeric: true,
+                      measure: (log) => formatDateTime(at(log)),
+                      sortValue: at,
+                      cell: (log) => AppCellText(
+                        formatDateTime(at(log)),
+                        numeric: true,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(auditProvider);
@@ -397,6 +521,8 @@ class _AuditPageState extends ConsumerState<AuditPage> {
               title: l10n.noActionsRecorded,
               subtitle: '',
             )
+          : isDesktopLayout(context)
+          ? _web(logs, filters, l10n)
           : AppContentFrame(
               maxWidth: 960,
               child: Column(

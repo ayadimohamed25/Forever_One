@@ -2411,4 +2411,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSupplier => 'Open supplier';
+
+  @override
+  String get colCoverage => 'Days of coverage';
+
+  @override
+  String get colDailySales => 'Daily sales';
+
+  @override
+  String perDayRate(Object value) {
+    return '$value/day';
+  }
+
+  @override
+  String get colAction => 'Action';
+
+  @override
+  String get colDetails => 'Details';
+
+  @override
+  String get colDateTime => 'Date and time';
 }

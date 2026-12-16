@@ -6,6 +6,7 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/warehouse_entity.dart';
 import '../../domain/repositories/warehouse_repository.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Full-page warehouse form. Pops with a [WarehouseInput] on save.
 class WarehouseFormPage extends StatefulWidget {
@@ -109,18 +110,20 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
                     hint: l10n.hintWarehouseName,
                     autofocus: !isEdit,
                   ),
-                  AppTextField(
-                    controller: codeController,
-                    label: l10n.code,
-                    icon: Icons.tag,
-                    hint: l10n.hintWarehouseCode,
-                  ),
-                  AppTextField(
-                    controller: locationController,
-                    label: l10n.location,
-                    icon: Icons.place_outlined,
-                    hint: l10n.hintLocation,
-                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: codeController,
+                      label: l10n.code,
+                      icon: Icons.tag,
+                      hint: l10n.hintWarehouseCode,
+                    ),
+                    AppTextField(
+                      controller: locationController,
+                      label: l10n.location,
+                      icon: Icons.place_outlined,
+                      hint: l10n.hintLocation,
+                    ),
+                  ]),
                 ],
               ),
               AppFormSection(
@@ -133,19 +136,21 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
                     hint: l10n.hintAddress,
                     maxLines: 2,
                   ),
-                  AppTextField(
-                    controller: managerController,
-                    label: l10n.manager,
-                    icon: Icons.person_outline,
-                    hint: l10n.hintManager,
-                  ),
-                  AppTextField(
-                    controller: phoneController,
-                    label: l10n.phone,
-                    icon: Icons.phone_outlined,
-                    hint: l10n.hintPhone,
-                    keyboardType: TextInputType.phone,
-                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: managerController,
+                      label: l10n.manager,
+                      icon: Icons.person_outline,
+                      hint: l10n.hintManager,
+                    ),
+                    AppTextField(
+                      controller: phoneController,
+                      label: l10n.phone,
+                      icon: Icons.phone_outlined,
+                      hint: l10n.hintPhone,
+                      keyboardType: TextInputType.phone,
+                    ),
+                  ]),
                 ],
               ),
               AppFormSection(

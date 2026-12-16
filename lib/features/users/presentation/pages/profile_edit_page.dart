@@ -9,6 +9,8 @@ import '../../../auth/domain/entities/user_entity.dart';
 import '../providers/user_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Full-page form for the signed-in user's own details. Saves directly and
 /// pops with `true` on success, so the profile page can confirm it.
@@ -86,7 +88,9 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
           child: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
@@ -98,7 +102,8 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                 label: l10n.fullName,
                 icon: Icons.badge_outlined,
               ),
-              AppTextField(
+              ...webFieldRow(context, [
+AppTextField(
                 controller: emailController,
                 label: l10n.email,
                 required: true,
@@ -111,6 +116,7 @@ class _ProfileEditPageState extends ConsumerState<ProfileEditPage> {
                 icon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
               ),
+]),
             ],
           ),
         ],

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/document_remote_datasource.dart';
@@ -22,7 +22,7 @@ class ScanNotifier extends StateNotifier<ScanState> {
   final DocumentRepositoryImpl repository;
   ScanNotifier(this.repository) : super(const ScanState());
 
-  Future<void> scan(File image) async {
+  Future<void> scan(XFile image) async {
     state = const ScanState(isLoading: true);
     final result = await repository.scanDocument(image);
     result.fold(

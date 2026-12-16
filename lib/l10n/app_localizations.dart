@@ -4219,6 +4219,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open supplier'**
   String get openSupplier;
+
+  /// No description provided for @colCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Days of coverage'**
+  String get colCoverage;
+
+  /// No description provided for @colDailySales.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily sales'**
+  String get colDailySales;
+
+  /// No description provided for @perDayRate.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}/day'**
+  String perDayRate(Object value);
+
+  /// No description provided for @colAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get colAction;
+
+  /// No description provided for @colDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get colDetails;
+
+  /// No description provided for @colDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get colDateTime;
 }
 
 class _AppLocalizationsDelegate

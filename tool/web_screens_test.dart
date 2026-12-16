@@ -27,6 +27,8 @@ import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
 import 'package:foreverone/shared/widgets/app_logo.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 const _backend = 'C:/xampp/htdocs/forever-one-backend';
 const _php = 'C:/xampp/php/php.exe';
@@ -54,6 +56,22 @@ String _read(String path, String query) {
   return r.stdout as String;
 }
 
+/// "Gallery" picks the logo, and the server answers with a sample reading
+/// (the OCR itself can't run from a test).
+class _Picker extends ImagePickerPlatform {
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async =>
+      XFile.fromData(File(AppLogo.asset).readAsBytesSync(), name: 'scan.png');
+}
+
+const _scanned =
+    '{"id":"sample","raw_text":"FACTURE\\nTotal TTC 444.77 DT\\n11/12/2026",'
+    '"extracted_amount":"444.77","extracted_date":"11/12/2026",'
+    '"confidence":82}';
+
 class _Fixtures implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(
@@ -64,6 +82,8 @@ class _Fixtures implements HttpClientAdapter {
     final path = options.uri.path.split('/api/v1').last;
     final body = options.method == 'GET'
         ? _read(path, options.uri.query)
+        : path == '/documents/scan'
+        ? _scanned
         : '{}';
     return ResponseBody.fromString(
       body,
@@ -251,6 +271,47 @@ final _shots = <_Shot>[
     '/suppliers',
     height: 1300,
     then: (t) => _tap(t, find.text('New supplier')),
+  ),
+  _Shot(
+    '21_notifications',
+    '/',
+    then: (t) => _tap(t, find.byIcon(Icons.notifications_none_outlined)),
+  ),
+  _Shot('22_insights', '/insights'),
+  _Shot('23_copilot', '/ai'),
+  _Shot('24_scanner', '/scan'),
+  _Shot(
+    '24b_scan_review',
+    '/scan',
+    then: (t) async {
+      ImagePickerPlatform.instance = _Picker();
+      await _tap(t, find.text('Gallery'));
+      await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    },
+  ),
+  _Shot('25_users', '/users'),
+  _Shot(
+    '25b_new_user',
+    '/users',
+    height: 1200,
+    then: (t) => _tap(t, find.text('New user')),
+  ),
+  _Shot('26_audit', '/audit'),
+  _Shot('27_profile', '/profile'),
+  _Shot(
+    '27b_edit_profile',
+    '/profile',
+    then: (t) => _tap(t, find.byIcon(Icons.edit_outlined)),
+  ),
+  _Shot(
+    '28_new_category',
+    '/categories',
+    then: (t) => _tap(t, find.text('New category')),
+  ),
+  _Shot(
+    '29_new_warehouse',
+    '/warehouses',
+    then: (t) => _tap(t, find.text('New warehouse')),
   ),
 ];
 

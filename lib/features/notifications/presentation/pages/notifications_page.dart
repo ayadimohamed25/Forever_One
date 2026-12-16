@@ -13,9 +13,12 @@ import '../../../finance/presentation/pages/payment_page.dart';
 import '../../../purchases/presentation/pages/create_purchase_page.dart';
 import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/notification_provider.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Opens the Notifications screen above the shell.
-Future<void> openNotifications(BuildContext context) => screenNavigator(context).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
+Future<void> openNotifications(BuildContext context) => screenNavigator(
+  context,
+).push(MaterialPageRoute(builder: (_) => const NotificationsPage()));
 
 String _qty(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
@@ -39,8 +42,9 @@ String notificationDetail(NotificationItem n, AppLocalizations l10n) {
       final d = n.days;
       if (d == null) return l10n.notifNoDate;
       if (d < 0) {
-        final expected =
-            DateUtils.dateOnly(DateTime.now()).add(Duration(days: d));
+        final expected = DateUtils.dateOnly(
+          DateTime.now(),
+        ).add(Duration(days: d));
         return l10n.notifExpectedLate(formatDate(expected), -d);
       }
       return l10n.notifExpectedInDays(d);
@@ -77,17 +81,15 @@ Future<void> openNotificationItem(
         party: n.title,
         // An overdue payment knows how late it is.
         dueDate: n.type == NotificationType.overduePayment && n.days != null
-            ? DateUtils.dateOnly(DateTime.now())
-                .subtract(Duration(days: n.days!))
+            ? DateUtils.dateOnly(
+                DateTime.now(),
+              ).subtract(Duration(days: n.days!))
             : null,
       );
     case 'purchase':
       page = n.type == NotificationType.pendingDelivery
           ? CreatePurchasePage(existingPurchaseId: n.entityId)
-          : PaymentPage(
-              purchaseId: n.entityId,
-              party: n.title,
-            );
+          : PaymentPage(purchaseId: n.entityId, party: n.title);
     default:
       return;
   }
@@ -107,29 +109,50 @@ class NotificationGroup {
 /// doesn't show (credit limit, supplier bills due, deliveries not yet late)
 /// so no alert the bell counts is hidden. Empty groups are left out.
 List<NotificationGroup> notificationGroups(
-    List<NotificationItem> items, AppLocalizations l10n) {
+  List<NotificationItem> items,
+  AppLocalizations l10n,
+) {
   List<NotificationItem> of(bool Function(NotificationItem) test) =>
       items.where(test).toList();
   bool late(NotificationItem i) =>
       i.type == NotificationType.pendingDelivery && (i.days ?? 0) < 0;
   final groups = [
-    NotificationGroup(l10n.notifOutOfStock, AppStatusTone.danger,
-        of((i) => i.type == NotificationType.outOfStock)),
-    NotificationGroup(l10n.notifLowStock, AppStatusTone.warning,
-        of((i) => i.type == NotificationType.lowStock)),
-    NotificationGroup(l10n.notifOverduePayments, AppStatusTone.danger,
-        of((i) => i.type == NotificationType.overduePayment)),
-    NotificationGroup(l10n.notifLateDeliveries, AppStatusTone.danger, of(late)),
-    NotificationGroup(l10n.notifCreditExceeded, AppStatusTone.danger,
-        of((i) => i.type == NotificationType.creditExceeded)),
     NotificationGroup(
-        l10n.notifSupplierPaymentsDue,
-        AppStatusTone.warning,
-        of((i) => i.type == NotificationType.supplierPaymentDue)),
-    NotificationGroup(l10n.notifPendingDeliveries, AppStatusTone.info,
-        of((i) => i.type == NotificationType.pendingDelivery && !late(i))),
+      l10n.notifOutOfStock,
+      AppStatusTone.danger,
+      of((i) => i.type == NotificationType.outOfStock),
+    ),
+    NotificationGroup(
+      l10n.notifLowStock,
+      AppStatusTone.warning,
+      of((i) => i.type == NotificationType.lowStock),
+    ),
+    NotificationGroup(
+      l10n.notifOverduePayments,
+      AppStatusTone.danger,
+      of((i) => i.type == NotificationType.overduePayment),
+    ),
+    NotificationGroup(l10n.notifLateDeliveries, AppStatusTone.danger, of(late)),
+    NotificationGroup(
+      l10n.notifCreditExceeded,
+      AppStatusTone.danger,
+      of((i) => i.type == NotificationType.creditExceeded),
+    ),
+    NotificationGroup(
+      l10n.notifSupplierPaymentsDue,
+      AppStatusTone.warning,
+      of((i) => i.type == NotificationType.supplierPaymentDue),
+    ),
+    NotificationGroup(
+      l10n.notifPendingDeliveries,
+      AppStatusTone.info,
+      of((i) => i.type == NotificationType.pendingDelivery && !late(i)),
+    ),
   ];
-  return [for (final g in groups) if (g.items.isNotEmpty) g];
+  return [
+    for (final g in groups)
+      if (g.items.isNotEmpty) g,
+  ];
 }
 
 /// All active alerts, grouped. Each line opens the record it is about.
@@ -175,50 +198,65 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         subtitle: l10n.noNotificationsHint,
       );
     } else {
-      body = RefreshIndicator(
-        onRefresh: () => ref.read(notificationProvider.notifier).load(),
-        child: AppContentFrame(
-          maxWidth: 840,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-                AppSpacing.page, 8, AppSpacing.page, 24),
-            children: [
-              for (final g in notificationGroups(state.items, l10n)) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
-                  child: Semantics(
-                    header: true,
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(g.title,
-                              style: AppTheme.titleMd.copyWith(fontSize: 17)),
+      body = isDesktopLayout(context)
+          ? _web(state.items, l10n)
+          : RefreshIndicator(
+              onRefresh: () => ref.read(notificationProvider.notifier).load(),
+              child: AppContentFrame(
+                maxWidth: 840,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    8,
+                    AppSpacing.page,
+                    24,
+                  ),
+                  children: [
+                    for (final g in notificationGroups(state.items, l10n)) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 16, 4, 10),
+                        child: Semantics(
+                          header: true,
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  g.title,
+                                  style: AppTheme.titleMd.copyWith(
+                                    fontSize: 17,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              AppPillBox(
+                                label: '${g.items.length}',
+                                tone: g.tone,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                        AppPillBox(label: '${g.items.length}', tone: g.tone),
-                      ],
-                    ),
-                  ),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.sheet),
+                          border: Border.all(color: AppColors.border),
+                          boxShadow: AppColors.cardShadow,
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final n in g.items) _row(n, g.tone, l10n),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.sheet),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: AppColors.cardShadow,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [for (final n in g.items) _row(n, g.tone, l10n)],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
+              ),
+            );
     }
 
     return Scaffold(
@@ -231,8 +269,113 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     );
   }
 
+  /// Web (Stitch): one card per kind, its name and count on top, one line
+  /// per alert.
+  Widget _web(List<NotificationItem> items, AppLocalizations l10n) => WebPage(
+    maxWidth: 848,
+    center: true,
+    main: [
+      for (final g in notificationGroups(items, l10n))
+        WebCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          g.title,
+                          style: AppTheme.font(
+                            size: 15,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text('${g.items.length}', style: AppTheme.label),
+                  ],
+                ),
+              ),
+              for (final n in g.items) ...[
+                const Divider(height: 1, color: AppColors.border),
+                _webRow(n, g.tone, l10n),
+              ],
+            ],
+          ),
+        ),
+    ],
+  );
+
+  Widget _webRow(
+    NotificationItem n,
+    AppStatusTone tone,
+    AppLocalizations l10n,
+  ) => InkWell(
+    onTap: () => _open(n, l10n),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: statusToneColors(tone).dot,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    n.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.font(size: 14, weight: FontWeight.w500),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: Text(
+                    notificationDetail(n, l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.label,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (n.type != NotificationType.lowStock &&
+              n.type != NotificationType.outOfStock)
+            Text(
+              notificationFigure(n),
+              style: AppTheme.font(
+                size: 14,
+                weight: FontWeight.w600,
+                tabularFigures: true,
+              ),
+            ),
+          const SizedBox(width: 12),
+          const Icon(Icons.chevron_right, size: 20, color: AppColors.iconMuted),
+        ],
+      ),
+    ),
+  );
+
   Widget _row(NotificationItem n, AppStatusTone tone, AppLocalizations l10n) {
-    final stock = n.type == NotificationType.lowStock ||
+    final stock =
+        n.type == NotificationType.lowStock ||
         n.type == NotificationType.outOfStock;
     final detail = notificationDetail(n, l10n);
     return AppPressable(
@@ -268,8 +411,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   const SizedBox(height: 2),
                   Text(
                     detail,
-                    style: AppTheme.bodyMd
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTheme.bodyMd.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -283,8 +427,11 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               Text(notificationFigure(n), style: AppTheme.currencyRow),
             ],
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right,
-                size: 22, color: AppColors.iconMuted),
+            const Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: AppColors.iconMuted,
+            ),
           ],
         ),
       ),

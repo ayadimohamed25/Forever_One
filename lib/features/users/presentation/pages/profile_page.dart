@@ -15,6 +15,7 @@ import '../widgets/user_roles.dart';
 import 'profile_edit_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -46,6 +47,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final newController = TextEditingController();
     final confirmController = TextEditingController();
     String? localError;
+    final desktop = isDesktopLayout(context);
 
     final saved = await showDialog<bool>(
       context: context,
@@ -53,7 +55,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         builder: (context, setState) => AlertDialog(
           title: Text(l10n.changePassword),
           content: SizedBox(
-            width: double.maxFinite,
+            width: desktop ? 420 : double.maxFinite,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -135,15 +137,92 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
+  Widget _web(UserEntity user, AppLocalizations l10n) => WebPage(
+    maxWidth: 780,
+    center: true,
+    main: [
+      Row(
+        children: [
+          AppAvatar(user.displayName, size: 72, square: true, filled: true),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        user.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.heading(size: 22),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    AppPillBox(
+                      label: roleLabel(user.role, l10n),
+                      tone: user.role == 'admin'
+                          ? AppStatusTone.info
+                          : AppStatusTone.neutral,
+                    ),
+                  ],
+                ),
+                Text(user.email, style: AppTheme.label),
+              ],
+            ),
+          ),
+        ],
+      ),
+      WebCard(
+        title: l10n.generalInfo,
+        child: WebInfoRows([
+          (l10n.email, user.email),
+          if (user.phone != null && user.phone!.trim().isNotEmpty)
+            (l10n.phone, formatPhone(user.phone)),
+          (l10n.company, user.companyName.isEmpty ? '—' : user.companyName),
+          (l10n.accessRights, l10n.permissionsCount(user.permissions.length)),
+        ]),
+      ),
+      WebCard(
+        title: l10n.accountSecurity,
+        child: InkWell(
+          onTap: () => _changePassword(l10n),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.changePassword,
+                    style: AppTheme.font(size: 14, weight: FontWeight.w500),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppColors.iconMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(profileProvider);
     final l10n = AppLocalizations.of(context)!;
     final user = state.user;
+    final desktop = isDesktopLayout(context);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      // Web (Stitch): back arrow and pencil, like the phone.
+      appBar:
+          !desktop && (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
           ? AppPageHeader(
               title: l10n.myProfile,
               subtitle: user?.email,
@@ -174,6 +253,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 as PreferredSizeWidget,
       body: state.isLoading || user == null
           ? const Center(child: CircularProgressIndicator())
+          : desktop
+          ? _web(user, l10n)
           : RefreshIndicator(
               color: AppColors.primary,
               onRefresh: () => ref.read(profileProvider.notifier).load(),

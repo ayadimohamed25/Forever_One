@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/errors/failures.dart';
@@ -12,7 +12,7 @@ class DocumentRepositoryImpl implements DocumentRepository {
   DocumentRepositoryImpl(this.remote);
 
   @override
-  Future<Either<Failure, DocumentEntity>> scanDocument(File image) async {
+  Future<Either<Failure, DocumentEntity>> scanDocument(XFile image) async {
     try {
       final data = await remote.scanDocument(image);
       return Right(DocumentModel.fromJson(data).toEntity());
