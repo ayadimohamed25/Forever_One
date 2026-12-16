@@ -11,6 +11,7 @@ import '../../domain/repositories/product_repository.dart';
 import '../providers/product_provider.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Tunisian VAT rates.
 const _vatRates = [0.0, 7.0, 13.0, 19.0];
@@ -167,21 +168,6 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
         : Column(children: [left, const SizedBox(height: 14), right]),
   );
 
-  /// Web: short fields side by side. Phones: one under the other, as before.
-  List<Widget> _group(List<Widget> fields) => !isDesktopLayout(context)
-      ? fields
-      : [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < fields.length; i++) ...[
-                if (i > 0) const SizedBox(width: 16),
-                Expanded(child: fields[i]),
-              ],
-            ],
-          ),
-        ];
-
   Widget _field(
     TextEditingController controller,
     String label, {
@@ -306,7 +292,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   required: true,
                   hint: l10n.hintProductName,
                 ),
-                ..._group([
+                ...webFieldRow(context, [
                   _field(
                     skuController,
                     l10n.sku,
@@ -314,7 +300,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                   ),
                   _field(barcodeController, l10n.barcode, hint: 'EAN-13'),
                 ]),
-                ..._group([
+                ...webFieldRow(context, [
                   _dropdown<String?>(
                     key: ValueKey('category-${categories.length}'),
                     label: l10n.category,
@@ -371,7 +357,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ),
               ]),
               _section(l10n.pricingAndVat, [
-                ..._group([
+                ...webFieldRow(context, [
                   _field(
                     priceController,
                     l10n.priceHt,
@@ -397,7 +383,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
                 ]),
               ]),
               _section(l10n.unitsAndPackaging, [
-                ..._group([
+                ...webFieldRow(context, [
                   _field(
                     unitController,
                     l10n.saleUnit,
@@ -418,7 +404,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
               ]),
               _section(l10n.stockSettings, [
                 if (isDesktopLayout(context))
-                  ..._group([
+                  ...webFieldRow(context, [
                     _field(
                       minController,
                       l10n.minThreshold,

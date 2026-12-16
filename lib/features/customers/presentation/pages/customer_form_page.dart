@@ -6,6 +6,8 @@ import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../../domain/repositories/customer_repository.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Full-page customer form. Pops with a [CustomerInput] on save, or null
 /// when the user backs out.
@@ -93,6 +95,15 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     );
   }
 
+  /// Web: a short switch at the left, not the width of the card.
+  Widget _compact(BuildContext context, Widget child) =>
+      !isDesktopLayout(context)
+      ? child
+      : Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(width: 340, child: child),
+        );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -107,30 +118,37 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.page),
+            padding: EdgeInsets.all(
+              isDesktopLayout(context) ? 24 : AppSpacing.page,
+            ),
             children: [
               // Stitch: the type toggle opens General info, then every
               // contact field in the same card.
               AppFormSection(
                 title: l10n.generalInfo,
                 children: [
-                  AppSegmentedControl<CustomerType>(
-                    options: [
-                      (
-                        value: CustomerType.company,
-                        label: l10n.company,
-                        icon: Icons.apartment_outlined,
-                      ),
-                      (
-                        value: CustomerType.individual,
-                        label: l10n.individual,
-                        icon: Icons.person_outline,
-                      ),
-                    ],
-                    selected: type,
-                    onChanged: (t) => setState(() => type = t),
+                  _compact(
+                    context,
+                    AppSegmentedControl<CustomerType>(
+                      options: [
+                        (
+                          value: CustomerType.company,
+                          label: l10n.company,
+                          icon: Icons.apartment_outlined,
+                        ),
+                        (
+                          value: CustomerType.individual,
+                          label: l10n.individual,
+                          icon: Icons.person_outline,
+                        ),
+                      ],
+                      selected: type,
+                      onChanged: (t) => setState(() => type = t),
+                    ),
                   ),
                   AppTextField(
                     controller: nameController,
@@ -139,18 +157,20 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     hint: l10n.hintBusinessName,
                     autofocus: !isEdit,
                   ),
-                  AppTextField(
-                    controller: phoneController,
-                    label: l10n.phone,
-                    hint: l10n.hintPhone,
-                    keyboardType: TextInputType.phone,
-                  ),
-                  AppTextField(
-                    controller: emailController,
-                    label: l10n.email,
-                    hint: l10n.hintEmail,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: phoneController,
+                      label: l10n.phone,
+                      hint: l10n.hintPhone,
+                      keyboardType: TextInputType.phone,
+                    ),
+                    AppTextField(
+                      controller: emailController,
+                      label: l10n.email,
+                      hint: l10n.hintEmail,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                  ]),
                   AppTextField(
                     controller: addressController,
                     label: l10n.address,
@@ -167,22 +187,24 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
               AppFormSection(
                 title: l10n.commercialInfo,
                 children: [
-                  AppTextField(
-                    controller: creditLimitController,
-                    label: l10n.creditLimit,
-                    hint: '0.00',
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: creditLimitController,
+                      label: l10n.creditLimit,
+                      hint: '0.00',
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      suffix: 'DT',
                     ),
-                    suffix: 'DT',
-                  ),
-                  AppTextField(
-                    controller: termsController,
-                    label: l10n.paymentTerms,
-                    hint: '30',
-                    keyboardType: TextInputType.number,
-                    suffix: l10n.days,
-                  ),
+                    AppTextField(
+                      controller: termsController,
+                      label: l10n.paymentTerms,
+                      hint: '30',
+                      keyboardType: TextInputType.number,
+                      suffix: l10n.days,
+                    ),
+                  ]),
                 ],
               ),
               AppFormSection(

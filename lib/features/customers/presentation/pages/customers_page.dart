@@ -111,14 +111,17 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
   AppStatus _status(CustomerEntity c) => c.isOverdue
       ? AppStatus.overdue
       : c.owesMoney
-          ? AppStatus.unpaid
-          : AppStatus.upToDate;
+      ? AppStatus.unpaid
+      : AppStatus.upToDate;
 
   Widget _statusBadge(CustomerEntity c, AppLocalizations l10n) =>
       AppStatusPill(_status(c));
 
   // Order: name, information, amounts, Status, ⋮.
-  List<AppTableColumn<CustomerEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<CustomerEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.customer,
       sortValue: (c) => c.name.toLowerCase(),
@@ -127,14 +130,31 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
           AppAvatar(c.name, size: 38, square: true),
           const SizedBox(width: 10),
           Expanded(
-            child: AppCellText(c.name, strong: true, maxLines: 2, sub: c.phone == null ? null : formatPhone(c.phone)),
+            child: AppCellText(
+              c.name,
+              strong: true,
+              maxLines: 2,
+              sub: web || c.phone == null ? null : formatPhone(c.phone),
+            ),
           ),
         ],
       ),
     ),
+    // Web (Stitch): the phone in its own column.
+    if (web)
+      AppTableColumn(
+        label: l10n.phone,
+        showFrom: 560,
+        measure: (c) => formatPhone(c.phone ?? '—'),
+        sortValue: (c) => c.phone ?? '',
+        cell: (c) => AppCellText(
+          formatPhone(c.phone ?? '—'),
+          color: AppColors.textSecondary,
+        ),
+      ),
     AppTableColumn(
       label: l10n.email,
-      showFrom: 760,
+      showFrom: web ? 1000 : 760,
       maxWidth: 220,
       measure: (c) => c.email ?? '—',
       sortValue: (c) => (c.email ?? '').toLowerCase(),
@@ -173,7 +193,6 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       cell: (c) => _statusBadge(c, l10n),
     ),
   ];
-
 
   Widget _rowMenu(CustomerEntity c, AppLocalizations l10n) => AppRowMenu(
     actions: [
@@ -231,6 +250,11 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               icon: Icons.people_outline,
               color: AppColors.finance,
               actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: _create,
+                    label: l10n.newCustomer,
+                  ),
               ],
             ),
       body: state.isLoading && state.customers.isEmpty
@@ -255,10 +279,10 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               child: AppDataTable<CustomerEntity>(
                 fabCompact: _fabCompact,
                 phoneSummaryColumns: 3,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.customers,
                 // Who owes the most first (Stitch).
-                initialSortColumn: 3,
+                initialSortColumn: isDesktopLayout(context) ? 4 : 3,
                 initialAscending: false,
                 phoneTitle: l10n.customers,
                 phoneCount: l10n.customersCount(state.customers.length),
@@ -272,12 +296,18 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   options: [
                     AppFilterOption(l10n.filterAll),
                     // Exclusive, like the status pill.
-                    AppFilterOption(l10n.overdue,
-                        (c) => _status(c) == AppStatus.overdue),
                     AppFilterOption(
-                        l10n.unpaid, (c) => _status(c) == AppStatus.unpaid),
-                    AppFilterOption(l10n.statusUpToDate,
-                        (c) => _status(c) == AppStatus.upToDate),
+                      l10n.overdue,
+                      (c) => _status(c) == AppStatus.overdue,
+                    ),
+                    AppFilterOption(
+                      l10n.unpaid,
+                      (c) => _status(c) == AppStatus.unpaid,
+                    ),
+                    AppFilterOption(
+                      l10n.statusUpToDate,
+                      (c) => _status(c) == AppStatus.upToDate,
+                    ),
                   ],
                 ),
                 summary: [
@@ -289,14 +319,22 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                   AppTableStat(
                     // Short: three cards share one row on a phone.
                     label: l10n.colBalance,
-                    value: formatDT(state.customers.fold<double>(
-                        0, (s, c) => s + (c.balance > 0 ? c.balance : 0))),
+                    value: formatDT(
+                      state.customers.fold<double>(
+                        0,
+                        (s, c) => s + (c.balance > 0 ? c.balance : 0),
+                      ),
+                    ),
                     color: AppColors.warningText,
                   ),
                   AppTableStat(
                     label: l10n.overdue,
-                    value: formatDT(state.customers
-                        .fold<double>(0, (s, c) => s + c.overdueBalance)),
+                    value: formatDT(
+                      state.customers.fold<double>(
+                        0,
+                        (s, c) => s + c.overdueBalance,
+                      ),
+                    ),
                     color: AppColors.dangerText,
                     tab: 1,
                   ),
@@ -315,12 +353,15 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                               ref.read(customerListProvider.notifier).load(),
                         ),
                       ),
-                onAdd: _create,
+                onAdd: isDesktopLayout(context) ? null : _create,
                 addLabel: l10n.newCustomer,
               ),
             ),
       floatingActionButton: AppAddFab(
-        compact: _fabCompact,onPressed: _create, label: l10n.newCustomer),
+        compact: _fabCompact,
+        onPressed: _create,
+        label: l10n.newCustomer,
+      ),
     );
   }
 }

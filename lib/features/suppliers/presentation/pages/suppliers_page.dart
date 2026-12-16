@@ -111,7 +111,10 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
       AppStatusPill(s.owesMoney ? AppStatus.toPay : AppStatus.settled);
 
   // Order: name, information, amounts, Status, ⋮.
-  List<AppTableColumn<SupplierEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<SupplierEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.supplier,
       sortValue: (s) => s.name.toLowerCase(),
@@ -123,7 +126,8 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
           maxLines: 2,
           sub: [
             if ((s.contactPerson ?? '').isNotEmpty) s.contactPerson!,
-            if (AppTableWidth.of(context) < 760 && (s.phone ?? '').isNotEmpty)
+            if (AppTableWidth.of(context) < (web ? 560 : 760) &&
+                (s.phone ?? '').isNotEmpty)
               formatPhone(s.phone),
           ].join(' · '),
         ),
@@ -131,11 +135,13 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     ),
     AppTableColumn(
       label: l10n.phone,
-      showFrom: 760,
+      showFrom: web ? 560 : 760,
       measure: (s) => formatPhone(s.phone ?? '—'),
       sortValue: (s) => s.phone ?? '',
-      cell: (s) => AppCellText(formatPhone(s.phone ?? '—'),
-          color: AppColors.textSecondary),
+      cell: (s) => AppCellText(
+        formatPhone(s.phone ?? '—'),
+        color: AppColors.textSecondary,
+      ),
     ),
     AppTableColumn(
       label: l10n.orders,
@@ -218,7 +224,13 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
               subtitle: subtitle,
               icon: Icons.local_shipping_outlined,
               color: AppColors.purchases,
-              actions: [],
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: _create,
+                    label: l10n.newSupplier,
+                  ),
+              ],
             ),
       body: state.isLoading && state.suppliers.isEmpty
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -243,7 +255,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
               onRefresh: () => ref.read(supplierListProvider.notifier).load(),
               child: AppDataTable<SupplierEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.suppliers,
                 initialSortColumn: 0,
                 onRowTap: _openDetail,
@@ -292,12 +304,15 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                               ref.read(supplierListProvider.notifier).load(),
                         ),
                       ),
-                onAdd: _create,
+                onAdd: isDesktopLayout(context) ? null : _create,
                 addLabel: l10n.newSupplier,
               ),
             ),
       floatingActionButton: AppAddFab(
-        compact: _fabCompact,onPressed: _create, label: l10n.newSupplier),
+        compact: _fabCompact,
+        onPressed: _create,
+        label: l10n.newSupplier,
+      ),
     );
   }
 }

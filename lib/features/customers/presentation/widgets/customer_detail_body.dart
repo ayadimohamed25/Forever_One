@@ -20,6 +20,8 @@ import '../../domain/entities/customer_sale_entity.dart';
 import '../providers/customer_provider.dart';
 import 'customer_form_route.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
+import '../pages/customer_detail_page.dart';
 
 /// Everything about one customer, shared by the side panel (wide list) and
 /// the full detail page (phones), so there is one way to show a customer.
@@ -113,6 +115,321 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
             ? AppStatus.partiallyPaid
             : AppStatus.unpaid,
       );
+
+  List<WebAction> _webActions(CustomerEntity c, AppLocalizations l10n) => [
+    if ((c.phone ?? '').isNotEmpty) ...[
+      (
+        icon: Icons.call_outlined,
+        label: l10n.callAction,
+        onTap: () => _launch(Uri(scheme: 'tel', path: c.phone)),
+      ),
+      (
+        icon: Icons.sms_outlined,
+        label: l10n.messageAction,
+        onTap: () => _launch(Uri(scheme: 'sms', path: c.phone)),
+      ),
+    ],
+    if ((c.email ?? '').isNotEmpty)
+      (
+        icon: Icons.mail_outline,
+        label: l10n.emailAction,
+        onTap: () => _launch(Uri(scheme: 'mailto', path: c.email)),
+      ),
+    (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(c)),
+  ];
+
+  Widget _invoiceTable(
+    CustomerEntity c,
+    List<CustomerSaleEntity> sales,
+    AppLocalizations l10n, {
+    required bool narrow,
+  }) => sales.isEmpty
+      ? Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Text(l10n.noPurchaseHistory, style: AppTheme.label),
+        )
+      : WebLineTable(
+          headers: [l10n.date, l10n.total, l10n.status],
+          widths: [narrow ? 110 : 160, narrow ? 120 : 150],
+          onRow: (i) => _openSale(sales[i], c, l10n),
+          rows: [
+            for (final s in sales)
+              [
+                Text(formatDate(s.createdAt), style: AppTheme.body),
+                Text(
+                  formatDT(s.total),
+                  style: AppTheme.font(
+                    size: 14,
+                    weight: FontWeight.w600,
+                    tabularFigures: true,
+                  ),
+                ),
+                _saleBadge(s, l10n),
+              ],
+          ],
+        );
+
+  Widget _usage(CustomerEntity c, Color color, AppLocalizations l10n) {
+    final balance = c.balance > 0 ? c.balance : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.amountOfLimit(formatDT(balance), formatDT(c.creditLimit)),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.font(
+            size: 14,
+            weight: FontWeight.w600,
+            tabularFigures: true,
+          ),
+        ),
+        const SizedBox(height: 10),
+        AppMeter(value: c.creditUsage, color: color, height: 8),
+      ],
+    );
+  }
+
+  /// Web side panel (Stitch "Customers").
+  Widget _webPanel(
+    CustomerEntity c,
+    List<CustomerSaleEntity> sales,
+    Color usageColor,
+    AppLocalizations l10n,
+  ) {
+    Widget figure(String label, String value, {Color? color}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: AppTheme.label),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: AppTheme.heading(
+            size: 18,
+            color: color ?? AppColors.textPrimary,
+            tabularFigures: true,
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 32),
+          child: Text(c.name, maxLines: 2, style: AppTheme.heading(size: 18)),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
+                style: AppTheme.label,
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.openCustomer,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => screenNavigator(context).push(
+                MaterialPageRoute(
+                  builder: (_) => CustomerDetailPage(customerId: c.id),
+                ),
+              ),
+              icon: const Icon(
+                Icons.open_in_full,
+                size: 16,
+                color: AppColors.iconMuted,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        WebActionTiles(_webActions(c, l10n)),
+        const Divider(height: 32),
+        Row(
+          children: [
+            Expanded(
+              child: figure(
+                l10n.outstandingBalance,
+                formatDT(c.balance > 0 ? c.balance : 0),
+                color: c.isOverdue || c.isOverCreditLimit
+                    ? AppColors.dangerText
+                    : null,
+              ),
+            ),
+            figure(l10n.orders, '${c.orderCount}'),
+          ],
+        ),
+        if (c.creditLimit > 0) ...[
+          const Divider(height: 32),
+          Text(l10n.creditUsage, style: AppTheme.label),
+          const SizedBox(height: 4),
+          _usage(c, usageColor, l10n),
+        ],
+        const Divider(height: 32),
+        Text(
+          l10n.recentInvoices,
+          style: AppTheme.font(size: 14, weight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        if (sales.isEmpty)
+          Text(l10n.noPurchaseHistory, style: AppTheme.label)
+        else
+          for (final s in sales)
+            InkWell(
+              onTap: () => _openSale(s, c, l10n),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        formatDate(s.createdAt),
+                        style: AppTheme.label,
+                      ),
+                    ),
+                    Text(
+                      formatDT(s.total),
+                      style: AppTheme.font(
+                        size: 14,
+                        weight: FontWeight.w600,
+                        tabularFigures: true,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _saleBadge(s, l10n),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+
+  /// Web page (Stitch "Customer details").
+  Widget _web(
+    CustomerEntity c,
+    List<CustomerSaleEntity> sales,
+    ({List<double> values, List<DateTime> months}) months,
+    Color usageColor,
+    String locale,
+    AppLocalizations l10n,
+  ) {
+    final first = months.values.indexWhere((v) => v > 0);
+    final from = first < 0 ? months.values.length - 3 : first;
+    final start = from.clamp(0, months.values.length - 3);
+    final values = months.values.sublist(start);
+    final monthDates = months.months.sublist(start);
+    final shown = _allInvoices ? sales : sales.take(5).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WebEntityHeader(
+          name: c.name,
+          subtitle: '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
+          actions: _webActions(c, l10n),
+        ),
+        const SizedBox(height: 20),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: WebStatCard(
+                  label: l10n.outstandingBalance,
+                  value: formatDT(c.balance > 0 ? c.balance : 0),
+                  color: c.isOverdue || c.isOverCreditLimit
+                      ? AppColors.dangerText
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: WebStatCard(
+                  label: l10n.orders,
+                  value: '${c.orderCount}',
+                ),
+              ),
+              if (c.creditLimit > 0) ...[
+                const SizedBox(width: 20),
+                Expanded(
+                  child: WebStatCard(
+                    label: l10n.creditUsage,
+                    child: _usage(c, usageColor, l10n),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WebCard(
+                    title: l10n.purchasesPerMonth,
+                    child: AppMonthBars(
+                      values: values,
+                      labels: [
+                        for (final m in monthDates)
+                          DateFormat.MMM(locale).format(m),
+                      ],
+                      valueLabels: [for (final v in values) formatDT(v)],
+                      height: 180,
+                      semanticLabel: l10n.purchasesPerMonth,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  WebCard(
+                    title: l10n.commercialInfo,
+                    child: WebInfoRows([
+                      if ((c.taxId ?? '').trim().isNotEmpty)
+                        (l10n.taxId, c.taxId!),
+                      (
+                        l10n.paymentTerms,
+                        c.paymentTermsDays <= 0
+                            ? l10n.paymentTermsCash
+                            : l10n.paymentTermsDays(c.paymentTermsDays),
+                      ),
+                      (l10n.creditLimit, formatDT(c.creditLimit)),
+                      if ((c.phone ?? '').isNotEmpty)
+                        (l10n.phone, formatPhone(c.phone)),
+                      if ((c.email ?? '').isNotEmpty) (l10n.email, c.email!),
+                      if ((c.address ?? '').isNotEmpty)
+                        (l10n.address, c.address!),
+                      if ((c.notes ?? '').trim().isNotEmpty)
+                        (l10n.notes, c.notes!),
+                    ]),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              flex: 6,
+              child: WebCard(
+                title: l10n.recentInvoices,
+                padding: EdgeInsets.zero,
+                trailing: !_allInvoices && sales.length > shown.length
+                    ? TextButton(
+                        onPressed: () => setState(() => _allInvoices = true),
+                        child: Text('${l10n.seeAll} (${sales.length})'),
+                      )
+                    : null,
+                child: _invoiceTable(c, shown, l10n, narrow: true),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   /// Phones (Stitch "Customer details"): one card per subject.
   Widget _phone(
@@ -331,6 +648,12 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     ]);
     final locale = Localizations.localeOf(context).toString();
     final sales = widget.compact ? state.sales.take(5).toList() : state.sales;
+
+    if (isDesktopLayout(context)) {
+      return widget.compact
+          ? _webPanel(c, sales, usageColor, l10n)
+          : _web(c, sales, months, usageColor, locale, l10n);
+    }
 
     if (!widget.compact && MediaQuery.sizeOf(context).width < 840) {
       _invoiceTotal = sales.length;

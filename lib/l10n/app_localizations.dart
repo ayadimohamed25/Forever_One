@@ -4201,6 +4201,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open product'**
   String get openProduct;
+
+  /// No description provided for @purchaseDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase details'**
+  String get purchaseDetails;
+
+  /// No description provided for @openCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open customer'**
+  String get openCustomer;
+
+  /// No description provided for @openSupplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Open supplier'**
+  String get openSupplier;
 }
 
 class _AppLocalizationsDelegate

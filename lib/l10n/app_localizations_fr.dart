@@ -2414,4 +2414,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openProduct => 'Ouvrir le produit';
+
+  @override
+  String get purchaseDetails => 'Détails de l\'achat';
+
+  @override
+  String get openCustomer => 'Ouvrir le client';
+
+  @override
+  String get openSupplier => 'Ouvrir le fournisseur';
 }

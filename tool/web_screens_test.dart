@@ -197,6 +197,61 @@ final _shots = <_Shot>[
   _Shot('11_categories', '/categories'),
   _Shot('12_warehouses', '/warehouses'),
   _Shot('13_movements', '/stock-movement'),
+  _Shot(
+    '14_customers',
+    '/customers',
+    then: (t) => _tap(t, find.text('Café Majestic')),
+  ),
+  _Shot(
+    '15_customer',
+    '/customers',
+    height: 1200,
+    then: (t) async {
+      await _tap(t, find.text('Café Majestic'));
+      await _tap(t, find.byTooltip('Open customer'));
+    },
+  ),
+  _Shot(
+    '16_new_customer',
+    '/customers',
+    height: 1300,
+    then: (t) => _tap(t, find.text('New customer')),
+  ),
+  _Shot('17_purchases', '/purchases'),
+  _Shot(
+    '18_new_purchase',
+    '/purchases',
+    then: (t) async {
+      await _tap(t, find.text('New purchase'));
+      await _tap(t, find.text('Select a supplier'));
+      await _tap(t, find.text('SOTUPRODIS Sfax'), last: true);
+      await _tap(t, find.text('Add a product'));
+      await _tap(t, find.textContaining('Café moulu'), last: true);
+    },
+  ),
+  _Shot(
+    '18b_purchase',
+    '/purchases',
+    then: (t) async {
+      await _tap(t, find.text('SOTUPRODIS Sfax'));
+    },
+  ),
+  _Shot('19_suppliers', '/suppliers'),
+  _Shot(
+    '20_supplier',
+    '/suppliers',
+    height: 1200,
+    then: (t) async {
+      await _tap(t, find.text('SOTUPRODIS Sfax'));
+      await _tap(t, find.byTooltip('Open supplier'));
+    },
+  ),
+  _Shot(
+    '20b_new_supplier',
+    '/suppliers',
+    height: 1300,
+    then: (t) => _tap(t, find.text('New supplier')),
+  ),
 ];
 
 void main() {

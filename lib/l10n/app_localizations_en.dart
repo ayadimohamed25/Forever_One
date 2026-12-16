@@ -2402,4 +2402,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openProduct => 'Open product';
+
+  @override
+  String get purchaseDetails => 'Purchase details';
+
+  @override
+  String get openCustomer => 'Open customer';
+
+  @override
+  String get openSupplier => 'Open supplier';
 }

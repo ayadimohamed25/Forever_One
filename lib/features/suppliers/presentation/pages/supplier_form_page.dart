@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../../domain/repositories/supplier_repository.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 /// Opens the supplier form as a full page (like every other form) and
 /// returns what the user saved, or null if they backed out.
@@ -117,9 +118,13 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.page),
+            padding: EdgeInsets.all(
+              isDesktopLayout(context) ? 24 : AppSpacing.page,
+            ),
             children: [
               // Same layout as New customer: every contact field in
               // General info.
@@ -133,17 +138,19 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                     hint: l10n.hintSupplierName,
                     autofocus: !isEdit,
                   ),
-                  AppTextField(
-                    controller: contactController,
-                    label: l10n.contactPerson,
-                    hint: l10n.hintContactPerson,
-                  ),
-                  AppTextField(
-                    controller: phoneController,
-                    label: l10n.phone,
-                    hint: l10n.hintPhone,
-                    keyboardType: TextInputType.phone,
-                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: contactController,
+                      label: l10n.contactPerson,
+                      hint: l10n.hintContactPerson,
+                    ),
+                    AppTextField(
+                      controller: phoneController,
+                      label: l10n.phone,
+                      hint: l10n.hintPhone,
+                      keyboardType: TextInputType.phone,
+                    ),
+                  ]),
                   AppTextField(
                     controller: emailController,
                     label: l10n.email,

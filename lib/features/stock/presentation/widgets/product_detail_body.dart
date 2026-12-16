@@ -129,38 +129,6 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
     );
   }
 
-  Widget _infoRows(List<(String, String)> rows) => Column(
-    children: [
-      for (var i = 0; i < rows.length; i++)
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            border: i == rows.length - 1
-                ? null
-                : const Border(bottom: BorderSide(color: AppColors.border)),
-          ),
-          child: Row(
-            children: [
-              Text(
-                rows[i].$1,
-                style: AppTheme.font(size: 14, color: AppColors.textSecondary),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  rows[i].$2,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.font(size: 14, weight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-        ),
-    ],
-  );
-
   Widget _buttons(ProductEntity p, AppLocalizations l10n, {bool fill = false}) {
     final edit = OutlinedButton(
       onPressed: () => _edit(p),
@@ -213,7 +181,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
       const Divider(height: 28),
       _meterBlock(p, l10n, 17),
       const Divider(height: 28),
-      _infoRows([
+      WebInfoRows([
         (l10n.priceTtc, formatDT(p.priceTtc)),
         (l10n.defaultSupplier, p.supplierName ?? l10n.noSupplier),
       ]),
@@ -280,7 +248,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
         pair(
           WebCard(
             title: l10n.generalInfo,
-            child: _infoRows([
+            child: WebInfoRows([
               if (clean(p.sku) != null) (l10n.productCode, p.sku!.trim()),
               if (clean(p.barcode) != null) (l10n.barcode, p.barcode!.trim()),
               (l10n.category, p.categoryName ?? l10n.noCategory),
@@ -302,7 +270,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
           ),
           WebCard(
             title: l10n.pricingAndVat,
-            child: _infoRows([
+            child: WebInfoRows([
               (l10n.priceHt, formatDT(p.price)),
               (l10n.cost, formatDT(p.cost)),
               (l10n.vatRate, '${p.vatRate.toStringAsFixed(0)}%'),

@@ -46,98 +46,118 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
   Future<void> _openInvoice(PurchaseEntity row, AppLocalizations l10n) async {
     final nav = screenNavigator(context);
-    final shape =
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    );
     final canPay = !row.isFullyPaid && row.status != 'cancelled';
-    await nav.push(MaterialPageRoute(
-      builder: (_) => AppInvoicePage(
-        title: row.displayNumber ?? l10n.purchase,
-        body: _invoice(row, l10n, phone: true),
-        primary: row.isPending || canPay
-            ? FilledButton(
-                style: FilledButton.styleFrom(shape: shape),
-                onPressed: () {
-                  nav.pop();
-                  row.isPending
-                      ? _receive(row, l10n)
-                      : _openPayment(row, l10n);
-                },
-                child: Text(row.isPending
-                    ? l10n.markAsReceived
-                    : l10n.recordThePayment),
-              )
-            : null,
-        secondary: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 50), shape: shape),
-          onPressed: () {
-            nav.pop();
-            _edit(row, l10n);
-          },
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
+    await nav.push(
+      MaterialPageRoute(
+        builder: (_) => AppInvoicePage(
+          title: row.displayNumber ?? l10n.purchase,
+          body: _invoice(row, l10n, phone: true),
+          primary: row.isPending || canPay
+              ? FilledButton(
+                  style: FilledButton.styleFrom(shape: shape),
+                  onPressed: () {
+                    nav.pop();
+                    row.isPending
+                        ? _receive(row, l10n)
+                        : _openPayment(row, l10n);
+                  },
+                  child: Text(
+                    row.isPending ? l10n.markAsReceived : l10n.recordThePayment,
+                  ),
+                )
+              : null,
+          secondary: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 50),
+              shape: shape,
+            ),
+            onPressed: () {
+              nav.pop();
+              _edit(row, l10n);
+            },
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(l10n.edit),
+          ),
         ),
       ),
-    ));
+    );
     if (mounted) ref.read(purchaseListProvider.notifier).load();
   }
 
   Widget _panel(PurchaseEntity row, AppLocalizations l10n) => AppSidePanel(
-        closeLabel: l10n.close,
-        onClose: () => setState(() => selectedId = null),
-        child: _invoice(row, l10n),
-      );
+    closeLabel: l10n.close,
+    onClose: () => setState(() => selectedId = null),
+    child: _invoice(row, l10n),
+  );
 
-  Widget _invoice(PurchaseEntity row, AppLocalizations l10n,
-      {bool phone = false}) {
+  Widget _invoice(
+    PurchaseEntity row,
+    AppLocalizations l10n, {
+    bool phone = false,
+  }) {
     return AppDetailLoader<PurchaseDetail>(
-        key: ValueKey('${row.id}-${row.paid}-${row.total}-${row.status}'),
-        id: row.id,
-        load: (id) =>
-            ref.read(purchaseRepositoryProvider).getPurchaseDetail(id),
-        errorMessage: (code) => errorText(code, l10n),
-        retryLabel: l10n.retry,
-        builder: (d) => AppInvoicePanel(
-          party: row.supplierName,
-          reference: row.displayNumber,
-          status: PurchaseStatusPill(_status(row)),
-          dates: [
-            l10n.issuedOn(formatDate(row.createdAt)),
-            if (row.isPending && row.expectedDate != null)
-              l10n.expectedOn(formatDate(row.expectedDate!)),
-            // The optional reference typed in by the user, if any.
-            if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-              '${l10n.reference}: ${row.reference}',
-          ].join(' · '),
-          subtotal: row.subtotalHt,
-          vat: row.totalVat,
-          total: row.total,
-          paid: row.paid,
-          phone: phone,
-          lines: [
-            for (final l in d.lines)
-              AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitCost),
-          ],
-          actions: phone ? const [] : [
-            if (row.isPending)
-              FilledButton.icon(
-                onPressed: () => _receive(row, l10n),
-                icon: const Icon(Icons.inventory_outlined, size: 18),
-                label: Text(l10n.markAsReceived),
-              ),
-            if (!row.isFullyPaid && row.status != 'cancelled')
-              (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
-                onPressed: () => _openPayment(row, l10n),
-                icon: const Icon(Icons.payments_outlined, size: 18),
-                label: Text(l10n.recordThePayment),
-              ),
-            OutlinedButton.icon(
-              onPressed: () => _edit(row, l10n),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text(l10n.edit),
-            ),
-          ],
-        ),
+      key: ValueKey('${row.id}-${row.paid}-${row.total}-${row.status}'),
+      id: row.id,
+      load: (id) => ref.read(purchaseRepositoryProvider).getPurchaseDetail(id),
+      errorMessage: (code) => errorText(code, l10n),
+      retryLabel: l10n.retry,
+      builder: (d) => AppInvoicePanel(
+        party: row.supplierName,
+        reference: row.displayNumber,
+        status: PurchaseStatusPill(_status(row)),
+        dates: [
+          l10n.issuedOn(formatDate(row.createdAt)),
+          if (row.isPending && row.expectedDate != null)
+            l10n.expectedOn(formatDate(row.expectedDate!)),
+          // The optional reference typed in by the user, if any.
+          if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+            '${l10n.reference}: ${row.reference}',
+        ].join(' · '),
+        subtotal: row.subtotalHt,
+        vat: row.totalVat,
+        total: row.total,
+        paid: row.paid,
+        phone: phone,
+        lines: [
+          for (final l in d.lines)
+            AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitCost),
+        ],
+        onOpen: phone ? null : () => _openInvoice(row, l10n),
+        // Phones keep them in the page's bottom area instead.
+        actions: phone && !isDesktopLayout(context)
+            ? const []
+            : [
+                if (row.isPending)
+                  FilledButton.icon(
+                    onPressed: () {
+                      if (phone) screenNavigator(context).pop();
+                      _receive(row, l10n);
+                    },
+                    icon: const Icon(Icons.inventory_outlined, size: 18),
+                    label: Text(l10n.markAsReceived),
+                  ),
+                if (!row.isFullyPaid && row.status != 'cancelled')
+                  (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
+                    onPressed: () {
+                      if (phone) screenNavigator(context).pop();
+                      _openPayment(row, l10n);
+                    },
+                    icon: const Icon(Icons.payments_outlined, size: 18),
+                    label: Text(l10n.recordThePayment),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _edit(row, l10n);
+                  },
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(l10n.edit),
+                ),
+              ],
+      ),
     );
   }
 
@@ -171,8 +191,12 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   }
 
   Future<void> _create() async {
-    await screenNavigator(context).push(MaterialPageRoute(
-            fullscreenDialog: true, builder: (_) => const CreatePurchasePage()));
+    await screenNavigator(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const CreatePurchasePage(),
+      ),
+    );
     if (mounted) ref.read(purchaseListProvider.notifier).load();
   }
 
@@ -237,14 +261,17 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   }
 
   AppStatus? _status(PurchaseEntity p) => purchaseStatusOf(
-        status: p.status,
-        total: p.total,
-        paid: p.paid,
-        expectedDate: p.expectedDate,
-      );
+    status: p.status,
+    total: p.total,
+    paid: p.paid,
+    expectedDate: p.expectedDate,
+  );
 
   // Order: name, information, amounts, Status, ⋮.
-  List<AppTableColumn<PurchaseEntity>> _columns(AppLocalizations l10n) => [
+  List<AppTableColumn<PurchaseEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
     AppTableColumn(
       label: l10n.supplier,
       sortValue: (p) => p.supplierName.toLowerCase(),
@@ -254,17 +281,19 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           p.supplierName,
           strong: true,
           maxLines: 2,
-          sub: AppTableWidth.of(context) >= 760
+          sub: AppTableWidth.of(context) >= (web ? 680 : 760)
               ? null
               // Same short date as Sales ("3 Dec 2026").
-              : formatDateShort(p.createdAt,
-                  Localizations.localeOf(context).toString()),
+              : formatDateShort(
+                  p.createdAt,
+                  Localizations.localeOf(context).toString(),
+                ),
         ),
       ),
     ),
     AppTableColumn(
       label: l10n.date,
-      showFrom: 760,
+      showFrom: web ? 680 : 760,
       measure: (p) => formatDate(p.createdAt),
       sortValue: (p) => p.createdAt,
       cell: (p) =>
@@ -343,10 +372,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
-          ? AppDetailTopBar(
-              title: l10n.purchases,
-              subtitle: subtitle,
-            )
+          ? AppDetailTopBar(title: l10n.purchases, subtitle: subtitle)
           : searchVisible
           ? AppSearchHeader(
               controller: searchController,
@@ -365,6 +391,11 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               icon: Icons.shopping_cart_outlined,
               color: AppColors.purchases,
               actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: _create,
+                    label: l10n.newPurchase,
+                  ),
               ],
             ),
       body: state.isLoading && state.purchases.isEmpty
@@ -390,12 +421,15 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               onRefresh: () => ref.read(purchaseListProvider.notifier).load(),
               child: AppDataTable<PurchaseEntity>(
                 fabCompact: _fabCompact,
-                columns: _columns(l10n),
+                columns: _columns(l10n, web: isDesktopLayout(context)),
                 rows: state.purchases,
                 initialSortColumn: 1,
                 initialAscending: false,
-                phoneGroup: (p) => phoneDayGroup(l10n,
-                    Localizations.localeOf(context).toString(), p.createdAt),
+                phoneGroup: (p) => phoneDayGroup(
+                  l10n,
+                  Localizations.localeOf(context).toString(),
+                  p.createdAt,
+                ),
                 phoneLeading: (p) =>
                     AppAvatar(p.supplierName, size: 38, square: true),
                 onRowTap: (p) => _open(p, l10n),
@@ -427,34 +461,44 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 summary: [
                   AppTableStat(
                     label: l10n.statPurchased,
-                    value: formatDT(state.purchases
-                        .where((p) => p.status != 'cancelled')
-                        .fold<double>(0, (t, p) => t + p.total)),
+                    value: formatDT(
+                      state.purchases
+                          .where((p) => p.status != 'cancelled')
+                          .fold<double>(0, (t, p) => t + p.total),
+                    ),
                     tab: 0,
                   ),
                   AppTableStat(
                     label: l10n.statusToPay,
                     tone: AppStatusTone.warning,
-                    value: formatDT(state.purchases
-                        .where((p) => p.status != 'cancelled')
-                        .fold<double>(
-                            0, (t, p) => t + (p.balance > 0 ? p.balance : 0))),
+                    value: formatDT(
+                      state.purchases
+                          .where((p) => p.status != 'cancelled')
+                          .fold<double>(
+                            0,
+                            (t, p) => t + (p.balance > 0 ? p.balance : 0),
+                          ),
+                    ),
                     tab: 2,
                   ),
                   AppTableStat(
                     label: l10n.statusPendingDelivery,
-                    value: '${state.purchases.where((p) => p.isPending).length}',
+                    value:
+                        '${state.purchases.where((p) => p.isPending).length}',
                     tone: AppStatusTone.info,
                     tab: 1,
                   ),
                 ],
                 isSelected: (p) => p.id == selectedId,
                 onSelectionHidden: () => setState(() => selectedId = null),
-                detailPanel: selectedId == null ||
+                detailPanel:
+                    selectedId == null ||
                         !state.purchases.any((p) => p.id == selectedId)
                     ? null
-                    : _panel(state.purchases
-                        .firstWhere((p) => p.id == selectedId), l10n),
+                    : _panel(
+                        state.purchases.firstWhere((p) => p.id == selectedId),
+                        l10n,
+                      ),
                 filters: [
                   AppTableFilter(
                     label: l10n.date,
@@ -474,7 +518,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     ],
                   ),
                 ],
-                onAdd: _create,
+                onAdd: isDesktopLayout(context) ? null : _create,
                 addLabel: l10n.newPurchase,
               ),
             ),

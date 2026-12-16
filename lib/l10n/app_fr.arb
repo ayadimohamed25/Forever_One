@@ -730,5 +730,8 @@
   "openInvoice": "Ouvrir la facture",
   "colType": "Type",
   "colSource": "Origine",
-  "openProduct": "Ouvrir le produit"
+  "openProduct": "Ouvrir le produit",
+  "purchaseDetails": "Détails de l'achat",
+  "openCustomer": "Ouvrir le client",
+  "openSupplier": "Ouvrir le fournisseur"
 }

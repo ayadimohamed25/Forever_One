@@ -235,15 +235,24 @@ class AppInvoicePanel extends StatelessWidget {
     );
   }
 
-  /// The web buttons: the main one takes the free width.
-  Widget _actionRow() => Row(
-    children: [
-      for (var i = 0; i < actions.length; i++) ...[
-        if (i > 0) const SizedBox(width: 12),
-        if (i == 0) Expanded(child: actions[i]) else actions[i],
-      ],
-    ],
-  );
+  /// The web buttons: the main one takes the free width. Three don't fit one
+  /// row of the panel, so they stack.
+  Widget _actionRow() => actions.length > 2
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < actions.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              actions[i],
+            ],
+          ],
+        )
+      : Row(children: [
+          for (var i = 0; i < actions.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            if (i == 0) Expanded(child: actions[i]) else actions[i],
+          ],
+        ]);
 
   List<Widget> _totalRows(AppLocalizations l10n) {
     final left = total - paid > 0.009 ? total - paid : 0.0;
@@ -263,24 +272,29 @@ class AppInvoicePanel extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if ((reference ?? '').isNotEmpty)
-        Row(children: [
-          Text(
-            reference!,
-            style: AppTheme.font(
-              size: 12,
-              weight: FontWeight.w600,
-              color: AppColors.textSecondary,
+        Row(
+          children: [
+            Text(
+              reference!,
+              style: AppTheme.font(
+                size: 12,
+                weight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
             ),
-          ),
-          if (onOpen != null)
-            IconButton(
-              tooltip: l10n.openInvoice,
-              onPressed: onOpen,
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.open_in_full,
-                  size: 14, color: AppColors.iconMuted),
-            ),
-        ]),
+            if (onOpen != null)
+              IconButton(
+                tooltip: l10n.openInvoice,
+                onPressed: onOpen,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.open_in_full,
+                  size: 14,
+                  color: AppColors.iconMuted,
+                ),
+              ),
+          ],
+        ),
       Padding(
         padding: const EdgeInsets.only(right: 32, top: 2),
         child: Text(

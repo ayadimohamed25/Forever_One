@@ -795,5 +795,8 @@
   "openInvoice": "Open invoice",
   "colType": "Type",
   "colSource": "Source",
-  "openProduct": "Open product"
+  "openProduct": "Open product",
+  "purchaseDetails": "Purchase details",
+  "openCustomer": "Open customer",
+  "openSupplier": "Open supplier"
 }
