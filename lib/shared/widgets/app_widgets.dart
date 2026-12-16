@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_shell.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import 'app_pressable.dart';
@@ -701,7 +702,7 @@ InputDecoration appFieldDecoration({
 bool get _webFields {
   final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
   return view != null &&
-      view.physicalSize.width / view.devicePixelRatio >= 1024;
+      view.physicalSize.width / view.devicePixelRatio >= 840;
 }
 
 /// A form or detail section: section title and content in ONE flat white
@@ -1034,9 +1035,9 @@ class AppSegmentedControl<T> extends StatelessWidget {
 
 /// Fixed bottom bar holding the primary action of a full-page form (Save).
 /// White, hairline on top and a low shadow (Stitch level 3), above the
-/// system navigation (safe area). Below 840px the action spans the width
-/// (thumb reach); from 840px it sits at the right, up to 320 wide, like a
-/// desktop dialog's primary button. See [AppFixedActionButton].
+/// system navigation (safe area). Phones: the action spans the width (thumb
+/// reach). Web: it sits at the right edge of the form column. See
+/// [AppFixedActionButton].
 class AppBottomActionBar extends StatelessWidget {
   final Widget child;
 
@@ -1044,13 +1045,12 @@ class AppBottomActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 840;
-    // Web: the button lines up with the right edge of the form column.
-    if (MediaQuery.sizeOf(context).width >= 1024) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Align(
           alignment: Alignment.topCenter,
+          // Keeps the bar as tall as the button, not the whole window.
           heightFactor: 1,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 752),
@@ -1075,20 +1075,7 @@ class AppBottomActionBar extends StatelessWidget {
           boxShadow: AppColors.barShadow,
         ),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: wide
-            // heightFactor: 1 keeps the bar as tall as the button. Without it
-            // an Align in bottomNavigationBar grows to the whole window and
-            // hides the form (blank page with only Save on the right).
-            ? Align(
-                alignment: Alignment.centerRight,
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints:
-                      const BoxConstraints(minWidth: 200, maxWidth: 320),
-                  child: SizedBox(height: 48, child: child),
-                ),
-              )
-            : SizedBox(width: double.infinity, height: 56, child: child),
+        child: SizedBox(width: double.infinity, height: 56, child: child),
       ),
     );
   }

@@ -247,12 +247,14 @@ class AppInvoicePanel extends StatelessWidget {
             ],
           ],
         )
-      : Row(children: [
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
-            if (i == 0) Expanded(child: actions[i]) else actions[i],
+      : Row(
+          children: [
+            for (var i = 0; i < actions.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              if (i == 0) Expanded(child: actions[i]) else actions[i],
+            ],
           ],
-        ]);
+        );
 
   List<Widget> _totalRows(AppLocalizations l10n) {
     final left = total - paid > 0.009 ? total - paid : 0.0;
@@ -323,7 +325,7 @@ class AppInvoicePanel extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '${line.name} × ${line.quantity}',
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.body,
                       ),
@@ -347,7 +349,7 @@ class AppInvoicePanel extends StatelessWidget {
 
   /// Web invoice page: party and lines on the left, amounts and buttons on
   /// the right.
-  Widget _webPage(AppLocalizations l10n) {
+  Widget _webPage(BuildContext context, AppLocalizations l10n) {
     final left = total - paid > 0.009 ? total - paid : 0.0;
     final head = [
       WebCard(
@@ -381,13 +383,15 @@ class AppInvoicePanel extends StatelessWidget {
             '${l10n.price} ${l10n.exclVatShort}',
             '${l10n.total} ${l10n.exclVatShort}',
           ],
-          widths: const [80, 150, 150],
+          widths: AppBreakpoints.isNarrowWeb(context)
+              ? const [56, 100, 100]
+              : const [80, 150, 150],
           rows: [
             for (final line in lines)
               [
                 Text(
                   line.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.body,
                 ),
@@ -418,224 +422,72 @@ class AppInvoicePanel extends StatelessWidget {
         ),
       ),
     ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final side = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: head,
-          ),
-        ),
-        const SizedBox(width: 24),
-        SizedBox(
-          width: 380,
+        WebCard(
+          title: l10n.totalAmount,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              WebCard(
-                title: l10n.totalAmount,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      formatDT(total),
-                      style: AppTheme.heading(size: 30, tabularFigures: true),
-                    ),
-                    const SizedBox(height: 16),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                      child: LinearProgressIndicator(
-                        value: total <= 0
-                            ? 1
-                            : (paid / total).clamp(0, 1).toDouble(),
-                        minHeight: 8,
-                        backgroundColor: AppColors.primarySoft,
-                        valueColor: AlwaysStoppedAnimation(
-                          left <= 0 ? AppColors.success : AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${l10n.paid} ${formatDT(paid)}',
-                            style: AppTheme.label,
-                          ),
-                        ),
-                        Text(
-                          '${l10n.colBalance} ${formatDT(left)}',
-                          style: AppTheme.font(
-                            size: 13,
-                            weight: FontWeight.w700,
-                            tabularFigures: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              Text(
+                formatDT(total),
+                style: AppTheme.heading(size: 30, tabularFigures: true),
+              ),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                child: LinearProgressIndicator(
+                  value: total <= 0 ? 1 : (paid / total).clamp(0, 1).toDouble(),
+                  minHeight: 8,
+                  backgroundColor: AppColors.primarySoft,
+                  valueColor: AlwaysStoppedAnimation(
+                    left <= 0 ? AppColors.success : AppColors.primary,
+                  ),
                 ),
               ),
-              const SizedBox(height: 20),
-              WebCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _totalRows(l10n),
-                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${l10n.paid} ${formatDT(paid)}',
+                      style: AppTheme.label,
+                    ),
+                  ),
+                  Text(
+                    '${l10n.colBalance} ${formatDT(left)}',
+                    style: AppTheme.font(
+                      size: 13,
+                      weight: FontWeight.w700,
+                      tabularFigures: true,
+                    ),
+                  ),
+                ],
               ),
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                _actionRow(),
-              ],
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        WebCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: _totalRows(l10n),
+          ),
+        ),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 20), _actionRow()],
       ],
     );
+    return WebPage.columns(context, main: head, side: side);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (isDesktopLayout(context)) {
-      return phone ? _webPage(l10n) : _webPanel(l10n);
+      return phone ? _webPage(context, l10n) : _webPanel(l10n);
     }
-    if (phone) return _phone(context, l10n);
-    final balance = total - paid;
-
-    Widget amountRow(
-      String label,
-      String value, {
-      bool strong = false,
-      Color? color,
-    }) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: AppTheme.font(
-                size: 14,
-                weight: strong ? FontWeight.w600 : FontWeight.w400,
-                color: strong ? AppColors.textPrimary : AppColors.textSecondary,
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: strong
-                ? AppTheme.heading(
-                    size: 16,
-                    tabularFigures: true,
-                    color: color ?? AppColors.textPrimary,
-                  )
-                : AppTheme.font(
-                    size: 14,
-                    tabularFigures: true,
-                    color: color ?? AppColors.textPrimary,
-                  ),
-          ),
-        ],
-      ),
-    );
-
-    final sections = <Widget>[
-      // Phones already show the number as the screen title.
-      if (!phone && (reference ?? '').isNotEmpty)
-        Text(
-          reference!,
-          style: AppTheme.font(
-            size: 13,
-            weight: FontWeight.w500,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      Padding(
-        padding: EdgeInsets.only(right: phone ? 0 : 32, top: 2),
-        child: Text(party, maxLines: 2, style: AppTheme.heading(size: 18)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            status,
-            Text(dates, style: AppTheme.label),
-          ],
-        ),
-      ),
-      Container(
-        margin: const EdgeInsets.only(top: 16),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(AppRadius.control),
-        ),
-        child: Column(
-          children: [
-            amountRow(l10n.subtotalHt, formatDT(subtotal)),
-            amountRow(l10n.totalVat, formatDT(vat)),
-            amountRow(l10n.colTotalInclVat, formatDT(total)),
-            amountRow(l10n.paid, formatDT(paid)),
-            const Divider(height: 16),
-            amountRow(
-              l10n.colBalance,
-              formatDT(balance > 0 ? balance : 0),
-              strong: true,
-              color: balance > 0.009 ? AppColors.warningText : null,
-            ),
-          ],
-        ),
-      ),
-      AppPanelSection(
-        title: l10n.lines,
-        child: Column(
-          children: [
-            for (final line in lines)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: AppColors.border)),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${line.name} × ${line.quantity}',
-                        maxLines: 2,
-                        style: AppTheme.body,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      formatDT(line.amount),
-                      style: AppTheme.font(size: 14, tabularFigures: true),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-      if (actions.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Wrap(spacing: 8, runSpacing: 8, children: actions),
-        ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < sections.length; i++)
-          AppEntrance(index: i, stagger: AppMotion.stagger, child: sections[i]),
-      ],
-    );
+    return _phone(context, l10n);
   }
 }
 

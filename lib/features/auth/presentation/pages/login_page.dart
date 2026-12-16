@@ -114,8 +114,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 // Example placeholder: shown while empty,
                                 // gone as soon as you type.
                                 decoration: web
-                                    ? const InputDecoration(
-                                        hintText: 'name@company.tn')
+                                    ? InputDecoration(
+                                        hintText: l10n.hintEmail)
                                     : authFilledDecoration(
                                         icon: Icons.mail_outline,
                                         hint: 'name@company.tn',

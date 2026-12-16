@@ -96,7 +96,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
 
   /// Wide: open the side panel. Phone: open the detail page.
   Future<void> _openDetail(SupplierEntity s) async {
-    if (AppBreakpoints.isWide(context)) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       setState(() => selectedId = s.id);
       return;
     }
@@ -205,7 +205,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? AppDetailTopBar(title: l10n.suppliers, subtitle: subtitle)
           : searchVisible
           ? AppSearchHeader(

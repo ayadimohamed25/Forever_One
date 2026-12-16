@@ -562,7 +562,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: isDesktopLayout(context)
           ? AppPageHeader(
               title: l10n.aiCopilot,
               subtitle: l10n.aiAssistant,

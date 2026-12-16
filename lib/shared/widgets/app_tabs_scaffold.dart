@@ -21,8 +21,8 @@ class AppTabsScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final user = ref.watch(authNotifierProvider.select((s) => s.user));
-    final sidebar = AppShellScope.maybeOf(context)?.sidebarVisible ??
-        AppBreakpoints.isWide(context);
+    final sidebar = AppShellScope.maybeOf(context)?.desktop ??
+        AppBreakpoints.isDesktopWindow(context);
 
     // (branch index, icon, selected icon, label) for each permitted tab.
     final tabs = <(int, IconData, IconData, String)>[];

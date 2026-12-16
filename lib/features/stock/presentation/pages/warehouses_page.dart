@@ -144,6 +144,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     if (web)
       AppTableColumn(
         label: l10n.location,
+        showFrom: web ? 640 : 0,
         measure: (w) => w.location ?? '—',
         sortValue: (w) => (w.location ?? '').toLowerCase(),
         cell: (w) =>
@@ -237,7 +238,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? AppDetailTopBar(
               backRoute: '/products',
               title: l10n.warehouses,

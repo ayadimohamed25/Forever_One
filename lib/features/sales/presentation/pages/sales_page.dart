@@ -37,7 +37,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
   /// Wide: open the invoice panel. Phone: the invoice on its own screen,
   /// with Record payment and Edit in a bar at the bottom.
   void _open(SaleEntity s, AppLocalizations l10n) {
-    if (AppBreakpoints.isWide(context)) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       setState(() => selectedId = s.id);
     } else {
       _openInvoice(s, l10n);
@@ -343,7 +343,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? const AppMainTopBar()
           : searchVisible
           ? AppSearchHeader(

@@ -110,7 +110,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   /// Wide: open the side panel. Phone: open the detail page.
   Future<void> _openDetail(ProductEntity product) async {
-    if (AppBreakpoints.isWide(context)) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       setState(() => selectedId = product.id);
       return;
     }
@@ -257,7 +257,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     AppTableColumn(
       label: l10n.supplier,
       // Web: still there beside the detail panel (Stitch).
-      showFrom: web ? 690 : 760,
+      showFrom: web ? (AppBreakpoints.isNarrowWeb(context) ? 800 : 690) : 760,
       maxWidth: 200,
       measure: (p) => p.supplierName ?? '—',
       sortValue: (p) => (p.supplierName ?? '').toLowerCase(),
@@ -313,7 +313,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     AppTableColumn(
       label: l10n.colVat,
       numeric: true,
-      showFrom: 600,
+      showFrom: web ? 760 : 600,
       measure: (p) => '${p.vatRate.toStringAsFixed(0)}%',
       sortValue: (p) => p.vatRate,
       cell: (p) =>
@@ -382,7 +382,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? const AppMainTopBar()
           : searchVisible
           ? AppSearchHeader(

@@ -222,7 +222,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       backgroundColor: AppColors.canvas,
       // Web (Stitch): back arrow and pencil, like the phone.
       appBar:
-          !desktop && (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          !desktop && isDesktopLayout(context)
           ? AppPageHeader(
               title: l10n.myProfile,
               subtitle: user?.email,

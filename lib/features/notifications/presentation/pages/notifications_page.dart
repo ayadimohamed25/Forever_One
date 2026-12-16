@@ -334,27 +334,49 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    n.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.font(size: 14, weight: FontWeight.w500),
+            child: AppBreakpoints.isNarrowWeb(context)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        n.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.font(size: 14, weight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        notificationDetail(n, l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.label,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          n.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.font(
+                            size: 14,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          notificationDetail(n, l10n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.label,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    notificationDetail(n, l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.label,
-                  ),
-                ),
-              ],
-            ),
           ),
           if (n.type != NotificationType.lowStock &&
               n.type != NotificationType.outOfStock)

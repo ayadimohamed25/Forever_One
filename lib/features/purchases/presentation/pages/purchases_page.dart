@@ -37,7 +37,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
   /// Wide: open the purchase panel. Phone: the purchase on its own screen,
   /// with its main action (receive, else pay) and Edit at the bottom.
   void _open(PurchaseEntity p, AppLocalizations l10n) {
-    if (AppBreakpoints.isWide(context)) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       setState(() => selectedId = p.id);
     } else {
       _openInvoice(p, l10n);
@@ -371,7 +371,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? AppDetailTopBar(title: l10n.purchases, subtitle: subtitle)
           : searchVisible
           ? AppSearchHeader(

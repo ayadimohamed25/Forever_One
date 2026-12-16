@@ -31,6 +31,31 @@ class WebPage extends StatelessWidget {
   /// Centre the columns in the page (narrow forms).
   final bool center;
 
+  /// [main] beside a 380px [side], or above it when narrow.
+  static Widget columns(
+    BuildContext context, {
+    required List<Widget> main,
+    required Widget side,
+  }) {
+    final left = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: main,
+    );
+    return AppBreakpoints.isNarrowWeb(context)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [left, const SizedBox(height: 20), side],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 24),
+              SizedBox(width: 380, child: side),
+            ],
+          );
+  }
+
   @override
   Widget build(BuildContext context) {
     Widget column(List<Widget> children) => Column(
@@ -49,8 +74,8 @@ class WebPage extends StatelessWidget {
           alignment: center ? Alignment.topCenter : Alignment.topLeft,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
-            child: side.isEmpty
-                ? column(main)
+            child: side.isEmpty || AppBreakpoints.isNarrowWeb(context)
+                ? column([...main, ...side])
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -202,24 +227,28 @@ class WebLineTable extends StatelessWidget {
     ),
   );
 
-  Widget _row(List<Widget> cells, {Color? color, double height = 56}) =>
-      Container(
-        constraints: BoxConstraints(minHeight: height),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        decoration: BoxDecoration(
-          color: color,
-          border: const Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: Row(
-          children: [
-            Expanded(child: cells.first),
-            for (var i = 1; i < cells.length; i++)
-              widths[i - 1] == null
-                  ? Expanded(child: _cell(i, cells[i]))
-                  : SizedBox(width: widths[i - 1], child: _cell(i, cells[i])),
-          ],
-        ),
-      );
+  Widget _row(
+    List<Widget> cells,
+    List<double?> widths, {
+    Color? color,
+    double height = 56,
+  }) => Container(
+    constraints: BoxConstraints(minHeight: height),
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+    decoration: BoxDecoration(
+      color: color,
+      border: const Border(top: BorderSide(color: AppColors.border)),
+    ),
+    child: Row(
+      children: [
+        Expanded(child: cells.first),
+        for (var i = 1; i < cells.length; i++)
+          widths[i - 1] == null
+              ? Expanded(child: _cell(i, cells[i]))
+              : SizedBox(width: widths[i - 1], child: _cell(i, cells[i])),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -228,19 +257,32 @@ class WebLineTable extends StatelessWidget {
       weight: FontWeight.w600,
       color: AppColors.textSecondary,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _row(
-          [for (final h in headers) Text(h, maxLines: 1, style: head)],
-          color: AppColors.surfaceAlt,
-          height: 40,
-        ),
-        for (var i = 0; i < rows.length; i++)
-          onRow == null
-              ? _row(rows[i])
-              : InkWell(onTap: () => onRow!(i), child: _row(rows[i])),
-      ],
+    return LayoutBuilder(
+      builder: (context, box) {
+        // Fixed columns shrink before the first one is squeezed out.
+        final fixed = widths.fold(0.0, (sum, w) => sum + (w ?? 0));
+        final room = box.maxWidth - 48 - 120;
+        final scale = fixed > room && room > 0 ? room / fixed : 1.0;
+        final fitted = [for (final w in widths) w == null ? null : w * scale];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _row(
+              [for (final h in headers) Text(h, maxLines: 1, style: head)],
+              fitted,
+              color: AppColors.surfaceAlt,
+              height: 40,
+            ),
+            for (var i = 0; i < rows.length; i++)
+              onRow == null
+                  ? _row(rows[i], fitted)
+                  : InkWell(
+                      onTap: () => onRow!(i),
+                      child: _row(rows[i], fitted),
+                    ),
+          ],
+        );
+      },
     );
   }
 }
@@ -300,24 +342,28 @@ class WebTotalsCard extends StatelessWidget {
 
 typedef WebAction = ({IconData icon, String label, VoidCallback onTap});
 
-/// Web forms: short fields side by side. Phones keep one under the other.
-List<Widget> webFieldRow(BuildContext context, List<Widget> fields) =>
-    !isDesktopLayout(context)
-    ? fields
-    : [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < fields.length; i++) ...[
-              if (i > 0) const SizedBox(width: 16),
-              Expanded(child: fields[i]),
-            ],
+/// Web forms: short fields side by side, two at most on a narrow window.
+/// Phones keep one under the other.
+List<Widget> webFieldRow(BuildContext context, List<Widget> fields) {
+  if (!isDesktopLayout(context)) return fields;
+  final perRow = AppBreakpoints.isNarrowWeb(context) ? 2 : fields.length;
+  return [
+    for (var from = 0; from < fields.length; from += perRow)
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = from; i < from + perRow; i++) ...[
+            if (i > from && i < fields.length) const SizedBox(width: 16),
+            // A field alone on the last line takes the whole width.
+            if (i < fields.length) Expanded(child: fields[i]),
           ],
-        ),
-      ];
+        ],
+      ),
+  ];
+}
 
 /// Two cards side by side, as tall as each other; [rightWidth] fixes the
-/// second.
+/// second. One under the other on a narrow window.
 class WebPair extends StatelessWidget {
   const WebPair(this.left, this.right, {super.key, this.rightWidth});
 
@@ -326,18 +372,73 @@ class WebPair extends StatelessWidget {
   final double? rightWidth;
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: 20),
-        rightWidth == null
-            ? Expanded(child: right)
-            : SizedBox(width: rightWidth, child: right),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) => AppBreakpoints.isNarrowWeb(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            IntrinsicHeight(child: left),
+            const SizedBox(height: 20),
+            IntrinsicHeight(child: right),
+          ],
+        )
+      : IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 20),
+              rightWidth == null
+                  ? Expanded(child: right)
+                  : SizedBox(width: rightWidth, child: right),
+            ],
+          ),
+        );
+}
+
+/// Two columns in the proportion 5 to 6, or one under the other when narrow.
+class WebSplit extends StatelessWidget {
+  const WebSplit({super.key, required this.left, required this.right});
+
+  final Widget left;
+  final Widget right;
+
+  @override
+  Widget build(BuildContext context) => AppBreakpoints.isNarrowWeb(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [left, const SizedBox(height: 20), right],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 5, child: left),
+            const SizedBox(width: 20),
+            Expanded(flex: 6, child: right),
+          ],
+        );
+}
+
+/// A 400px entry form beside its list, or above it when narrow.
+class WebFormAndList extends StatelessWidget {
+  const WebFormAndList({super.key, required this.form, required this.list});
+
+  final Widget form;
+  final Widget list;
+
+  @override
+  Widget build(BuildContext context) => AppBreakpoints.isNarrowWeb(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [form, const SizedBox(height: 20), list],
+        )
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 400, child: form),
+            const SizedBox(width: 24),
+            Expanded(child: list),
+          ],
+        );
 }
 
 /// A label over a large figure.
@@ -433,8 +534,8 @@ class WebEntityHeader extends StatelessWidget {
   final List<WebAction> actions;
 
   @override
-  Widget build(BuildContext context) => WebCard(
-    child: Row(
+  Widget build(BuildContext context) {
+    final identity = Row(
       children: [
         AppAvatar(name, size: 56, square: true),
         const SizedBox(width: 16),
@@ -453,17 +554,37 @@ class WebEntityHeader extends StatelessWidget {
             ],
           ),
         ),
-        for (var i = 0; i < actions.length; i++) ...[
-          const SizedBox(width: 12),
-          (i == actions.length - 1 ? FilledButton.icon : OutlinedButton.icon)(
-            onPressed: actions[i].onTap,
-            icon: Icon(actions[i].icon, size: 18),
-            label: Text(actions[i].label),
-          ),
-        ],
       ],
-    ),
-  );
+    );
+    final buttons = [
+      for (var i = 0; i < actions.length; i++)
+        (i == actions.length - 1 ? FilledButton.icon : OutlinedButton.icon)(
+          onPressed: actions[i].onTap,
+          icon: Icon(actions[i].icon, size: 18),
+          label: Text(actions[i].label),
+        ),
+    ];
+    return WebCard(
+      child: AppBreakpoints.isNarrowWeb(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                identity,
+                const SizedBox(height: 16),
+                Wrap(spacing: 12, runSpacing: 8, children: buttons),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: identity),
+                for (final button in buttons) ...[
+                  const SizedBox(width: 12),
+                  button,
+                ],
+              ],
+            ),
+    );
+  }
 }
 
 /// The side panel's actions: equal tiles, icon over label.

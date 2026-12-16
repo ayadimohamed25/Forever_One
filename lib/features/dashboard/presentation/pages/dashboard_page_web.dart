@@ -24,11 +24,11 @@ extension _WebHome on _DashboardPageState {
       _webActions(user, report, l10n),
       _webRevenue(state, summary, l10n),
       _webFigures(summary, user, l10n),
-      _webPair(
+      WebPair(
         _webAttention(notifications, l10n),
         _webRecent(summary.recentActivity, user, l10n),
       ),
-      _webPair(
+      WebPair(
         _topProducts(summary.topProducts, l10n),
         cash.isEmpty
             ? const SizedBox.shrink()
@@ -65,18 +65,6 @@ extension _WebHome on _DashboardPageState {
       ],
     );
   }
-
-  /// Two cards of the same height, side by side.
-  Widget _webPair(Widget left, Widget right) => IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: left),
-            const SizedBox(width: 20),
-            Expanded(child: right),
-          ],
-        ),
-      );
 
   Widget _webGreeting(UserEntity? user, AppLocalizations l10n) {
     final locale = Localizations.localeOf(context).toString();
@@ -298,14 +286,22 @@ extension _WebHome on _DashboardPageState {
         onTap: products ? () => context.go('/products') : null,
       ),
     ];
-    return IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(width: 20),
-          Expanded(child: cards[i]),
-        ],
-      ]),
-    );
+    // Four in a row, or two by two on a narrow window.
+    final perRow = AppBreakpoints.isNarrowWeb(context) ? 2 : cards.length;
+    return Column(children: [
+      for (var from = 0; from < cards.length; from += perRow) ...[
+        if (from > 0) const SizedBox(height: 20),
+        IntrinsicHeight(
+          child:
+              Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var i = from; i < from + perRow; i++) ...[
+              if (i > from) const SizedBox(width: 20),
+              Expanded(child: cards[i]),
+            ],
+          ]),
+        ),
+      ],
+    ]);
   }
 
   /// A row of Needs attention and Recent activity: two lines and a pill.
@@ -334,7 +330,7 @@ extension _WebHome on _DashboardPageState {
                   style: AppTheme.font(size: 14, weight: FontWeight.w500)),
               const SizedBox(height: 2),
               Text(detail,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.label),
             ],

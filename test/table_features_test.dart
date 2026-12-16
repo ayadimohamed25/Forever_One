@@ -71,11 +71,11 @@ Future<_PageState> _pump(WidgetTester tester, double width) async {
 void main() {
   testWidgets('tabs show counts and filter the rows', (tester) async {
     await _pump(tester, 1400);
-    expect(find.text('10'), findsOneWidget); // All
-    expect(find.text('6'), findsOneWidget); // Paid
+    expect(find.text('All 10'), findsOneWidget);
+    expect(find.text('Paid 6'), findsOneWidget);
     expect(_cell('Client 9'), findsOneWidget);
 
-    await tester.tap(find.text('Paid'));
+    await tester.tap(find.text('Paid 6'));
     await tester.pumpAndSettle();
     expect(_cell('Client 9'), findsNothing);
     expect(_cell('Client 0'), findsOneWidget);
@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Panel for Client 1'), findsOneWidget);
 
-    await tester.tap(find.text('Unpaid'));
+    await tester.tap(find.text('Unpaid 4'));
     await tester.pumpAndSettle();
     expect(page.hidden, 1);
     expect(find.textContaining('Panel for'), findsNothing);

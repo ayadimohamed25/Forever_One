@@ -101,6 +101,10 @@ class _ScanPageState extends ConsumerState<ScanPage> {
       initialDate: initial,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
+      // The default heading is cut off in French on the web's wide picker.
+      helpText: isDesktopLayout(context)
+          ? AppLocalizations.of(context)!.date
+          : null,
     );
     if (picked == null) return;
     String two(int v) => v.toString().padLeft(2, '0');
@@ -470,7 +474,7 @@ class _ScanPageState extends ConsumerState<ScanPage> {
     // The provider keeps the last document: only review one picked on this
     // visit, so reopening the page starts clean.
     final doc = state.isLoading || pickedImage == null ? null : state.document;
-    final wide = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
+    final wide = isDesktopLayout(context);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,

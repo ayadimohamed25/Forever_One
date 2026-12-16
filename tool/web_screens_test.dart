@@ -4,6 +4,10 @@
 //   flutter test tool/web_screens_test.dart
 //   flutter test tool/web_screens_test.dart --dart-define=ONLY=home,sales
 //   flutter test tool/web_screens_test.dart --dart-define=LANG=fr
+//   flutter test tool/web_screens_test.dart --dart-define=WIDTHS=840,1023
+//
+// It prints CUT for every text that does not fit, and in French EN for every
+// text still showing the English wording.
 //
 // The whole app runs at web width; each API call is answered from
 // test/fixtures/web/, filled on first use by tool/fetch_fixture.php from the
@@ -28,6 +32,7 @@ import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
 import 'package:foreverone/shared/widgets/app_logo.dart';
+import 'package:foreverone/shared/widgets/app_widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
@@ -36,8 +41,63 @@ const _php = 'C:/xampp/php/php.exe';
 const _fixtures = 'test/fixtures/web';
 const _out = 'docs/screens_check/web';
 const _only = String.fromEnvironment('ONLY');
-// fr: only the pages reached by route (the taps look for English labels).
 const _lang = String.fromEnvironment('LANG', defaultValue: 'en');
+const _widths = String.fromEnvironment('WIDTHS', defaultValue: '1440,1280');
+
+Map<String, dynamic> _arb(String lang) =>
+    jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
+        as Map<String, dynamic>;
+final _en = _arb('en'), _shown = _arb(_lang);
+
+/// The wording(s) on screen for an English label. A trailing count is kept
+/// ("Overdue 3"); anything that is not an app string (a name) stays as is.
+Set<String> _words(String english) {
+  final m = RegExp(r'^(.*?)( \d+)?$').firstMatch(english)!;
+  final found = {
+    for (final e in _en.entries)
+      if (!e.key.startsWith('@') && e.value == m[1])
+        '${_shown[e.key]}${m[2] ?? ''}',
+  };
+  return found.isEmpty ? {english} : found;
+}
+
+Finder _label(String english) {
+  final words = _words(english);
+  return find.byWidgetPredicate((w) => w is Text && words.contains(w.data));
+}
+
+Finder _tip(String english) {
+  final words = _words(english);
+  return find.byWidgetPredicate(
+    (w) => w is Tooltip && words.contains(w.message),
+  );
+}
+
+/// Prints the texts on screen that are cut off, and English ones in French.
+void _audit(String shot) {
+  final english = {
+    for (final e in _en.entries)
+      if (!e.key.startsWith('@') &&
+          e.value != _shown[e.key] &&
+          !_shown.values.contains(e.value))
+        e.value as String,
+  };
+  final seen = <String>{};
+  for (final element in find.byType(RichText).evaluate()) {
+    final box = element.renderObject;
+    if (box is! RenderParagraph || !box.hasSize) continue;
+    final text = box.text.toPlainText().trim();
+    if (text.isEmpty) continue;
+    final cut =
+        box.didExceedMaxLines ||
+        ((!box.softWrap || box.maxLines == 1) &&
+            box.getMaxIntrinsicWidth(double.infinity) > box.size.width + 0.5);
+    if (cut && seen.add('c$text')) debugPrint('CUT|$shot|$text');
+    if (_lang != 'en' && english.contains(text) && seen.add('e$text')) {
+      debugPrint('EN|$shot|$text');
+    }
+  }
+}
 
 String _read(String path, String query) {
   final name = '${path.substring(1)}${query.isEmpty ? '' : '_$query'}'
@@ -90,7 +150,8 @@ class _Fixtures implements HttpClientAdapter {
         : '{}';
     return ResponseBody.fromString(
       body,
-      200,
+      // A sign-in is refused, to see the message.
+      path == '/auth/login' ? 401 : 200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },
@@ -158,43 +219,61 @@ Future<void> _tap(
   Finder finder, {
   bool last = false,
 }) async {
+  // Lists build lazily: what is further down is scrolled to first.
+  if (finder.evaluate().isEmpty) {
+    final down = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    await tester.scrollUntilVisible(finder, 200, scrollable: down.last);
+    await _settle(tester);
+  }
   final count = finder.evaluate().length;
   await tester.tap(count <= 1 ? finder : finder.at(last ? count - 1 : 0));
   await _settle(tester);
+}
+
+/// Opens a row's ⋮ menu and picks [english].
+Future<void> _menu(
+  WidgetTester tester,
+  String english, {
+  bool last = false,
+}) async {
+  await _tap(tester, find.byIcon(Icons.more_vert), last: last);
+  await _tap(tester, _label(english), last: true);
 }
 
 final _shots = <_Shot>[
   const _Shot('01_login', '/login', signedOut: true),
   const _Shot('02_signup', '/signup', signedOut: true, height: 1000),
   const _Shot('03_home', '/dashboard', height: 1500),
-  _Shot('04_sales', '/sales', then: (t) => _tap(t, find.text('Café Majestic'))),
+  _Shot('04_sales', '/sales', then: (t) => _tap(t, _label('Café Majestic'))),
   _Shot(
     '05_invoice',
     '/sales',
     then: (t) async {
-      await _tap(t, find.text('Café Majestic'));
-      await _tap(t, find.byTooltip('Open invoice'));
+      await _tap(t, _label('Café Majestic'));
+      await _tap(t, _tip('Open invoice'));
     },
   ),
   _Shot(
     '06_payment',
     '/sales',
     then: (t) async {
-      await _tap(t, find.text('Overdue 3'));
-      await _tap(t, find.text('Restaurant Le Golfe'));
-      await _tap(t, find.text('Record payment'));
+      await _tap(t, _label('Overdue 3'));
+      await _tap(t, _label('Restaurant Le Golfe'));
+      await _tap(t, _label('Record payment'));
     },
   ),
   _Shot(
     '07_new_sale',
     '/sales',
     then: (t) async {
-      await _tap(t, find.text('New sale'));
-      await _tap(t, find.text('Select a customer'));
-      await _tap(t, find.text('Café Majestic'), last: true);
-      await _tap(t, find.text('Select a product'));
+      await _tap(t, _label('New sale'));
+      await _tap(t, _label('Select a customer'));
+      await _tap(t, _label('Café Majestic'), last: true);
+      await _tap(t, _label('Select a product'));
       await _tap(t, find.textContaining("Huile d'olive"), last: true);
-      await _tap(t, find.text('Add'));
+      await _tap(t, _label('Add'));
     },
   ),
   _Shot(
@@ -208,14 +287,14 @@ final _shots = <_Shot>[
     height: 1200,
     then: (t) async {
       await _tap(t, find.textContaining('Concentré de tomate'));
-      await _tap(t, find.byTooltip('Open product'));
+      await _tap(t, _tip('Open product'));
     },
   ),
   _Shot(
     '10_new_product',
     '/products',
     height: 1600,
-    then: (t) => _tap(t, find.text('New product')),
+    then: (t) => _tap(t, _label('New product')),
   ),
   _Shot('11_categories', '/categories'),
   _Shot('12_warehouses', '/warehouses'),
@@ -223,32 +302,32 @@ final _shots = <_Shot>[
   _Shot(
     '14_customers',
     '/customers',
-    then: (t) => _tap(t, find.text('Café Majestic')),
+    then: (t) => _tap(t, _label('Café Majestic')),
   ),
   _Shot(
     '15_customer',
     '/customers',
     height: 1200,
     then: (t) async {
-      await _tap(t, find.text('Café Majestic'));
-      await _tap(t, find.byTooltip('Open customer'));
+      await _tap(t, _label('Café Majestic'));
+      await _tap(t, _tip('Open customer'));
     },
   ),
   _Shot(
     '16_new_customer',
     '/customers',
     height: 1300,
-    then: (t) => _tap(t, find.text('New customer')),
+    then: (t) => _tap(t, _label('New customer')),
   ),
   _Shot('17_purchases', '/purchases'),
   _Shot(
     '18_new_purchase',
     '/purchases',
     then: (t) async {
-      await _tap(t, find.text('New purchase'));
-      await _tap(t, find.text('Select a supplier'));
-      await _tap(t, find.text('SOTUPRODIS Sfax'), last: true);
-      await _tap(t, find.text('Add a product'));
+      await _tap(t, _label('New purchase'));
+      await _tap(t, _label('Select a supplier'));
+      await _tap(t, _label('SOTUPRODIS Sfax'), last: true);
+      await _tap(t, _label('Add a product'));
       await _tap(t, find.textContaining('Café moulu'), last: true);
     },
   ),
@@ -256,7 +335,7 @@ final _shots = <_Shot>[
     '18b_purchase',
     '/purchases',
     then: (t) async {
-      await _tap(t, find.text('SOTUPRODIS Sfax'));
+      await _tap(t, _label('SOTUPRODIS Sfax'));
     },
   ),
   _Shot('19_suppliers', '/suppliers'),
@@ -265,15 +344,15 @@ final _shots = <_Shot>[
     '/suppliers',
     height: 1200,
     then: (t) async {
-      await _tap(t, find.text('SOTUPRODIS Sfax'));
-      await _tap(t, find.byTooltip('Open supplier'));
+      await _tap(t, _label('SOTUPRODIS Sfax'));
+      await _tap(t, _tip('Open supplier'));
     },
   ),
   _Shot(
     '20b_new_supplier',
     '/suppliers',
     height: 1300,
-    then: (t) => _tap(t, find.text('New supplier')),
+    then: (t) => _tap(t, _label('New supplier')),
   ),
   _Shot(
     '21_notifications',
@@ -288,7 +367,7 @@ final _shots = <_Shot>[
     '/scan',
     then: (t) async {
       ImagePickerPlatform.instance = _Picker();
-      await _tap(t, find.text('Gallery'));
+      await _tap(t, _label('Gallery'));
       await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
     },
   ),
@@ -297,7 +376,7 @@ final _shots = <_Shot>[
     '25b_new_user',
     '/users',
     height: 1200,
-    then: (t) => _tap(t, find.text('New user')),
+    then: (t) => _tap(t, _label('New user')),
   ),
   _Shot('26_audit', '/audit'),
   _Shot('27_profile', '/profile'),
@@ -309,24 +388,122 @@ final _shots = <_Shot>[
   _Shot(
     '28_new_category',
     '/categories',
-    then: (t) => _tap(t, find.text('New category')),
+    then: (t) => _tap(t, _label('New category')),
   ),
   _Shot(
     '29_new_warehouse',
     '/warehouses',
-    then: (t) => _tap(t, find.text('New warehouse')),
+    then: (t) => _tap(t, _label('New warehouse')),
   ),
+  // ── Side panels not covered above ──
+  _Shot(
+    '04b_sales_overdue',
+    '/sales',
+    then: (t) async {
+      await _tap(t, _label('Overdue 3'));
+      await _tap(t, _label('Restaurant Le Golfe'));
+    },
+  ),
+  _Shot('19b_supplier_panel', '/suppliers',
+      then: (t) => _tap(t, _label('SOTUPRODIS Sfax'))),
+  _Shot(
+    '18c_purchase_page',
+    '/purchases',
+    height: 1200,
+    then: (t) async {
+      await _tap(t, _label('SOTUPRODIS Sfax'));
+      await _tap(t, _tip('Open invoice'));
+    },
+  ),
+  // ── Edit forms ──
+  _Shot('31_edit_sale', '/sales', height: 1200, then: (t) => _menu(t, 'Edit')),
+  _Shot('32_edit_purchase', '/purchases',
+      height: 1200, then: (t) => _menu(t, 'Edit')),
+  _Shot('33_edit_customer', '/customers',
+      height: 1300, then: (t) => _menu(t, 'Edit')),
+  _Shot('34_edit_supplier', '/suppliers',
+      height: 1300, then: (t) => _menu(t, 'Edit')),
+  _Shot('35_edit_product', '/products',
+      height: 1600, then: (t) => _menu(t, 'Edit')),
+  _Shot('36_edit_category', '/categories', then: (t) => _menu(t, 'Edit')),
+  _Shot('37_edit_warehouse', '/warehouses', then: (t) => _menu(t, 'Edit')),
+  _Shot('38_edit_user', '/users',
+      height: 1200, then: (t) => _menu(t, 'Edit', last: true)),
+  // ── Empty forms saved: the error messages ──
+  _Shot('40_login_errors', '/login',
+      signedOut: true, then: (t) => _tap(t, find.byType(FilledButton))),
+  _Shot('41_signup_errors', '/signup',
+      signedOut: true,
+      height: 1100,
+      then: (t) => _tap(t, find.byType(FilledButton))),
+  _Shot('42_product_errors', '/products', height: 1600, then: (t) async {
+    await _tap(t, _label('New product'));
+    await _tap(t, find.byType(AppFixedActionButton));
+  }),
+  _Shot('43_customer_errors', '/customers', height: 1300, then: (t) async {
+    await _tap(t, _label('New customer'));
+    await _tap(t, find.byType(AppFixedActionButton));
+  }),
+  // ── Dialogs, menus, pickers, tabs ──
+  _Shot('50_delete_sale', '/sales', then: (t) => _menu(t, 'Delete')),
+  _Shot('51_delete_purchase', '/purchases', then: (t) => _menu(t, 'Delete')),
+  _Shot('52_delete_customer', '/customers', then: (t) => _menu(t, 'Delete')),
+  _Shot('53_delete_supplier', '/suppliers', then: (t) => _menu(t, 'Delete')),
+  _Shot('54_delete_product', '/products', then: (t) => _menu(t, 'Delete')),
+  _Shot('55_delete_category', '/categories', then: (t) => _menu(t, 'Delete')),
+  _Shot('56_delete_warehouse', '/warehouses', then: (t) => _menu(t, 'Delete')),
+  _Shot('57_delete_user', '/users',
+      then: (t) => _menu(t, 'Delete', last: true)),
+  _Shot('58_reset_password', '/users',
+      then: (t) => _menu(t, 'Reset password', last: true)),
+  _Shot('59_change_password', '/profile',
+      then: (t) => _tap(t, _label('Change password'))),
+  _Shot('60_logout', '/dashboard', then: (t) => _tap(t, _label('Logout'))),
+  _Shot('61_leave_form', '/customers', then: (t) async {
+    await _tap(t, _label('New customer'));
+    await t.enterText(find.byType(TextField).first, 'Café');
+    await _tap(t, _label('Home'));
+  }),
+  _Shot('62_row_menu', '/users',
+      then: (t) => _tap(t, find.byIcon(Icons.more_vert), last: true)),
+  _Shot('63_date_filter', '/sales',
+      then: (t) => _tap(t, find.textContaining('Date'))),
+  _Shot('64_customer_picker', '/sales', then: (t) async {
+    await _tap(t, _label('New sale'));
+    await _tap(t, _label('Select a customer'));
+  }),
+  _Shot('65_product_picker', '/sales', then: (t) async {
+    await _tap(t, _label('New sale'));
+    await _tap(t, _label('Select a product'));
+  }),
+  _Shot('66_supplier_picker', '/purchases', then: (t) async {
+    await _tap(t, _label('New purchase'));
+    await _tap(t, _label('Select a supplier'));
+  }),
+  _Shot('67_transfer', '/stock-movement',
+      then: (t) => _tap(t, _label('Transfer'))),
+  _Shot('68_correction', '/stock-movement',
+      then: (t) => _tap(t, _label('Correction'))),
+  _Shot('69_dormant', '/insights', then: (t) => _tap(t, _label('Dormant'))),
+  _Shot('70_follow_ups', '/insights',
+      then: (t) => _tap(t, _label('Follow-ups'))),
+  _Shot('71_scan_date', '/scan', then: (t) async {
+    ImagePickerPlatform.instance = _Picker();
+    await _tap(t, _label('Gallery'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+    await _settle(t);
+    await _tap(t, find.byIcon(Icons.calendar_today_outlined));
+  }),
 ];
 
 void main() {
   setUpAll(_loadFonts);
 
-  for (final width in [1440.0, 1280.0]) {
+  for (final width in _widths.split(',').map(double.parse)) {
     for (final shot in _shots) {
       if (_only.isNotEmpty && !_only.split(',').any(shot.name.contains)) {
         continue;
       }
-      if (_lang != 'en' && shot.then != null) continue;
       testWidgets('${shot.name} at ${width.toInt()}', (tester) async {
         tester.view.physicalSize = Size(width, shot.height);
         tester.view.devicePixelRatio = 1;
@@ -382,6 +559,7 @@ void main() {
           await shot.then!(tester);
           await _settle(tester);
         }
+        _audit('${shot.name}|${width.toInt()}');
 
         final boundary =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

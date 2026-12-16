@@ -8,23 +8,25 @@ import 'app_drawer.dart';
 import 'app_motion.dart';
 import 'web/web_sidebar.dart';
 
-/// Window-size breakpoints (Material 3 window classes).
+/// The one layout switch: the phone layout below [desktop], the web layout (the
+/// "Forever One Web" design: its own sidebar, top bar and page layouts) from it.
 class AppBreakpoints {
   AppBreakpoints._();
 
-  /// From here the sidebar is permanent instead of a modal drawer.
-  static const double sidebar = 840;
+  static const double desktop = 840;
 
-  /// From here the web layout (the "Forever One Web" design): its own
-  /// sidebar, top bar and page layouts. Below, nothing changes.
-  static const double desktop = 1024;
+  /// Below this the web sidebar is narrower, to leave the page more room.
+  static const double wideSidebar = 1024;
+
+  /// Below this, web blocks that sit side by side stack instead.
+  static const double twoColumns = 1180;
+
+  static bool isNarrowWeb(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < twoColumns;
 
   /// The web layout for pages outside the shell (sign in, sign up).
   static bool isDesktopWindow(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= desktop;
-
-  static bool isWide(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= sidebar;
 }
 
 /// Max content widths by page type, so text lines and rows stay readable on
@@ -37,29 +39,24 @@ class AppContentWidth {
   static const double dashboard = 1200;
 }
 
-/// Lets pages inside the shell open the navigation and know whether the
-/// sidebar is visible (pages hide their menu button when it is).
+/// Lets pages inside the shell open the navigation and know which layout is on.
 class AppShellScope extends InheritedWidget {
-  final bool sidebarVisible;
-
   /// The web layout is on (see [AppBreakpoints.desktop]).
   final bool desktop;
   final VoidCallback openNavigation;
 
   const AppShellScope({
     super.key,
-    required this.sidebarVisible,
+    required this.desktop,
     required this.openNavigation,
     required super.child,
-    this.desktop = false,
   });
 
   static AppShellScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppShellScope>();
 
   @override
-  bool updateShouldNotify(AppShellScope old) =>
-      old.sidebarVisible != sidebarVisible || old.desktop != desktop;
+  bool updateShouldNotify(AppShellScope old) => old.desktop != desktop;
 }
 
 /// Whether [context] is inside the shell's web layout. False on phones and
@@ -74,9 +71,8 @@ NavigatorState screenNavigator(BuildContext context) =>
 
 /// The frame around every signed-in screen.
 ///
-///   width < 840   Scaffold(drawer: AppDrawer) + page   (phones, unchanged)
-///   width ≥ 840   Row[ AppSidebar(248 | 72 rail), page ]
-///   width ≥ 1024  Row[ WebSidebar(264), page ] (web layout)
+///   width < 840   Scaffold(drawer: AppDrawer) + page   (phones)
+///   width ≥ 840   Row[ WebSidebar (236, or 264 from 1024), page ]
 ///
 /// Pages keep their own Scaffold and header; they no longer build a drawer.
 class AppShell extends ConsumerStatefulWidget {
@@ -106,11 +102,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final width = constraints.maxWidth;
-      final sidebarVisible = width >= AppBreakpoints.sidebar;
       final desktop = width >= AppBreakpoints.desktop;
 
       final page = AppShellScope(
-        sidebarVisible: sidebarVisible,
         desktop: desktop,
         openNavigation: () => _scaffoldKey.currentState?.openDrawer(),
         // The one place section navigation animates (see AppSectionSwitcher).
@@ -120,13 +114,15 @@ class _AppShellState extends ConsumerState<AppShell> {
         ),
       );
 
-      final body = sidebarVisible
+      final body = desktop
           ? Row(
               children: [
-                if (desktop)
-                  WebSidebar(location: widget.location)
-                else
-                  AppSidebar(location: widget.location, width: 248),
+                WebSidebar(
+                  location: widget.location,
+                  width: width >= AppBreakpoints.wideSidebar
+                      ? WebSidebar.wide
+                      : WebSidebar.narrow,
+                ),
                 Expanded(child: page),
               ],
             )
@@ -148,8 +144,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: AppColors.canvas,
-          drawer:
-              sidebarVisible ? null : AppDrawer(location: widget.location),
+          drawer: desktop ? null : AppDrawer(location: widget.location),
           body: body,
         ),
       );

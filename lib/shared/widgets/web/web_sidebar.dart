@@ -11,15 +11,22 @@ import '../../../l10n/app_localizations.dart';
 import '../app_drawer.dart';
 import '../app_logo.dart';
 import '../app_pressable.dart';
+import '../app_shell.dart';
 
-/// The one sidebar of the web layout (from 1024px): the logo and the company,
+/// Less padding in the narrow sidebar, so long French labels fit.
+double _inset(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < AppBreakpoints.wideSidebar ? 8 : 12;
+
+/// The one sidebar of the web layout (from 840px): the logo and the company,
 /// the sections and icons of the phone drawer, and at the foot the user, the
 /// language and Logout, always in the same place. Only the sections scroll.
 class WebSidebar extends ConsumerWidget {
   final String location;
-  const WebSidebar({super.key, required this.location});
+  final double width;
+  const WebSidebar({super.key, required this.location, this.width = wide});
 
-  static const double width = 264;
+  static const double wide = 264;
+  static const double narrow = 236;
 
   static const _groups = [
     NavGroup.overview,
@@ -171,7 +178,10 @@ class WebSidebar extends ConsumerWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                padding: EdgeInsets.symmetric(
+                  horizontal: _inset(context),
+                  vertical: 8,
+                ),
                 children: nav,
               ),
             ),
@@ -194,7 +204,7 @@ class WebSidebar extends ConsumerWidget {
                     onTap: () => _open(context, '/profile'),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(horizontal: _inset(context)),
                     child: SizedBox(
                       height: 34,
                       child: Row(
@@ -287,7 +297,7 @@ class _Item extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Container(
           height: detail == null ? 34 : 42,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: _inset(context)),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(

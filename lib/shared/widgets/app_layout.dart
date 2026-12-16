@@ -52,7 +52,7 @@ class AppMainTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final company = ref.watch(
         authNotifierProvider.select((s) => s.user?.companyName ?? ''));
     // With the permanent web sidebar there is no drawer to open.
-    final sidebar = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
+    final sidebar = isDesktopLayout(context);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,

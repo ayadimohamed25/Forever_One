@@ -306,7 +306,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
               p.currentStock > 0
                   ? '${p.name} · ${formatDT(p.priceTtc)} ${l10n.inclVatShort}'
                   : '${p.name} · ${l10n.statusOutOfStock}',
-              maxLines: 1,
+              maxLines: desktop ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: p.currentStock > 0
                   ? null
@@ -419,7 +419,9 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                         l10n.total,
                         '',
                       ],
-                      widths: const [160, 130, 120, 48],
+                      widths: AppBreakpoints.isNarrowWeb(context)
+                          ? const [140, 80, 80, 48]
+                          : const [160, 130, 120, 48],
                       rows: [
                         for (var i = 0; i < lines.length; i++)
                           [
@@ -428,7 +430,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> {
                               children: [
                                 Text(
                                   keepUnit(lines[i].productName),
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppTheme.font(
                                     size: 14,

@@ -28,7 +28,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   /// Phones: the tab chosen with the chips (0 stock, 1 dormant, 2 follow-ups).
   int phoneTab = 0;
 
-  bool get _phone => !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false);
+  bool get _phone => !isDesktopLayout(context);
   @override
   void initState() {
     super.initState();
@@ -95,7 +95,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               child: Padding(
                 padding: EdgeInsets.only(
                   left:
-                      (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+                      isDesktopLayout(context)
                       ? 8
                       : 0,
                 ),
@@ -455,7 +455,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           AppTableColumn(
             label: l10n.colCoverage,
             numeric: true,
-            showFrom: 720,
+            showFrom: 760,
             measure: (f) => '${f.daysOfCoverage ?? '—'}',
             sortValue: (f) => f.daysOfCoverage ?? 1 << 30,
             cell: (f) =>
@@ -572,6 +572,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           label: l10n.lastSale,
           numeric: true,
           showFrom: 600,
+          maxWidth: 260,
           measure: (d) => d.neverSold
               ? l10n.neverSold
               : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),

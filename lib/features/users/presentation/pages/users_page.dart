@@ -332,7 +332,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                 ref.read(userListProvider.notifier).clearSearch();
               },
             )
-          : !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+          : !isDesktopLayout(context)
           ? AppDetailTopBar(
               title: l10n.users,
               subtitle: state.users.isEmpty

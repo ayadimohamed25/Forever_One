@@ -220,7 +220,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
     final rows = ref.watch(recentMovementsProvider).valueOrNull ?? const [];
     Widget text(Object? v, {bool strong = false}) => Text(
       '${v ?? '—'}',
-      maxLines: 1,
+      maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: strong
           ? AppTheme.font(size: 14, weight: FontWeight.w600)
@@ -377,45 +377,35 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
         body: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 400,
-                  child: WebCard(
-                    title: l10n.movementType,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        typeTiles,
-                        const SizedBox(height: 16),
-                        ...fields,
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          height: 44,
-                          child: FilledButton(
-                            onPressed: _canSubmit && !state.isLoading
-                                ? _submit
-                                : null,
-                            child: Text(l10n.recordMovement),
-                          ),
-                        ),
-                      ],
+            WebFormAndList(
+              form: WebCard(
+                title: l10n.movementType,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    typeTiles,
+                    const SizedBox(height: 16),
+                    ...fields,
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 44,
+                      child: FilledButton(
+                        onPressed: _canSubmit && !state.isLoading
+                            ? _submit
+                            : null,
+                        child: Text(l10n.recordMovement),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 24),
-                Expanded(
-                  // A narrower window drops the least needed column.
-                  child: LayoutBuilder(
-                    builder: (context, box) => _recentTable(
-                      l10n,
-                      source: box.maxWidth >= 640,
-                      warehouse: box.maxWidth >= 600,
-                    ),
-                  ),
+              ),
+              list: LayoutBuilder(
+                builder: (context, box) => _recentTable(
+                  l10n,
+                  source: box.maxWidth >= 640,
+                  warehouse: box.maxWidth >= 600,
                 ),
-              ],
+              ),
             ),
           ],
         ),

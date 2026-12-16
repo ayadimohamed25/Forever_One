@@ -666,26 +666,23 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
     final l10n = AppLocalizations.of(context)!;
     return LayoutBuilder(
       builder: (context, box) {
-        // Wide follows the shell (sidebar shown = toolbar, no FAB), so the add
-        // action is never missing; outside a shell (tests) the width decides.
+        // Wide is the web layout: separate figure cards, tabs and search in
+        // one card, then the table card. It follows the shell; outside one
+        // (tests) the width decides.
         final wide =
-            AppShellScope.maybeOf(context)?.sidebarVisible ??
+            AppShellScope.maybeOf(context)?.desktop ??
             box.maxWidth >= AppDataTable.wideFrom;
-        // The web layout: separate figure cards, tabs and search in one
-        // card, then the table card.
-        final desktop = isDesktopLayout(context);
         final pad = wide ? 24.0 : AppSpacing.page;
         final frameWidth = (box.maxWidth - 2 * pad)
-            .clamp(0, desktop ? 1232 : AppDataTable.maxContentWidth)
+            .clamp(0, wide ? 1232 : AppDataTable.maxContentWidth)
             .toDouble();
         final sidePad = (box.maxWidth - frameWidth) / 2;
         // On wide screens an open detail panel takes its share of the frame.
         final panelOpen = wide && widget.detailPanel != null;
-        final contentWidth = panelOpen
-            ? (frameWidth - AppDataTable.panelWidth - 20)
-                  .clamp(0, frameWidth)
-                  .toDouble()
-            : frameWidth;
+        final beside = frameWidth - AppDataTable.panelWidth - 20;
+        // Too narrow to share: the panel slides over the table instead.
+        final overlay = panelOpen && beside < 480;
+        final contentWidth = panelOpen && !overlay ? beside : frameWidth;
 
         final visible = [
           for (var i = 0; i < widget.columns.length; i++)
@@ -746,7 +743,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                   ? searched.length
                   : searched.where((r) => o.test!(r as T)).length,
         ];
-        final tabsOnTop = wide && !desktop && tabs != null;
         // Hidden columns stay sortable (the date on phones), so the list can
         // always go back to its initial order.
         final sortable = [
@@ -789,11 +785,9 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
             border: const Border.fromBorderSide(
               BorderSide(color: AppColors.border),
             ),
-            borderRadius: tabsOnTop
-                ? null
-                : const BorderRadius.vertical(
-                    top: Radius.circular(AppRadius.card),
-                  ),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppRadius.card),
+            ),
           ),
           child: rowCells(
             (i) => _HeaderLabel(
@@ -979,15 +973,9 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           if (widget.summary.isNotEmpty)
             Padding(
               padding: EdgeInsets.only(bottom: wide ? 16 : 14),
-              child: desktop
+              child: wide
                   ? _SummaryCards(
                       stats: widget.summary,
-                      onTab: tabs == null ? null : _selectTab,
-                    )
-                  : wide
-                  ? _SummaryStrip(
-                      stats: widget.summary,
-                      compact: false,
                       onTab: tabs == null ? null : _selectTab,
                     )
                   : _PhoneSummary(
@@ -996,7 +984,7 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                       onTab: tabs == null ? null : _selectTab,
                     ),
             ),
-          if (desktop && (showToolbar || tabs != null))
+          if (wide && (showToolbar || tabs != null))
             _ToolbarCard(
               tabs: tabs == null
                   ? null
@@ -1012,7 +1000,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
               toolbar: !showToolbar
                   ? null
                   : _Toolbar(
-                      bottom: 0,
                       searchHint: widget.searchText == null
                           ? null
                           : widget.searchHint,
@@ -1030,23 +1017,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                       onAdd: widget.onAdd,
                       addLabel: widget.addLabel,
                     ),
-            ),
-          if (showToolbar && !desktop)
-            _Toolbar(
-              searchHint: widget.searchText == null ? null : widget.searchHint,
-              onSearch: (v) => setState(() {
-                _query = v;
-                _page = 0;
-              }),
-              filters: widget.filters,
-              choices: _filterChoice,
-              onFilter: (f, o) => setState(() {
-                _filterChoice[f] = o;
-                _page = 0;
-              }),
-              countText: l10n.tableResults(all.length),
-              onAdd: widget.onAdd,
-              addLabel: widget.addLabel,
             ),
           if (!wide && tabs != null && widget.phoneTabChips)
             Padding(
@@ -1092,13 +1062,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
                 ],
               ),
             ),
-          if (tabsOnTop)
-            _TabStrip(
-              labels: [for (final o in tabs.options) o.label],
-              counts: tabCounts,
-              selected: _tab,
-              onSelect: _selectTab,
-            ),
           if (wide) headerRow(),
           if (rows.isEmpty)
             Container(
@@ -1122,7 +1085,6 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           ...rowWidgets(),
           if (wide)
             _Pagination(
-              buttons: desktop,
               from: all.isEmpty ? 0 : page * widget.pageSize + 1,
               to: page * widget.pageSize + rows.length,
               total: all.length,
@@ -1139,8 +1101,8 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               sidePad,
-              desktop ? pad : AppSpacing.gap,
-              panelOpen ? 10 : sidePad,
+              wide ? pad : AppSpacing.gap,
+              panelOpen && !overlay ? 10 : sidePad,
               wide ? 32 : widget.bottomPadding,
             ),
             itemCount: items.length,
@@ -1148,23 +1110,45 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           ),
         );
         if (!panelOpen) return list;
-        // Table and panel side by side inside the 1200px frame; each scrolls
-        // on its own so the panel stays in view while the list moves.
+        // Table and panel side by side inside the frame; each scrolls on its
+        // own so the panel stays in view while the list moves.
+        final panel = _PanelEntrance(child: widget.detailPanel!);
+        if (overlay) {
+          return Stack(
+            children: [
+              list,
+              Positioned(
+                top: pad,
+                right: sidePad,
+                bottom: 24,
+                width: AppDataTable.panelWidth,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33000000),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: panel,
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: list),
             Padding(
-              padding: EdgeInsets.fromLTRB(
-                10,
-                desktop ? pad : AppSpacing.gap,
-                sidePad,
-                24,
-              ),
-              child: SizedBox(
-                width: AppDataTable.panelWidth,
-                child: _PanelEntrance(child: widget.detailPanel!),
-              ),
+              padding: EdgeInsets.fromLTRB(10, pad, sidePad, 24),
+              child: SizedBox(width: AppDataTable.panelWidth, child: panel),
             ),
           ],
         );
@@ -1203,18 +1187,9 @@ class _PanelEntrance extends StatelessWidget {
 /// neutral colour: red or amber on "0" reads as an alarm that isn't there.
 class _SummaryStrip extends StatelessWidget {
   final List<AppTableStat> stats;
-  final bool compact;
   final ValueChanged<int>? onTab;
 
-  /// Shrink a long figure instead of cutting it (web cards).
-  final bool fit;
-
-  const _SummaryStrip({
-    required this.stats,
-    required this.compact,
-    required this.onTab,
-    this.fit = false,
-  });
+  const _SummaryStrip({required this.stats, required this.onTab});
 
   static bool _isZero(String value) =>
       RegExp(r'^[\s ]*[0.,\s ]+(DT)?[\s ]*$').hasMatch(value) &&
@@ -1245,51 +1220,36 @@ class _SummaryStrip extends StatelessWidget {
         hoverColor: AppColors.surfaceAlt,
         semanticLabel: '${s.label} ${s.value}',
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 14 : 20,
-            vertical: compact ? 12 : 16,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 s.label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppTheme.font(
-                  size: compact ? 12 : 13,
+                  size: 13,
                   weight: FontWeight.w500,
                   color: AppColors.textSecondary,
                 ),
               ),
               const SizedBox(height: 4),
-              if (fit)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    s.value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.heading(
-                      size: compact ? 17 : 22,
-                      tabularFigures: true,
-                      color: color,
-                    ),
-                  ),
-                )
-              else
-                Text(
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
                   s.value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.heading(
-                    size: compact ? 17 : 22,
+                    size: 22,
                     tabularFigures: true,
                     color: color,
                   ),
                 ),
+              ),
             ],
           ),
         ),
@@ -1299,7 +1259,7 @@ class _SummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final perRow = compact ? 2 : stats.length;
+    final perRow = stats.length;
     final rows = <List<AppTableStat>>[
       for (var i = 0; i < stats.length; i += perRow)
         stats.sublist(i, (i + perRow).clamp(0, stats.length)),
@@ -1331,87 +1291,6 @@ class _SummaryStrip extends StatelessWidget {
               ].take(rows[r].length).toList(),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Wide screens: underline tabs with counts at the top of the table card.
-class _TabStrip extends StatelessWidget {
-  final List<String> labels;
-  final List<int> counts;
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  const _TabStrip({
-    required this.labels,
-    required this.counts,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.border),
-          left: BorderSide(color: AppColors.border),
-          right: BorderSide(color: AppColors.border),
-        ),
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.card),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < labels.length; i++)
-              Semantics(
-                selected: i == selected,
-                button: true,
-                child: InkWell(
-                  onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    duration: AppMotion.of(context, AppMotion.fast),
-                    height: 46,
-                    margin: const EdgeInsets.only(right: 20),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: i == selected
-                              ? AppColors.primary
-                              : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          labels[i],
-                          style: AppTheme.font(
-                            size: 14,
-                            weight: i == selected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: i == selected
-                                ? AppColors.textPrimary
-                                : AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _Count(counts[i], selected: i == selected),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -1728,32 +1607,6 @@ class _GroupLabel extends StatelessWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  final int value;
-  final bool selected;
-  const _Count(this.value, {required this.selected});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-      decoration: BoxDecoration(
-        color: selected ? AppColors.primarySoft : AppColors.fill,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        '$value',
-        style: AppTheme.font(
-          size: 12,
-          weight: FontWeight.w500,
-          tabularFigures: true,
-          color: selected ? AppColors.primaryText : AppColors.textLabel,
-        ),
-      ),
-    );
-  }
-}
-
 class _Toolbar<T> extends StatelessWidget {
   final String? searchHint;
   final ValueChanged<String> onSearch;
@@ -1880,11 +1733,7 @@ class _Pagination extends StatelessWidget {
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
-  /// "Previous / Next" as words (web layout).
-  final bool buttons;
-
   const _Pagination({
-    this.buttons = false,
     required this.from,
     required this.to,
     required this.total,
@@ -1920,31 +1769,18 @@ class _Pagination extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          if (buttons) ...[
-            OutlinedButton(
-              onPressed: onPrevious,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 32)),
-              child: Text(l10n.pagePrevious),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton(
-              onPressed: onNext,
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 32)),
-              child: Text(l10n.pageNext),
-            ),
-            const SizedBox(width: 8),
-          ] else ...[
-            IconButton(
-              tooltip: l10n.previousPage,
-              onPressed: onPrevious,
-              icon: const Icon(Icons.chevron_left),
-            ),
-            IconButton(
-              tooltip: l10n.nextPage,
-              onPressed: onNext,
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
+          OutlinedButton(
+            onPressed: onPrevious,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 32)),
+            child: Text(l10n.pagePrevious),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            onPressed: onNext,
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 32)),
+            child: Text(l10n.pageNext),
+          ),
+          const SizedBox(width: 8),
         ],
       ),
     );
@@ -2223,20 +2059,7 @@ class _SummaryCards extends StatelessWidget {
         for (var i = 0; i < stats.length; i++) ...[
           if (i > 0) const SizedBox(width: 16),
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: _SummaryStrip(
-                stats: [stats[i]],
-                compact: false,
-                onTab: onTab,
-                fit: true,
-              ),
-            ),
+            child: _SummaryStrip(stats: [stats[i]], onTab: onTab),
           ),
         ],
       ],

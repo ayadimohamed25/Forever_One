@@ -8,7 +8,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_motion.dart';
-import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_widgets.dart';
@@ -28,11 +27,11 @@ import '../../domain/entities/dashboard_summary_entity.dart';
 import '../providers/dashboard_provider.dart';
 import '../providers/report_provider.dart';
 import '../widgets/revenue_trend_chart.dart';
-import '../../../../shared/widgets/app_drawer.dart' show roleLabelFor;
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/web/web_top_bar.dart';
 import '../../../../core/router/app_destinations.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
 
 part 'dashboard_page_web.dart';
 
@@ -141,118 +140,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     _reload();
   }
 
-  Widget _header(UserEntity? user, ReportState report, AppLocalizations l10n,
-      bool wide) {
-    final locale = Localizations.localeOf(context).toString();
-    final name = (user?.fullName ?? '').trim().split(' ').first;
-    final title = name.isEmpty
-        ? _greeting(l10n)
-        : l10n.greetingWithName(_greeting(l10n), name);
-    final greeting = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          // Day first, like every other date in the app (15/11/2026).
-          toBeginningOfSentenceCase(
-                  DateFormat('EEEE d MMMM y', locale).format(DateTime.now())) ??
-              '',
-          style: AppTheme.font(
-              size: 13,
-              weight: FontWeight.w500,
-              color: AppColors.textSecondary),
-        ),
-        const SizedBox(height: 4),
-        Text(title,
-            style: wide
-                ? AppTheme.pageTitleWide
-                : AppTheme.heading(
-                    size: 26, weight: FontWeight.w800, height: 1.15)),
-      ],
-    );
-    // Wide: every action on one row under the greeting: New sale first
-    // (primary), then the other shortcuts, and the PDF report at the end.
-    final download = OutlinedButton.icon(
-      onPressed: report.isLoading
-          ? null
-          // The app's own language setting decides the PDF language.
-          : _downloadReport,
-      icon: report.isLoading
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.download_outlined, size: 18),
-      label: Text(l10n.downloadPdfReport),
-    );
-    final actions = [
-      if (_can(user, 'manage_sales'))
-        FilledButton.icon(
-          onPressed: _newSale,
-          icon: const Icon(Icons.add, size: 18),
-          label: Text(l10n.newSale),
-        ),
-      ..._shortcuts(user, l10n),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        greeting,
-        const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, box) => box.maxWidth >= 860
-              ? Row(children: [
-                  for (final a in actions) ...[a, const SizedBox(width: 8)],
-                  const Spacer(),
-                  download,
-                ])
-              : Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [...actions, download],
-                ),
-        ),
-      ],
-    );
-  }
-
   Future<void> _newSale() async {
     await screenNavigator(context)
         .push(MaterialPageRoute(
             fullscreenDialog: true, builder: (_) => const CreateSalePage()));
     if (mounted) _reload();
-  }
-
-  /// The other shortcuts (purchase, product, scan), as quiet buttons.
-  List<Widget> _shortcuts(UserEntity? user, AppLocalizations l10n) {
-    final nav = screenNavigator(context);
-    final items = <Widget>[
-      if (_can(user, 'manage_purchases'))
-        OutlinedButton.icon(
-          onPressed: () async {
-            await nav.push(
-                MaterialPageRoute(
-                    fullscreenDialog: true,
-                    builder: (_) => const CreatePurchasePage()));
-            if (mounted) _reload();
-          },
-          icon: const Icon(Icons.local_shipping_outlined, size: 18),
-          label: Text(l10n.newPurchase),
-        ),
-      if (_can(user, 'manage_products'))
-        OutlinedButton.icon(
-          onPressed: _addProduct,
-          icon: const Icon(Icons.add_box_outlined, size: 18),
-          label: Text(l10n.newProduct),
-        ),
-      if (_can(user, 'scan_documents'))
-        OutlinedButton.icon(
-          onPressed: () => context.go('/scan'),
-          icon: const Icon(Icons.document_scanner_outlined, size: 18),
-          label: Text(l10n.scanShort),
-        ),
-    ];
-    return items;
   }
 
   // ── Alerts ──
@@ -322,67 +214,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   // ── Revenue hero ──
 
-  Widget _periodSwitch(int selected, AppLocalizations l10n,
-      {bool expand = false}) {
-    final options = [
-      (7, l10n.period7d),
-      (30, l10n.period30d),
-      (90, l10n.period90d),
-      (365, l10n.period12m),
-    ];
-    return Semantics(
-      label: l10n.chartPeriod,
-      child: Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-          color: AppColors.fill,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            children: [
-          for (final (days, label) in options)
-            _maybeExpanded(expand, AppPressable(
-              onTap: () =>
-                  ref.read(dashboardProvider.notifier).setPeriod(days),
-              selected: days == selected,
-              semanticLabel: label,
-              borderRadius: BorderRadius.circular(6),
-              color: days == selected ? AppColors.surface : Colors.transparent,
-              child: Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 11),
-                alignment: Alignment.center,
-                decoration: days == selected
-                    ? BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        boxShadow: const [
-                          BoxShadow(
-                              color: Color(0x14101828),
-                              blurRadius: 2,
-                              offset: Offset(0, 1)),
-                        ],
-                      )
-                    : null,
-                child: Text(label,
-                    style: AppTheme.font(
-                      size: 13,
-                      weight:
-                          days == selected ? FontWeight.w600 : FontWeight.w500,
-                      color: days == selected
-                          ? AppColors.textPrimary
-                          : AppColors.textSecondary,
-                    )),
-              ),
-            )),
-        ]),
-      ),
-    );
-  }
-
-  Widget _maybeExpanded(bool expand, Widget child) =>
-      expand ? Expanded(child: child) : child;
-
   /// The loading bar, the retry line and the chart: shared by both heroes.
   List<Widget> _chartBlock(DashboardState state, DashboardSummaryEntity s,
       AppLocalizations l10n, {double height = 200, bool legend = true}) => [
@@ -432,70 +263,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   String _periodCompare(DashboardSummaryEntity s, AppLocalizations l10n) =>
       '${s.trendDays == 365 ? l10n.vsPrevious12Months : l10n.vsPreviousDays(s.trendDays)}'
       ' (${formatDT(s.previousPeriodRevenue)})';
-
-  Widget _hero(DashboardState state, DashboardSummaryEntity s,
-      AppLocalizations l10n) {
-    final growth = s.periodGrowthPercent;
-    return _card(
-      padding: const EdgeInsets.fromLTRB(22, 20, 22, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(_periodTitle(s, l10n),
-                      style: AppTheme.font(
-                          size: 13,
-                          weight: FontWeight.w500,
-                          color: AppColors.textSecondary)),
-                  const SizedBox(height: 6),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(formatDT(s.periodRevenue),
-                        style: AppTheme.hero),
-                  ),
-                  if (growth != null) ...[
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        // One indicator: the arrow replaces the badge's dot.
-                        AppBadge(
-                          icon: growth >= 0
-                              ? Icons.arrow_upward
-                              : Icons.arrow_downward,
-                          label: '${growth.abs().toStringAsFixed(1)}%',
-                          tone: growth >= 0
-                              ? BadgeTone.success
-                              : BadgeTone.danger,
-                        ),
-                        Text(_periodCompare(s, l10n), style: AppTheme.label),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-              _periodSwitch(state.trendDays, l10n),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // A thin bar while another period loads; the old chart stays.
-          // Taller on wide screens so the card lines up with the cash card
-          // beside it (its customer and supplier lists).
-          ..._chartBlock(state, s, l10n, height: 320),
-        ],
-      ),
-    );
-  }
 
   // ── Cash ──
 
@@ -623,168 +390,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     ];
   }
 
-  Widget _cash(DashboardKpis k, AppLocalizations l10n) {
-    final maxV = [k.receivables, k.payables, 1.0]
-        .reduce((a, b) => a > b ? a : b);
-    final net = k.receivables - k.payables;
-    Widget line(String label, double value, Color color) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
-              Expanded(
-                  child: Text(label,
-                      style: AppTheme.font(
-                          size: 14, color: AppColors.textSecondary))),
-              Text(formatDT(value), style: AppTheme.money),
-            ]),
-            const SizedBox(height: 8),
-            AppMeter(value: value / maxV, color: color),
-          ],
-        );
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.cashPosition, style: AppTheme.sectionTitle),
-          const SizedBox(height: 16),
-          line(l10n.toCollect, k.receivables, AppColors.primary),
-          const SizedBox(height: 14),
-          line(l10n.statusToPay, k.payables, AppColors.warning),
-          const Divider(height: 28),
-          Row(children: [
-            Expanded(
-                child: Text(l10n.netPosition,
-                    style: AppTheme.font(
-                        size: 13,
-                        weight: FontWeight.w500,
-                        color: AppColors.textSecondary))),
-            Text('${net >= 0 ? '+' : '−'}${formatDT(net.abs())}',
-                style: AppTheme.heading(
-                    size: 20,
-                    tabularFigures: true,
-                    color: net >= 0
-                        ? AppColors.successText
-                        : AppColors.dangerText)),
-          ]),
-          ..._cashDetails(l10n),
-        ],
-      ),
-    );
-  }
-
   // ── KPI row ──
-
-  Widget _kpi({
-    required Color dot,
-    required String label,
-    required String value,
-    required String sub,
-    VoidCallback? onTap,
-    Color? valueColor,
-    bool compact = false,
-  }) {
-    final body = Container(
-      padding: EdgeInsets.all(compact ? 14 : 18),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.font(
-                      size: 13,
-                      weight: FontWeight.w500,
-                      color: AppColors.textSecondary)),
-            ),
-          ]),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value,
-                style: compact
-                    ? AppTheme.heading(
-                        size: 19,
-                        tabularFigures: true,
-                        color: valueColor ?? AppColors.textPrimary)
-                    : valueColor == null
-                        ? AppTheme.kpi
-                        : AppTheme.kpi.copyWith(color: valueColor)),
-          ),
-          const SizedBox(height: 4),
-          Text(sub,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.label),
-        ],
-      ),
-    );
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: '$label $value',
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      color: AppColors.surface,
-      hoverColor: AppColors.surfaceAlt,
-      child: body,
-    );
-  }
-
-  List<Widget> _kpis(DashboardSummaryEntity s, UserEntity? user,
-      AppLocalizations l10n) {
-    final k = s.kpis;
-    final (overdue, overdueSum) = _overdue(s);
-    void go(String route, String permission) {
-      if (_can(user, permission)) context.go(route);
-    }
-
-    return [
-      // Stock value, not "To collect" again: the cash card above already
-      // shows what customers owe.
-      _kpi(
-        dot: AppColors.primary,
-        label: l10n.stockValue,
-        value: formatDT(k.stockValue),
-        sub: l10n.navGroupInventory,
-        onTap: () => go('/products', 'view_products'),
-      ),
-      _kpi(
-        dot: AppColors.danger,
-        label: l10n.overdue,
-        value: '$overdue',
-        sub: overdue == 0
-            ? l10n.overduePayments(0)
-            : formatDT(overdueSum),
-        onTap: () => go('/sales', 'view_sales'),
-      ),
-      _kpi(
-        dot: AppColors.warning,
-        // The API counts low AND out of stock together; say so, so the
-        // number matches Products (Low stock 3 + Out of stock 1 = 4).
-        label: l10n.toReorder,
-        value: '${k.lowStockCount}',
-        sub: l10n.lowOrOutOfStock,
-        onTap: () => go('/products', 'view_products'),
-      ),
-      _kpi(
-        dot: AppColors.success,
-        label: l10n.salesThisMonth,
-        value: '${k.salesCountThisMonth}',
-        sub: formatDT(k.revenueThisMonth),
-        onTap: () => go('/sales', 'view_sales'),
-      ),
-    ];
-  }
 
   /// Overdue invoices: the count and what is still owed on them. The
   /// notifications list has every overdue invoice; the summary's alert list
@@ -891,106 +497,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       borderRadius: BorderRadius.zero,
       hoverColor: AppColors.surfaceAlt,
       child: row,
-    );
-  }
-
-  Widget _activity(List<ActivityItem> items, UserEntity? user,
-      AppLocalizations l10n) {
-    final shown = items.take(6).toList();
-    final seeAll = _can(user, 'view_audit')
-        ? '/audit'
-        : _can(user, 'view_sales')
-            ? '/sales'
-            : null;
-    return _listCard(
-      title: l10n.recentActivity,
-      action: seeAll == null
-          ? null
-          : TextButton(
-              onPressed: () => context.go(seeAll), child: Text(l10n.seeAll)),
-      emptyText: l10n.noActivity,
-      rows: [
-        for (final item in shown)
-          _listRow(
-            leading: Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: item.kind == 'sale'
-                    ? AppColors.successSoft
-                    : AppColors.fill,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                item.kind == 'sale' ? Icons.south_west : Icons.north_east,
-                size: 16,
-                color: item.kind == 'sale'
-                    ? AppColors.successText
-                    : AppColors.iconMuted,
-              ),
-            ),
-            title: item.label,
-            subtitle:
-                '${item.kind == 'sale' ? l10n.sale : l10n.purchase} · ${formatDateTime(item.createdAt)}',
-            trailing: Text(
-              formatSignedDT(item.amount, incoming: item.kind == 'sale'),
-              style: AppTheme.font(
-                size: 14,
-                weight: FontWeight.w600,
-                tabularFigures: true,
-                color: item.kind == 'sale'
-                    ? AppColors.successText
-                    : AppColors.textPrimary,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _attention(NotificationState n, AppLocalizations l10n) {
-    final shown = n.items.take(5).toList();
-    return _listCard(
-      title: l10n.needsAttention,
-      action: n.count > shown.length
-          ? TextButton(
-              onPressed: () => openNotifications(context),
-              child: Text(l10n.seeAll))
-          : null,
-      emptyText: l10n.allClear,
-      rows: [
-        for (final item in shown)
-          _listRow(
-            leading: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: item.severity == 'critical'
-                    ? AppColors.danger
-                    : item.severity == 'warning'
-                        ? AppColors.warning
-                        : AppColors.info,
-                shape: BoxShape.circle,
-              ),
-            ),
-            title: item.title,
-            subtitle: notificationDetail(item, l10n),
-            // Stock lines already say "7 left · minimum 20"; a figure on
-            // the right would only repeat it. Amounts keep theirs.
-            trailing: item.type == NotificationType.lowStock ||
-                    item.type == NotificationType.outOfStock
-                ? null
-                : Text(notificationFigure(item),
-                    style: AppTheme.font(
-                        size: 13,
-                        weight: FontWeight.w600,
-                        tabularFigures: true)),
-            onTap: () async {
-              await openNotificationItem(context, item, l10n);
-              if (mounted) _reload();
-            },
-          ),
-      ],
     );
   }
 
@@ -1809,13 +1315,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       }
     });
 
-    final company = (user?.companyName.isNotEmpty ?? false)
-        ? user!.companyName
-        : l10n.dashboard;
-    final who = user == null
-        ? null
-        : '${user.displayName} · ${roleLabelFor(user.role, l10n)}';
-
     final Widget body;
     if (summary != null && !state.isLoading) {
       body = RefreshIndicator(
@@ -1825,110 +1324,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             return _webBody(
                 state, summary, notifications, user, reportState, l10n);
           }
-          final wide = box.maxWidth >= 840;
-          if (!wide) {
-            return _phoneBody(
-                state, summary, notifications, user, reportState, l10n);
-          }
-          const gap = SizedBox(height: 20, width: 20);
-          final kpis = _kpis(summary, user, l10n);
-          final hero = _hero(state, summary, l10n);
-          final cash = _cash(summary.kpis, l10n);
-
-          final alerts = _alertStrip(notifications, l10n);
-          final sections = <Widget>[
-            // Alerts first: the owner sees what needs doing before anything
-            // else.
-            ?alerts,
-            _header(user, reportState, l10n, wide),
-            if (wide)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(flex: 2, child: hero),
-                    gap,
-                    Expanded(child: cash),
-                  ],
-                ),
-              )
-            else
-              hero,
-            if (wide)
-              Row(children: [
-                for (var i = 0; i < kpis.length; i++) ...[
-                  if (i > 0) gap,
-                  Expanded(child: kpis[i]),
-                ],
-              ])
-            else
-              Column(children: [
-                IntrinsicHeight(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: kpis[0]),
-                        const SizedBox(width: 10),
-                        Expanded(child: kpis[1]),
-                      ]),
-                ),
-                const SizedBox(height: 10),
-                IntrinsicHeight(
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: kpis[2]),
-                        const SizedBox(width: 10),
-                        Expanded(child: kpis[3]),
-                      ]),
-                ),
-              ]),
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                      flex: 2,
-                      child: _activity(summary.recentActivity, user, l10n)),
-                  gap,
-                  Expanded(
-                    child: Column(children: [
-                      _attention(notifications, l10n),
-                      gap,
-                      _topProducts(summary.topProducts, l10n),
-                    ]),
-                  ),
-                ],
-              )
-            else ...[
-              _attention(notifications, l10n),
-              _activity(summary.recentActivity, user, l10n),
-              _topProducts(summary.topProducts, l10n),
-            ],
-          ];
-
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(
-                horizontal: wide ? 32 : AppSpacing.page,
-                vertical: wide ? 28 : 12),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < sections.length; i++) ...[
-                        if (i > 0) SizedBox(height: wide ? 20 : 14),
-                        AppEntrance(index: i, child: sections[i]),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
+          return _phoneBody(
+              state, summary, notifications, user, reportState, l10n);
         }),
       );
     } else if (state.error != null && !state.isLoading) {
@@ -1942,21 +1339,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       body = AppSkeletonList(rows: 5, semanticLabel: l10n.loading);
     }
 
-    // Phones: the main top bar (☰, logo, company, bell), as on every main
-    // tab. Wide screens keep the company bar.
-    final wideShell = AppShellScope.maybeOf(context)?.sidebarVisible ??
-        MediaQuery.sizeOf(context).width >= 840;
+    // Phones: the main top bar (☰, logo, company, bell), as on every main tab.
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: isDesktopLayout(context)
           ? WebTopBar(title: appDestinations.first.sidebarLabel(l10n))
-          : wideShell
-          ? AppPageHeader(
-              title: company,
-              subtitle: who,
-              icon: Icons.home_outlined,
-              color: AppColors.primary,
-            )
           : const AppMainTopBar(),
       body: body,
     );

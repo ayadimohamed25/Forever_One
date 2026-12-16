@@ -1,10 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_notification_bell.dart';
 import 'app_pressable.dart';
@@ -56,19 +53,16 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
       );
     }
 
-    final shell = AppShellScope.maybeOf(context);
     // A main screen opened on top of another (Categories from Products)
     // shows Back instead of the menu, so the user can return.
     final pushed = ModalRoute.of(context)?.canPop ?? false;
     final menu = showMenuButton && !pushed;
-    // With the permanent sidebar on screen there is nothing to open.
-    final hideMenu = menu && (shell?.sidebarVisible ?? false);
 
     final bell = showBell ?? showMenuButton;
 
     // Phone tab roots: a large title on the canvas, no menu button (the
     // bottom bar navigates), actions and the bell on the right.
-    if (menu && !hideMenu && AppTabRootScope.isActive(context)) {
+    if (menu && AppTabRootScope.isActive(context)) {
       return Container(
         color: AppColors.canvas,
         padding: EdgeInsets.fromLTRB(
@@ -121,33 +115,27 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-      // On wide screens the title and actions line up with the page content
-      // (max 1200px, centred); the white bar itself stays full width.
       child: SizedBox(
         height: 63,
-        child: AppContentFrame(
-          maxWidth: hideMenu ? 1200 + 48 : double.infinity,
-          child: Padding(
-            padding: EdgeInsets.only(left: hideMenu ? 24 : 8, right: 8),
-            child: Row(
-              children: [
-                if (hideMenu)
-                  const SizedBox.shrink()
-                else if (menu)
-                  AppMenuButton(tooltip: l10n.openMenu)
-                else
-                  AppIconButton(
-                    // A form opened as a sheet (New sale) closes with ×,
-                    // a pushed screen goes back with ←.
-                    icon: ModalRoute.of(context) is PageRoute &&
-                            (ModalRoute.of(context) as PageRoute)
-                                .fullscreenDialog
-                        ? Icons.close
-                        : Icons.arrow_back,
-                    tooltip: l10n.back,
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                if (!hideMenu) const SizedBox(width: 4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              if (menu)
+                AppMenuButton(tooltip: l10n.openMenu)
+              else
+                AppIconButton(
+                  // A form opened as a sheet (New sale) closes with ×,
+                  // a pushed screen goes back with ←.
+                  icon: ModalRoute.of(context) is PageRoute &&
+                          (ModalRoute.of(context) as PageRoute)
+                              .fullscreenDialog
+                      ? Icons.close
+                      : Icons.arrow_back,
+                  tooltip: l10n.back,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              const SizedBox(width: 4),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,11 +166,8 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 ...actions,
-                // Wide main screens: a visible way into the AI copilot.
-                if (bell && hideMenu) const _AskAiButton(),
-                if (bell) const AppNotificationBell(),
-              ],
-            ),
+              if (bell) const AppNotificationBell(),
+            ],
           ),
         ),
       ),
@@ -214,7 +199,7 @@ class AppAddFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (AppShellScope.maybeOf(context)?.sidebarVisible ?? false) {
+    if (isDesktopLayout(context)) {
       return const SizedBox.shrink();
     }
     return ValueListenableBuilder<bool>(
@@ -250,7 +235,7 @@ class AppHeaderAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)) {
+    if (!isDesktopLayout(context)) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -346,8 +331,7 @@ class AppHeaderAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (phoneOnly &&
-        (AppShellScope.maybeOf(context)?.sidebarVisible ?? false)) {
+    if (phoneOnly && isDesktopLayout(context)) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -451,33 +435,3 @@ class AppSearchHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// "Ask AI" in the wide header, for users allowed to use the copilot.
-class _AskAiButton extends ConsumerWidget {
-  const _AskAiButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authNotifierProvider).user;
-    if (!(user?.can('use_ai') ?? false)) return const SizedBox.shrink();
-    // Not on the copilot page itself.
-    final path =
-        GoRouter.maybeOf(context)?.routeInformationProvider.value.uri.path;
-    if (path != null && path.startsWith('/ai')) {
-      return const SizedBox.shrink();
-    }
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.only(left: 8, right: 4),
-      child: OutlinedButton.icon(
-        onPressed: () => context.go('/ai'),
-        icon: const Icon(Icons.auto_awesome_outlined,
-            size: 17, color: AppColors.primary),
-        label: Text(l10n.askAi),
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 38),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-        ),
-      ),
-    );
-  }
-}

@@ -354,13 +354,15 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> {
                         '${l10n.total} ${l10n.exclVatShort}',
                         '',
                       ],
-                      widths: const [110, 170, 130, 48],
+                      widths: AppBreakpoints.isNarrowWeb(context)
+                          ? const [90, 130, 90, 48]
+                          : const [110, 170, 130, 48],
                       rows: [
                         for (var i = 0; i < lines.length; i++)
                           [
                             Text(
                               keepUnit(lines[i].productName),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AppTheme.font(
                                 size: 14,

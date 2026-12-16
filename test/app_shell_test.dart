@@ -96,7 +96,7 @@ void main() {
   testWidgets('phones get a menu button and a drawer, no sidebar',
       (tester) async {
     await _pumpShell(tester, 400);
-    expect(find.byType(AppSidebar), findsNothing);
+    expect(find.byType(WebSidebar), findsNothing);
     expect(find.byTooltip('Open menu'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Open menu'));
@@ -121,19 +121,27 @@ void main() {
     expect(find.text('INVENTORY'), findsNothing);
   });
 
-  testWidgets('from 840px the sidebar is permanent and the menu button goes',
-      (tester) async {
-    await _pumpShell(tester, 1000);
-    expect(find.byType(AppSidebar), findsOneWidget);
-    expect(find.byTooltip('Open menu'), findsNothing);
-    expect(tester.getSize(find.byType(AppSidebar)).width, 248);
+  testWidgets('839px is still the phone layout', (tester) async {
+    await _pumpShell(tester, 839);
+    expect(find.byType(WebSidebar), findsNothing);
+    expect(find.byTooltip('Open menu'), findsOneWidget);
   });
 
-  testWidgets('from 1024px the web layout: one fixed sidebar, every section '
+  testWidgets('from 840px the web layout, with a narrower sidebar below 1024',
+      (tester) async {
+    for (final (window, sidebar) in [(840.0, 236), (1023.0, 236)]) {
+      await _pumpShell(tester, window);
+      expect(tester.getSize(find.byType(WebSidebar)).width, sidebar);
+      expect(find.byType(WebTopBar), findsOneWidget);
+      expect(find.byTooltip('Open menu'), findsNothing);
+      expect(find.text('Logout'), findsOneWidget);
+    }
+  });
+
+  testWidgets('the web sidebar: one fixed sidebar, every section '
       'open, user, language and logout at the foot, one top bar',
       (tester) async {
     await _pumpShell(tester, 1280);
-    expect(find.byType(AppSidebar), findsNothing);
     expect(tester.getSize(find.byType(WebSidebar)).width, 264);
     expect(find.byType(WebTopBar), findsOneWidget);
     expect(find.text('INVENTORY'), findsOneWidget);
@@ -147,16 +155,5 @@ void main() {
     expect(role, lessThan(language));
     expect(language, lessThan(logout));
     expect(logout, greaterThan(830));
-  });
-
-  testWidgets('the sidebar collapses to a 72px rail and back', (tester) async {
-    await _pumpShell(tester, 1000);
-    await tester.tap(find.byTooltip('Collapse sidebar'));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(AppSidebar)).width, 72);
-
-    await tester.tap(find.byTooltip('Expand sidebar'));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(AppSidebar)).width, 248);
   });
 }

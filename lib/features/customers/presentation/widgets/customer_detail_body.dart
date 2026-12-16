@@ -7,7 +7,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../shared/widgets/app_motion.dart';
 import '../../../../shared/widgets/app_side_panel.dart';
 import '../../../../shared/widgets/app_widgets.dart';
@@ -177,7 +176,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
       children: [
         Text(
           l10n.amountOfLimit(formatDT(balance), formatDT(c.creditLimit)),
-          maxLines: 1,
+          maxLines: isDesktopLayout(context) ? 2 : 1,
           overflow: TextOverflow.ellipsis,
           style: AppTheme.font(
             size: 14,
@@ -364,68 +363,55 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
           ),
         ),
         const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  WebCard(
-                    title: l10n.purchasesPerMonth,
-                    child: AppMonthBars(
-                      values: values,
-                      labels: [
-                        for (final m in monthDates)
-                          DateFormat.MMM(locale).format(m),
-                      ],
-                      valueLabels: [for (final v in values) formatDT(v)],
-                      height: 180,
-                      semanticLabel: l10n.purchasesPerMonth,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  WebCard(
-                    title: l10n.commercialInfo,
-                    child: WebInfoRows([
-                      if ((c.taxId ?? '').trim().isNotEmpty)
-                        (l10n.taxId, c.taxId!),
-                      (
-                        l10n.paymentTerms,
-                        c.paymentTermsDays <= 0
-                            ? l10n.paymentTermsCash
-                            : l10n.paymentTermsDays(c.paymentTermsDays),
-                      ),
-                      (l10n.creditLimit, formatDT(c.creditLimit)),
-                      if ((c.phone ?? '').isNotEmpty)
-                        (l10n.phone, formatPhone(c.phone)),
-                      if ((c.email ?? '').isNotEmpty) (l10n.email, c.email!),
-                      if ((c.address ?? '').isNotEmpty)
-                        (l10n.address, c.address!),
-                      if ((c.notes ?? '').trim().isNotEmpty)
-                        (l10n.notes, c.notes!),
-                    ]),
-                  ),
-                ],
+        WebSplit(
+          left: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              WebCard(
+                title: l10n.purchasesPerMonth,
+                child: AppMonthBars(
+                  values: values,
+                  labels: [
+                    for (final m in monthDates)
+                      DateFormat.MMM(locale).format(m),
+                  ],
+                  valueLabels: [for (final v in values) formatDT(v)],
+                  height: 180,
+                  semanticLabel: l10n.purchasesPerMonth,
+                ),
               ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              flex: 6,
-              child: WebCard(
-                title: l10n.recentInvoices,
-                padding: EdgeInsets.zero,
-                trailing: !_allInvoices && sales.length > shown.length
-                    ? TextButton(
-                        onPressed: () => setState(() => _allInvoices = true),
-                        child: Text('${l10n.seeAll} (${sales.length})'),
-                      )
-                    : null,
-                child: _invoiceTable(c, shown, l10n, narrow: true),
+              const SizedBox(height: 20),
+              WebCard(
+                title: l10n.commercialInfo,
+                child: WebInfoRows([
+                  if ((c.taxId ?? '').trim().isNotEmpty) (l10n.taxId, c.taxId!),
+                  (
+                    l10n.paymentTerms,
+                    c.paymentTermsDays <= 0
+                        ? l10n.paymentTermsCash
+                        : l10n.paymentTermsDays(c.paymentTermsDays),
+                  ),
+                  (l10n.creditLimit, formatDT(c.creditLimit)),
+                  if ((c.phone ?? '').isNotEmpty)
+                    (l10n.phone, formatPhone(c.phone)),
+                  if ((c.email ?? '').isNotEmpty) (l10n.email, c.email!),
+                  if ((c.address ?? '').isNotEmpty) (l10n.address, c.address!),
+                  if ((c.notes ?? '').trim().isNotEmpty) (l10n.notes, c.notes!),
+                ]),
               ),
-            ),
-          ],
+            ],
+          ),
+          right: WebCard(
+            title: l10n.recentInvoices,
+            padding: EdgeInsets.zero,
+            trailing: !_allInvoices && sales.length > shown.length
+                ? TextButton(
+                    onPressed: () => setState(() => _allInvoices = true),
+                    child: Text('${l10n.seeAll} (${sales.length})'),
+                  )
+                : null,
+            child: _invoiceTable(c, shown, l10n, narrow: true),
+          ),
         ),
       ],
     );
@@ -655,299 +641,8 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
           : _web(c, sales, months, usageColor, locale, l10n);
     }
 
-    if (!widget.compact && MediaQuery.sizeOf(context).width < 840) {
-      _invoiceTotal = sales.length;
-      final shown = _allInvoices ? sales : sales.take(5).toList();
-      return _phone(c, shown, months, usageColor, locale, l10n);
-    }
-
-    final sections = <Widget>[
-      // ── Identity ──
-      Row(
-        children: [
-          AppAvatar(c.name, size: 48, square: true),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  // Room for the panel's close button.
-                  padding: EdgeInsets.only(right: widget.compact ? 32 : 0),
-                  child: Text(
-                    c.name,
-                    maxLines: 2,
-                    style: AppTheme.heading(size: 18),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
-                  style: AppTheme.label,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      // ── Actions ──
-      // Phones: a row of large round actions, as on the mobile board (the
-      // thumb reaches them, and Message opens the SMS app directly).
-      if (!widget.compact && MediaQuery.sizeOf(context).width < 840)
-        Row(
-          children: [
-            for (final (icon, label, onTap, primary) in [
-              if ((c.phone ?? '').isNotEmpty) ...[
-                (
-                  Icons.call_outlined,
-                  l10n.callAction,
-                  () => _launch(Uri(scheme: 'tel', path: c.phone)),
-                  false,
-                ),
-                (
-                  Icons.sms_outlined,
-                  l10n.messageAction,
-                  () => _launch(Uri(scheme: 'sms', path: c.phone)),
-                  false,
-                ),
-              ],
-              if ((c.email ?? '').isNotEmpty)
-                (
-                  Icons.mail_outline,
-                  l10n.emailAction,
-                  () => _launch(Uri(scheme: 'mailto', path: c.email)),
-                  false,
-                ),
-              (Icons.edit_outlined, l10n.edit, () => _edit(c), true),
-            ])
-              Expanded(
-                child: _RoundAction(
-                  icon: icon,
-                  label: label,
-                  onTap: onTap,
-                  primary: primary,
-                ),
-              ),
-          ],
-        )
-      else
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.icon(
-              onPressed: () => _edit(c),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text(l10n.edit),
-            ),
-            if ((c.phone ?? '').isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: () => _launch(Uri(scheme: 'tel', path: c.phone)),
-                icon: const Icon(Icons.call_outlined, size: 18),
-                label: Text(l10n.callCustomer),
-              ),
-            if ((c.email ?? '').isNotEmpty)
-              OutlinedButton.icon(
-                onPressed: () => _launch(Uri(scheme: 'mailto', path: c.email)),
-                icon: const Icon(Icons.mail_outline, size: 18),
-                label: Text(l10n.sendEmail),
-              ),
-          ],
-        ),
-      const SizedBox(height: 16),
-      // ── Figures ──
-      Row(
-        children: [
-          Expanded(
-            child: AppStatTile(
-              label: l10n.outstandingBalance,
-              value: formatDT(c.balance > 0 ? c.balance : 0),
-              color: c.owesMoney ? AppColors.dangerText : null,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: AppStatTile(label: l10n.orders, value: '${c.orderCount}'),
-          ),
-        ],
-      ),
-      // ── Credit usage ──
-      if (c.creditLimit > 0)
-        AppPanelSection(
-          title: l10n.creditUsage,
-          trailing: Text(
-            '${formatDT(c.balance > 0 ? c.balance : 0)} / ${formatDT(c.creditLimit)}',
-            style: AppTheme.font(
-              size: 12,
-              weight: FontWeight.w600,
-              tabularFigures: true,
-            ),
-          ),
-          child: AppMeter(value: c.creditUsage, color: usageColor, height: 8),
-        ),
-      // ── Purchases per month ──
-      AppPanelSection(
-        title: l10n.totalPurchases,
-        child: AppMonthBars(
-          values: months.values,
-          labels: [
-            for (final m in months.months) DateFormat.MMM(locale).format(m),
-          ],
-          semanticLabel: l10n.totalPurchases,
-        ),
-      ),
-      // ── Recent sales ──
-      AppPanelSection(
-        title: l10n.purchaseHistory,
-        child: sales.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(l10n.noPurchaseHistory, style: AppTheme.label),
-              )
-            : Column(
-                children: [
-                  for (final s in sales)
-                    InkWell(
-                      onTap: () => _openSale(s, c, l10n),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(color: AppColors.border),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    formatDT(s.total),
-                                    style: AppTheme.money,
-                                  ),
-                                  Text(
-                                    formatDate(s.createdAt),
-                                    style: AppTheme.label,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            _saleBadge(s, l10n),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-      ),
-      if (!widget.compact) ...[
-        AppPanelSection(
-          title: l10n.commercialInfo,
-          child: Column(
-            children: [
-              if (c.taxId != null && c.taxId!.trim().isNotEmpty)
-                AppInfoRow(
-                  icon: Icons.badge_outlined,
-                  label: l10n.taxId,
-                  value: c.taxId!,
-                ),
-              AppInfoRow(
-                icon: Icons.payments_outlined,
-                label: l10n.paymentTerms,
-                value: c.paymentTermsDays <= 0
-                    ? l10n.paymentTermsCash
-                    : l10n.paymentTermsDays(c.paymentTermsDays),
-              ),
-              AppInfoRow(
-                icon: Icons.credit_card_outlined,
-                label: l10n.creditLimit,
-                value: formatDT(c.creditLimit),
-              ),
-              if ((c.address ?? '').isNotEmpty)
-                AppInfoRow(
-                  icon: Icons.place_outlined,
-                  label: l10n.address,
-                  value: c.address!,
-                ),
-              if (c.notes != null && c.notes!.trim().isNotEmpty)
-                AppInfoRow(
-                  icon: Icons.notes_outlined,
-                  label: l10n.notes,
-                  value: c.notes!,
-                ),
-            ],
-          ),
-        ),
-      ],
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < sections.length; i++)
-          AppEntrance(index: i, stagger: AppMotion.stagger, child: sections[i]),
-      ],
-    );
-  }
-}
-
-/// Phones: a 52px rounded square with its label under it (Call, Message…).
-class _RoundAction extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool primary;
-
-  const _RoundAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.primary = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: primary ? AppColors.primary : AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: primary ? AppColors.primary : AppColors.border,
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: 21,
-                color: primary ? Colors.white : AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.font(
-                size: 12,
-                weight: FontWeight.w500,
-                color: AppColors.textLabel,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    _invoiceTotal = sales.length;
+    final shown = _allInvoices ? sales : sales.take(5).toList();
+    return _phone(c, shown, months, usageColor, locale, l10n);
   }
 }

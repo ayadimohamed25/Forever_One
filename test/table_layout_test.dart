@@ -122,7 +122,9 @@ void main() {
     await tester.scrollUntilVisible(find.text('1–25 of 57'), 400,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('1–25 of 57'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.ensureVisible(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     // Page 2 opens at its first row (Client 25), then the range updates.
     expect(_cell('Client 25'), findsOneWidget);

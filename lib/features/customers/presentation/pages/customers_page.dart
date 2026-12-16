@@ -96,7 +96,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
 
   /// Wide: open the side panel. Phone: open the detail page.
   Future<void> _openDetail(CustomerEntity c) async {
-    if (AppBreakpoints.isWide(context)) {
+    if (AppBreakpoints.isDesktopWindow(context)) {
       setState(() => selectedId = c.id);
       return;
     }
@@ -231,7 +231,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
       backgroundColor: AppColors.canvas,
       // Phones: the same main top bar as Home, Sales and Stock (menu, logo
       // and company, bell); the title and count go above the list.
-      appBar: !(AppShellScope.maybeOf(context)?.sidebarVisible ?? false)
+      appBar: !isDesktopLayout(context)
           ? const AppMainTopBar()
           : searchVisible
           ? AppSearchHeader(

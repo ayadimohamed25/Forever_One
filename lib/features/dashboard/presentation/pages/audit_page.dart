@@ -484,7 +484,7 @@ class _AuditPageState extends ConsumerState<AuditPage> {
         : logs.length == state.logs.length
         ? l10n.auditEntries(logs.length)
         : l10n.auditEntriesFiltered(logs.length, state.logs.length);
-    final wide = AppShellScope.maybeOf(context)?.sidebarVisible ?? false;
+    final wide = isDesktopLayout(context);
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
