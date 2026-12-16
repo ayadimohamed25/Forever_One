@@ -192,27 +192,33 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     );
   }
 
-  /// Web: the tabs sit on the page, above the table.
+  /// Web: the tabs sit on the page, above the table, in the table's own
+  /// frame (same width, centred, same left edge).
   Widget _withTabs(bool desktop, AppLocalizations l10n, Widget body) => !desktop
       ? body
       : Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(24, 12, 24, 0),
-              alignment: Alignment.centerLeft,
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
-              ),
-              child: TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                dividerColor: Colors.transparent,
-                tabs: [
-                  Tab(text: l10n.stock),
-                  Tab(text: l10n.dormant),
-                  Tab(text: l10n.followUps),
-                ],
+            AppContentFrame(
+              maxWidth: 1280,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                alignment: Alignment.centerLeft,
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
+                ),
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  dividerColor: Colors.transparent,
+                  // No padding before the first label: it starts on the edge.
+                  labelPadding: const EdgeInsets.only(right: 32),
+                  tabs: [
+                    Tab(text: l10n.stock),
+                    Tab(text: l10n.dormant),
+                    Tab(text: l10n.followUps),
+                  ],
+                ),
               ),
             ),
             Expanded(child: body),

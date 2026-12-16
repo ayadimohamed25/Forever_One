@@ -510,7 +510,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     tab: 0,
                   ),
                   AppTableStat(
-                    label: l10n.statusToPay,
+                    label: l10n.amountOwed,
                     tone: AppStatusTone.warning,
                     value: formatDT(
                       state.purchases
