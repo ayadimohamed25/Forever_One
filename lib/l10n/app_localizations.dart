@@ -3560,6 +3560,18 @@ abstract class AppLocalizations {
   /// **'oldest first'**
   String get sortOldestFirst;
 
+  /// No description provided for @sortOldestSaleFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest sale first'**
+  String get sortOldestSaleFirst;
+
+  /// No description provided for @sortNewestSaleFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent sale first'**
+  String get sortNewestSaleFirst;
+
   /// No description provided for @sortHighestFirst.
   ///
   /// In en, this message translates to:

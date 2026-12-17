@@ -620,6 +620,8 @@
   ,"overduePayments": "{count, plural, =0{Aucun paiement en retard} =1{1 paiement en retard} other{{count} paiements en retard}}"
   ,"sortNewestFirst": "plus récent d'abord"
   ,"sortOldestFirst": "plus ancien d'abord"
+  ,"sortOldestSaleFirst": "Vente la plus ancienne d'abord"
+  ,"sortNewestSaleFirst": "Vente la plus récente d'abord"
   ,"sortHighestFirst": "décroissant"
   ,"sortLowestFirst": "croissant"
   ,"sortAZ": "A → Z"

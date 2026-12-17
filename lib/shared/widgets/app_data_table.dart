@@ -95,6 +95,10 @@ class AppTableColumn<T> {
   /// Tapping the title sorts by this value; null = not sortable.
   final Comparable<Object?> Function(T row)? sortValue;
 
+  /// Plain words for the two directions in the sort pill, when "highest
+  /// first" does not say what the order means (days since the last sale).
+  final ({String asc, String desc})? sortNames;
+
   /// Kept for older call sites: ignored, the first column always flexes.
   final int flex;
 
@@ -111,6 +115,7 @@ class AppTableColumn<T> {
     this.measure,
     this.phoneMeasure,
     this.sortValue,
+    this.sortNames,
     this.flex = 1,
   });
 }
@@ -971,6 +976,8 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           for (final o in widget.phoneSorts ?? const <AppSortChoice>[]) {
             if (o.column == c && o.ascending == _ascending) return o.label;
           }
+          final names = widget.columns[c].sortNames;
+          if (names != null) return _ascending ? names.asc : names.desc;
           final key = widget.columns[c].sortValue;
           final sample = all.isEmpty || key == null ? null : key(all.first);
           final dir = sample is DateTime

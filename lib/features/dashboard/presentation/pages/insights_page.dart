@@ -69,7 +69,29 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     return parts.isEmpty ? l10n.reasonUpToDate : parts.join(' · ');
   }
 
-  PreferredSizeWidget _header(PredictionState state, AppLocalizations l10n) {
+  /// The page subtitle ("1 out of stock") is about stock: only the Stock tab
+  /// shows it. [build] gets whether the Stock tab is the one open.
+  PreferredSizeWidget _byTab(
+    Size size,
+    PreferredSizeWidget Function(bool onStock) build,
+  ) => PreferredSize(
+    preferredSize: size,
+    child: Builder(
+      builder: (context) {
+        final tabs = DefaultTabController.of(context);
+        return ListenableBuilder(
+          listenable: tabs,
+          builder: (_, _) => build(tabs.index == 0),
+        );
+      },
+    ),
+  );
+
+  PreferredSizeWidget _header(
+    PredictionState state,
+    AppLocalizations l10n, {
+    bool onStock = true,
+  }) {
     final outOfStock = state.stockForecast
         .where((f) => f.currentStock <= 0)
         .length;
@@ -80,7 +102,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         children: [
           AppPageHeader(
             title: l10n.insightsAndForecasts,
-            subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+            subtitle: onStock && outOfStock > 0
+                ? l10n.alertsOutOfStock(outOfStock)
+                : null,
             icon: Icons.insights_outlined,
             color: AppColors.primary,
             actions: [
@@ -140,7 +164,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       length: _followUps ? 3 : 2,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
-        appBar: desktop ? _webHeader(state, l10n) : _header(state, l10n),
+        appBar: desktop
+            ? _byTab(
+                const Size.fromHeight(92),
+                (onStock) => _webHeader(state, l10n, onStock: onStock),
+              )
+            : _byTab(
+                const Size.fromHeight(64 + 48),
+                (onStock) => _header(state, l10n, onStock: onStock),
+              ),
         body: _withTabs(
           desktop,
           l10n,
@@ -178,13 +210,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
     );
   }
 
-  PreferredSizeWidget _webHeader(PredictionState state, AppLocalizations l10n) {
+  PreferredSizeWidget _webHeader(
+    PredictionState state,
+    AppLocalizations l10n, {
+    bool onStock = true,
+  }) {
     final outOfStock = state.stockForecast
         .where((f) => f.currentStock <= 0)
         .length;
     return AppPageHeader(
       title: l10n.insightsAndForecasts,
-      subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+      subtitle: onStock && outOfStock > 0
+          ? l10n.alertsOutOfStock(outOfStock)
+          : null,
       icon: Icons.insights_outlined,
       color: AppColors.primary,
       actions: [
@@ -247,7 +285,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       backgroundColor: AppColors.canvas,
       appBar: AppDetailTopBar(
         title: l10n.insightsAndForecasts,
-        subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+        subtitle: phoneTab == 0 && outOfStock > 0
+            ? l10n.alertsOutOfStock(outOfStock)
+            : null,
       ),
       body: state.isLoading
           ? AppSkeletonList(semanticLabel: l10n.loading)
@@ -590,6 +630,11 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         ),
         AppTableColumn(
           label: l10n.lastSale,
+          // The value is days since the sale: ascending is the most recent.
+          sortNames: (
+            asc: l10n.sortNewestSaleFirst,
+            desc: l10n.sortOldestSaleFirst,
+          ),
           numeric: true,
           showFrom: 600,
           maxWidth: 260,

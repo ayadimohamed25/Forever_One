@@ -251,6 +251,46 @@ void main() {
     });
   });
 
+  group('Insights', () {
+    const data = {
+      '/predictions/stock':
+          '[{"product_id":"p1","name":"Semoule","current_stock":0,"min_threshold":15,"daily_sales_rate":1,"days_of_coverage":0,"suggested_order":30,"urgency":"critical"}]',
+      '/predictions/dormant':
+          '[{"id":"p2","name":"Thon","last_sale":"2026-10-01","days_since_sale":60,"never_sold":false},'
+          '{"id":"p3","name":"Papier","last_sale":"2026-09-01","days_since_sale":90,"never_sold":false}]',
+    };
+
+    for (final size in const [Size(412, 915), Size(1440, 900)]) {
+      testWidgets('"1 out of stock" shows on the Stock tab only (${size.width.toInt()} px)',
+          (tester) async {
+        await _open(tester, admin, '/insights', lists: data, size: size);
+        expect(find.text('1 out of stock'), findsOneWidget);
+        // The Dormant tab (web) or chip (phone); the web side bar also has a
+        // "Stock" item, so look inside the tab bar there.
+        Finder tab(String label) => find.byType(TabBar).evaluate().isEmpty
+            ? find.text(label).first
+            : find.descendant(of: find.byType(TabBar), matching: find.text(label));
+        await tester.tap(tab('Dormant'));
+        await _settle(tester);
+        expect(find.text('1 out of stock'), findsNothing);
+        await tester.tap(tab('Stock'));
+        await _settle(tester);
+        expect(find.text('1 out of stock'), findsOneWidget);
+      });
+    }
+
+    // The sort line is shown below the web width (the web table has the
+    // arrow in its column title instead).
+    testWidgets('the Dormant sort says "Oldest sale first", not "highest first"',
+        (tester) async {
+      await _open(tester, admin, '/insights', lists: data);
+      await tester.tap(find.text('Dormant').first);
+      await _settle(tester);
+      expect(find.text('Oldest sale first'), findsOneWidget);
+      expect(find.textContaining('highest first'), findsNothing);
+    });
+  });
+
   group('Admin keeps everything', () {
     test('bar is Home, Sales, Stock, Customers, More; Movements is in More',
         () {

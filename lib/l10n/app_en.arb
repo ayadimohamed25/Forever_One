@@ -662,6 +662,8 @@
   "@overduePayments": { "placeholders": { "count": { "type": "int" } } }
   ,"sortNewestFirst": "newest first"
   ,"sortOldestFirst": "oldest first"
+  ,"sortOldestSaleFirst": "Oldest sale first"
+  ,"sortNewestSaleFirst": "Most recent sale first"
   ,"sortHighestFirst": "highest first"
   ,"sortLowestFirst": "lowest first"
   ,"sortAZ": "A → Z"

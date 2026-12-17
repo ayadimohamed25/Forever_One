@@ -1967,6 +1967,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sortOldestFirst => 'plus ancien d\'abord';
 
   @override
+  String get sortOldestSaleFirst => 'Vente la plus ancienne d\'abord';
+
+  @override
+  String get sortNewestSaleFirst => 'Vente la plus récente d\'abord';
+
+  @override
   String get sortHighestFirst => 'décroissant';
 
   @override
