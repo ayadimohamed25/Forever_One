@@ -167,12 +167,13 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
   }
 
   Widget _recentRow(Map<String, dynamic> m, AppLocalizations l10n) {
-    final incoming = m['type'] == 'in';
+    final incoming = m['type'] == 'in' || m['type'] == 'return';
     final qty = int.tryParse('${m['quantity']}') ?? 0;
     final note = movementNote(
       (m['note'] ?? '').toString(),
       sale: l10n.movementFromSale,
       purchase: l10n.movementFromPurchase,
+                          returned: (n) => l10n.movementReturnNote(n),
     );
     final date = DateTime.tryParse('${m['created_at']}');
     return Row(
@@ -269,6 +270,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                           (m['note'] ?? '').toString(),
                           sale: l10n.movementFromSale,
                           purchase: l10n.movementFromPurchase,
+                          returned: (n) => l10n.movementReturnNote(n),
                         ),
                       ),
                     text(switch (DateTime.tryParse('${m['created_at']}')) {

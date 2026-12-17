@@ -28,6 +28,6 @@ abstract class PurchaseRepository {
     String? notes,
     required List<PurchaseLineEntity> lines,
   });
-  Future<Either<Failure, void>> deletePurchase(String id);
+  Future<Either<Failure, void>> cancelPurchase(String id, String reason);
   Future<Either<Failure, void>> receivePurchase(String id);
 }

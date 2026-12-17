@@ -81,6 +81,10 @@ class _AuditPageState extends ConsumerState<AuditPage> {
         return l10n.auditProfileUpdated;
       case 'create_sale':
         return l10n.saleCreatedAction;
+      case 'cancel_sale':
+        return l10n.saleCancelledAction;
+      case 'cancel_purchase':
+        return l10n.purchaseCancelled;
       case 'create_purchase':
         return l10n.purchaseRecordedAction;
       case 'record_payment':
@@ -176,6 +180,8 @@ class _AuditPageState extends ConsumerState<AuditPage> {
           return l10n.stockIn;
         case 'out':
           return l10n.stockOut;
+        case 'return':
+          return l10n.movementReturn;
         // Report types: words, not internal codes.
         case 'director':
           return l10n.reportTypeDirector;

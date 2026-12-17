@@ -105,7 +105,9 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
 
   Widget _saleBadge(CustomerSaleEntity s, AppLocalizations l10n) =>
       AppStatusPill(
-        s.isFullyPaid
+        s.isCancelled
+            ? AppStatus.cancelled
+            : s.isFullyPaid
             ? AppStatus.paid
             : s.isOverdue
             ? AppStatus.overdue

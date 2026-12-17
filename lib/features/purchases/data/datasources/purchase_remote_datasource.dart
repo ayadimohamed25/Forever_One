@@ -28,8 +28,8 @@ class PurchaseRemoteDatasource {
     await dio.post('/purchases/update', data: data);
   }
 
-  Future<void> deletePurchase(String id) async {
-    await dio.post('/purchases/delete', data: {'id': id});
+  Future<void> cancelPurchase(String id, String reason) async {
+    await dio.post('/purchases/cancel', data: {'id': id, 'reason': reason});
   }
 
   Future<void> receivePurchase(String id, {String? receivedDate}) async {

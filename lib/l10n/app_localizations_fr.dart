@@ -45,7 +45,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get revenue => 'Chiffre d\'affaires';
+  String get revenue => 'CA HT';
 
   @override
   String get receivables => 'Créances';
@@ -815,7 +815,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get salesThisMonth => 'Ventes ce mois-ci';
 
   @override
-  String get revenueTrend => 'Chiffre d\'affaires (30 derniers jours)';
+  String get revenueTrend => 'CA HT (30 derniers jours)';
 
   @override
   String get topProducts => 'Meilleurs produits';
@@ -1051,11 +1051,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get saleHasPayments =>
-      'Cette vente ne peut pas être modifiée ou supprimée car des paiements y sont enregistrés.';
+      'Cette vente ne peut pas être modifiée ou annulée car des paiements y sont enregistrés.';
 
   @override
   String get purchaseHasPayments =>
-      'Cet achat ne peut pas être modifié ou supprimé car des paiements y sont enregistrés.';
+      'Cet achat ne peut pas être modifié ou annulé car des paiements y sont enregistrés.';
 
   @override
   String get saleDeleted => 'Vente supprimée';
@@ -1539,7 +1539,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get seeAll => 'Voir tout';
 
   @override
-  String get revenueThisMonth => 'Chiffre d\'affaires du mois';
+  String get revenueThisMonth => 'CA HT du mois';
 
   @override
   String get downloadPdfReport => 'Télécharger le rapport PDF';
@@ -1749,13 +1749,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get openProfile => 'Ouvrir mon profil';
 
   @override
-  String get statInvoiced => 'Facturé';
+  String get statInvoiced => 'Facturé · TTC';
 
   @override
   String get statPurchased => 'Acheté';
 
   @override
-  String get toCollect => 'À encaisser';
+  String get toCollect => 'À encaisser · TTC';
 
   @override
   String issuedOn(String date) {
@@ -1784,7 +1784,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get previousPeriod => 'Période précédente';
 
   @override
-  String get netPosition => 'Position nette';
+  String get netPosition => 'Position nette · TTC';
 
   @override
   String get needsAttention => 'À traiter';
@@ -1824,7 +1824,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String revenueTrendLabel(String amount) {
-    return 'Évolution du chiffre d\'affaires, $amount sur la période';
+    return 'Évolution du CA HT, $amount sur la période';
   }
 
   @override
@@ -1965,6 +1965,92 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sortOldestFirst => 'plus ancien d\'abord';
+
+  @override
+  String reasonOwesOverdue(String amount, String overdue, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return 'Doit $amount · dont $overdue en retard, $_temp0';
+  }
+
+  @override
+  String reasonOwesNotDue(String amount) {
+    return 'Doit $amount · pas encore échu';
+  }
+
+  @override
+  String get alreadyCancelled => 'Ce document est déjà annulé.';
+
+  @override
+  String get cancelSale => 'Annuler la vente';
+
+  @override
+  String cancelSaleTitle(String number) {
+    return 'Annuler $number ?';
+  }
+
+  @override
+  String get cancelSaleMessage =>
+      'La facture reste enregistrée avec son numéro et passe à Annulée. Un avoir est émis et le stock est remis.';
+
+  @override
+  String get cancelReasonLabel => 'Motif (obligatoire)';
+
+  @override
+  String get cancelReasonRequired => 'Indiquez un motif';
+
+  @override
+  String get keepSale => 'Garder la vente';
+
+  @override
+  String saleCancelled(String number) {
+    return 'Vente annulée · avoir $number';
+  }
+
+  @override
+  String get creditNote => 'Avoir';
+
+  @override
+  String get cancelReason => 'Motif';
+
+  @override
+  String get cancelPurchase => 'Annuler l\'achat';
+
+  @override
+  String cancelPurchaseTitle(String number) {
+    return 'Annuler $number ?';
+  }
+
+  @override
+  String get cancelPurchaseMessage =>
+      'La commande reste enregistrée avec son numéro et passe à Annulée. Les marchandises déjà reçues sortent à nouveau du stock.';
+
+  @override
+  String get keepPurchase => 'Garder l\'achat';
+
+  @override
+  String get purchaseCancelled => 'Achat annulé';
+
+  @override
+  String get movementReturn => 'Retour';
+
+  @override
+  String get toCollectShort => 'À encaisser';
+
+  @override
+  String get inclVat => 'TTC';
+
+  @override
+  String movementReturnNote(String number) {
+    return 'Retour · $number annulée';
+  }
+
+  @override
+  String get saleCancelledAction => 'Vente annulée';
 
   @override
   String get sortOldestSaleFirst => 'Vente la plus ancienne d\'abord';
@@ -2318,11 +2404,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String revenueLastDays(int days) {
-    return 'Chiffre d\'affaires · $days derniers jours';
+    return 'CA HT · $days derniers jours';
   }
 
   @override
-  String get revenueLast12Months => 'Chiffre d\'affaires · 12 derniers mois';
+  String get revenueLast12Months => 'CA HT · 12 derniers mois';
 
   @override
   String vsPreviousDays(int days) {

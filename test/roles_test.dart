@@ -12,12 +12,16 @@ import 'package:foreverone/core/network/api_client.dart';
 import 'package:foreverone/core/router/app_destinations.dart';
 import 'package:foreverone/core/router/app_router.dart';
 import 'package:foreverone/core/router/auth_redirect.dart';
+import 'package:foreverone/core/utils/formatters.dart';
 import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
 import 'package:foreverone/shared/widgets/app_page_header.dart';
 
 import 'support/roles.dart';
+
+/// What the app sent in the current test (path and body).
+final _sent = <RequestOptions>[];
 
 /// Every GET answers an empty list / object, so pages show their empty state.
 class _Empty implements HttpClientAdapter {
@@ -30,6 +34,7 @@ class _Empty implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final path = options.uri.path;
+    _sent.add(options);
     final listed = lists.entries.where((e) => path.endsWith(e.key));
     final body = listed.isNotEmpty
         ? listed.first.value
@@ -289,6 +294,93 @@ void main() {
       expect(find.text('Oldest sale first'), findsOneWidget);
       expect(find.textContaining('highest first'), findsNothing);
     });
+  });
+
+  group('Cancelling instead of deleting', () {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final data = {
+      '/sales': '['
+          '{"id":"s1","customer_id":"c1","customer_name":"Café Majestic","number":"FAC-2026-0071","subtotal_ht":"100","total_vat":"19","total":"119","paid":"0","status":"confirmed","due_date":"2099-01-01","created_at":"$today 10:00:00"},'
+          '{"id":"s2","customer_id":"c2","customer_name":"Snack Chez Ali","number":"FAC-2026-0072","subtotal_ht":"420","total_vat":"80","total":"500","paid":"0","status":"cancelled","credit_note_number":"AV-2026-0001","cancel_reason":"Doublon","due_date":"2099-01-01","created_at":"$today 09:00:00"}'
+          ']',
+      '/sales/show': '{"sale":{"id":"s1","customer_id":"c1","customer_name":"Café Majestic","number":"FAC-2026-0071","subtotal_ht":"100","total_vat":"19","total":"119","paid":"0","status":"confirmed","due_date":"2099-01-01","created_at":"$today 10:00:00"},"lines":[]}',
+      '/sales/cancel': '{"status":"cancelled","credit_note_number":"AV-2026-0001"}',
+    };
+
+    testWidgets('a cancelled sale has a grey Cancelled pill and counts nowhere',
+        (tester) async {
+      await _open(tester, admin, '/sales', lists: data, size: const Size(1440, 900));
+      expect(find.text('Cancelled'), findsWidgets);
+      expect(find.text('FAC-2026-0072'), findsOneWidget);
+      // Invoiced = the confirmed sale only (119), not 119 + 500.
+      expect(find.text(formatDT(119)), findsWidgets);
+      expect(find.text(formatDT(619)), findsNothing);
+      expect(find.text('To collect · incl. VAT'), findsOneWidget);
+      expect(find.text('Invoiced · incl. VAT'), findsOneWidget);
+    });
+
+    testWidgets('the sales rep sees no Cancel sale; there is no Delete', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data);
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      expect(find.text('Record payment'), findsOneWidget);
+      expect(find.text('Cancel sale'), findsNothing);
+      expect(find.text('Delete'), findsNothing);
+    });
+
+    testWidgets('admin cancels with a required reason', (tester) async {
+      // A tall phone: the invoice, its buttons and Cancel sale fit.
+      await _open(tester, admin, '/sales', lists: data, size: const Size(412, 1400));
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      expect(find.text('Delete'), findsNothing);
+      _sent.clear();
+      await tester.tap(find.text('Cancel sale'));
+      await _settle(tester);
+      final confirm = find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Cancel sale'));
+      expect(confirm, findsOneWidget);
+      // No reason: refused on the spot, nothing sent.
+      await tester.tap(confirm);
+      await _settle(tester);
+      expect(find.text('Enter a reason'), findsOneWidget);
+      expect(_sent.where((r) => r.path.endsWith('/sales/cancel')), isEmpty);
+      // With a reason it goes to the API.
+      await tester.enterText(find.byType(TextField), 'Doublon');
+      await tester.tap(confirm);
+      await _settle(tester);
+      final call = _sent.where((r) => r.path.endsWith('/sales/cancel')).single;
+      expect(call.data, {'id': 's1', 'reason': 'Doublon'});
+      expect(_sent.where((r) => r.path.endsWith('/sales/delete')), isEmpty);
+    });
+  });
+
+  group('Follow-ups cards', () {
+    final data = {
+      '/predictions/customers': '['
+          '{"customer_id":"c1","name":"Supérette Ennour","balance":626.75,"credit_limit":9000,"days_since_purchase":1,"never_purchased":false,"over_credit_limit":false,"overdue_count":1,"overdue_amount":56.58,"days_late":1,"score":11},'
+          '{"customer_id":"c2","name":"Mongi Sassi","balance":1.87,"credit_limit":0,"days_since_purchase":0,"never_purchased":false,"over_credit_limit":false,"overdue_count":0,"overdue_amount":0,"days_late":0,"score":0}'
+          ']',
+    };
+
+    for (final size in const [Size(412, 915), Size(1440, 900)]) {
+      testWidgets('owes, overdue and days late; no score (${size.width.toInt()} px)',
+          (tester) async {
+        await _open(tester, admin, '/insights', lists: data, size: size);
+        Finder tab() => find.byType(TabBar).evaluate().isEmpty
+            ? find.text('Follow-ups').first
+            : find.descendant(of: find.byType(TabBar), matching: find.text('Follow-ups'));
+        await tester.tap(tab());
+        await _settle(tester);
+        expect(find.textContaining('Owes ${formatDT(626.75)} · ${formatDT(56.58)} overdue, 1 day late'), findsOneWidget);
+        expect(find.textContaining('Owes ${formatDT(1.87)} · not due yet'), findsOneWidget);
+        // The score only sorts: never shown. The overdue customer comes first.
+        expect(find.text('Score'), findsNothing);
+        expect(find.text('11'), findsNothing);
+        expect(tester.getTopLeft(find.text('Supérette Ennour')).dy,
+            lessThan(tester.getTopLeft(find.text('Mongi Sassi')).dy));
+      });
+    }
   });
 
   group('Admin keeps everything', () {

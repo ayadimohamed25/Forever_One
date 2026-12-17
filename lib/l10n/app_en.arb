@@ -14,7 +14,7 @@
   "dashboard": "Dashboard",
   "welcome": "Welcome, {email}",
   "@welcome": { "placeholders": { "email": { "type": "String" } } },
-  "revenue": "Revenue",
+  "revenue": "Revenue excl. VAT",
   "receivables": "Receivables",
   "payables": "Payables",
   "lowStockAlerts": "Low stock alerts",
@@ -287,7 +287,7 @@
              "noComparison": "No comparison",
              "stockValue": "Stock value",
              "salesThisMonth": "Sales this month",
-             "revenueTrend": "Revenue (last 30 days)",
+             "revenueTrend": "Revenue excl. VAT (last 30 days)",
              "topProducts": "Top products",
              "noSalesYet": "No sales recorded yet",
              "alerts": "Alerts",
@@ -365,8 +365,8 @@
                    "searchPurchases": "Search purchases...",
                    "editSale": "Edit sale",
                    "editPurchase": "Edit purchase",
-                   "saleHasPayments": "This sale cannot be modified or deleted because payments have been recorded against it.",
-                   "purchaseHasPayments": "This purchase cannot be modified or deleted because payments have been recorded against it.",
+                   "saleHasPayments": "This sale cannot be modified or cancelled because payments have been recorded against it.",
+                   "purchaseHasPayments": "This purchase cannot be modified or cancelled because payments have been recorded against it.",
                    "saleDeleted": "Sale deleted",
                    "saleUpdated": "Sale updated",
                    "purchaseDeleted": "Purchase deleted",
@@ -530,7 +530,7 @@
   ,"addProduct": "Add product"
   ,"scanShort": "Scan"
   ,"seeAll": "See all"
-  ,"revenueThisMonth": "Revenue this month"
+  ,"revenueThisMonth": "Revenue excl. VAT this month"
   ,"downloadPdfReport": "Download PDF report"
   ,"colVat": "VAT"
   ,"colMargin": "Margin"
@@ -597,9 +597,9 @@
   ,"navGroupAdmin": "Administration"
   ,"askAi": "Ask AI"
   ,"openProfile": "Open my profile"
-  ,"statInvoiced": "Invoiced"
+  ,"statInvoiced": "Invoiced · incl. VAT"
   ,"statPurchased": "Purchased"
-  ,"toCollect": "To collect"
+  ,"toCollect": "To collect · incl. VAT"
   ,"issuedOn": "Issued {date}"
   ,"@issuedOn": {"placeholders":{"date":{"type":"String"}}}
   ,"period7d": "7D"
@@ -609,7 +609,7 @@
   ,"chartPeriod": "Chart period"
   ,"thisPeriod": "This period"
   ,"previousPeriod": "Previous period"
-  ,"netPosition": "Net position"
+  ,"netPosition": "Net position · incl. VAT"
   ,"needsAttention": "Needs attention"
   ,"allClear": "Nothing needs your attention."
   ,"noSalesInPeriod": "No sales in this period"
@@ -618,7 +618,7 @@
   ,"@overdueInvoices": {"placeholders":{"count":{"type":"int"}}}
   ,"lowStockProducts": "{count, plural, =0{All products in stock} =1{1 product to reorder} other{{count} products to reorder}}"
   ,"@lowStockProducts": {"placeholders":{"count":{"type":"int"}}}
-  ,"revenueTrendLabel": "Revenue trend, {amount} in this period"
+  ,"revenueTrendLabel": "Revenue excl. VAT trend, {amount} in this period"
   ,"@revenueTrendLabel": {"placeholders":{"amount":{"type":"String"}}}
   ,"greetingWithName": "{greeting}, {name}"
   ,"@greetingWithName": {"placeholders":{"greeting":{"type":"String"},"name":{"type":"String"}}}
@@ -662,6 +662,34 @@
   "@overduePayments": { "placeholders": { "count": { "type": "int" } } }
   ,"sortNewestFirst": "newest first"
   ,"sortOldestFirst": "oldest first"
+  ,"reasonOwesOverdue": "Owes {amount} · {overdue} overdue, {days, plural, =1{1 day late} other{{days} days late}}"
+  ,"@reasonOwesOverdue": {"placeholders": {"amount": {"type": "String"}, "overdue": {"type": "String"}, "days": {"type": "int"}}}
+  ,"reasonOwesNotDue": "Owes {amount} · not due yet"
+  ,"@reasonOwesNotDue": {"placeholders": {"amount": {"type": "String"}}}
+  ,"alreadyCancelled": "This document is already cancelled."
+  ,"cancelSale": "Cancel sale"
+  ,"cancelSaleTitle": "Cancel {number}?"
+  ,"@cancelSaleTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"cancelSaleMessage": "The invoice stays on record with its number and is marked Cancelled. A credit note is issued and the stock comes back."
+  ,"cancelReasonLabel": "Reason (required)"
+  ,"cancelReasonRequired": "Enter a reason"
+  ,"keepSale": "Keep the sale"
+  ,"saleCancelled": "Sale cancelled · credit note {number}"
+  ,"@saleCancelled": {"placeholders": {"number": {"type": "String"}}}
+  ,"creditNote": "Credit note"
+  ,"cancelReason": "Reason"
+  ,"cancelPurchase": "Cancel purchase"
+  ,"cancelPurchaseTitle": "Cancel {number}?"
+  ,"@cancelPurchaseTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"cancelPurchaseMessage": "The order stays on record with its number and is marked Cancelled. Goods already received leave the stock again."
+  ,"keepPurchase": "Keep the purchase"
+  ,"purchaseCancelled": "Purchase cancelled"
+  ,"movementReturn": "Return"
+  ,"toCollectShort": "To collect"
+  ,"inclVat": "incl. VAT"
+  ,"movementReturnNote": "Return · {number} cancelled"
+  ,"@movementReturnNote": {"placeholders": {"number": {"type": "String"}}}
+  ,"saleCancelledAction": "Sale cancelled"
   ,"sortOldestSaleFirst": "Oldest sale first"
   ,"sortNewestSaleFirst": "Most recent sale first"
   ,"sortHighestFirst": "highest first"
@@ -764,9 +792,9 @@
   ,"flashlight": "Flashlight"
   ,"noProductForCode": "No product has the code {code}."
   ,"@noProductForCode": {"placeholders":{"code":{"type":"String"}}}
-  ,"revenueLastDays": "Revenue · last {days} days"
+  ,"revenueLastDays": "Revenue excl. VAT · last {days} days"
   ,"@revenueLastDays": {"placeholders": {"days": {"type": "int"}}}
-  ,"revenueLast12Months": "Revenue · last 12 months"
+  ,"revenueLast12Months": "Revenue excl. VAT · last 12 months"
   ,"vsPreviousDays": "vs previous {days} days"
   ,"@vsPreviousDays": {"placeholders": {"days": {"type": "int"}}}
   ,"vsPrevious12Months": "vs previous 12 months"

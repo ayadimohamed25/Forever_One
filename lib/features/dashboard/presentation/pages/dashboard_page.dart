@@ -968,9 +968,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final cards = <Widget>[
       if (seeCustomers && !seeSuppliers)
         _pFigure(
-          label: l10n.toCollect,
+          label: l10n.toCollectShort,
           value: formatDT(k.receivables),
-          caption: l10n.customers,
+          caption: '${l10n.customers} · ${l10n.inclVat}',
           onTap: () => context.go('/customers'),
         ),
       if (seeSuppliers && !seeCustomers)

@@ -3,7 +3,16 @@ import 'package:intl/intl.dart' show DateFormat;
 
 /// Stock movements made by a sale or purchase carry a system note with the
 /// record's id ("Sale 470538d3-..."): show just the kind, not the id.
-String movementNote(String note, {required String sale, required String purchase}) {
+String movementNote(
+  String note, {
+  required String sale,
+  required String purchase,
+  String Function(String number)? returned,
+}) {
+  // "Return · FAC-2026-0070 cancelled (AV-2026-0001)": a cancelled sale or
+  // purchase put its stock back; the number and credit note stay as written.
+  final r = RegExp(r'^Return · (\S+) cancelled( \(.+\))?$').firstMatch(note.trim());
+  if (r != null && returned != null) return returned(r.group(1)!) + (r.group(2) ?? '');
   final m = RegExp(r'^(Sale|Purchase) [0-9a-fA-F-]{36}$').firstMatch(note.trim());
   if (m == null) return note.trim();
   return m.group(1) == 'Sale' ? sale : purchase;

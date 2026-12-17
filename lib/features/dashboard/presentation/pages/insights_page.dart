@@ -59,7 +59,17 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   /// The follow-up reason, phrased from ARB strings in the app language.
   String _reason(CustomerScoreEntity c, AppLocalizations l10n) {
     final parts = <String>[];
-    if (c.balance > 0.009) parts.add(l10n.reasonOwes(formatDT(c.balance)));
+    if (c.balance > 0.009) {
+      parts.add(
+        c.overdueAmount > 0.009
+            ? l10n.reasonOwesOverdue(
+                formatDT(c.balance),
+                formatDT(c.overdueAmount),
+                c.daysLate,
+              )
+            : l10n.reasonOwesNotDue(formatDT(c.balance)),
+      );
+    }
     if (c.neverPurchased) {
       parts.add(l10n.reasonNeverPurchased);
     } else if ((c.daysSincePurchase ?? 0) > 30) {
@@ -678,11 +688,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         subtitle: l10n.addCustomersForScores,
       );
     }
+    // The score only decides the order (most urgent first); it is not shown.
+    final ranked = [...items]..sort((a, b) => b.score != a.score
+        ? b.score.compareTo(a.score)
+        : b.balance.compareTo(a.balance));
     return AppDataTable<CustomerScoreEntity>(
       bottomPadding: 24,
-      rows: items,
-      initialSortColumn: 1,
-      initialAscending: false,
+      rows: ranked,
       onRowTap: (c) => _openCustomer(c.customerId),
       columns: [
         AppTableColumn(
@@ -693,21 +705,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
             strong: true,
             maxLines: 2,
             sub: _reason(c, l10n),
-          ),
-        ),
-        AppTableColumn(
-          label: l10n.score,
-          numeric: true,
-          measure: (c) => '${c.score}',
-          sortValue: (c) => c.score,
-          cell: (c) => AppCellText(
-            '${c.score}',
-            numeric: true,
-            color: c.score >= 70
-                ? AppColors.dangerText
-                : c.score >= 40
-                ? AppColors.warningText
-                : AppColors.textPrimary,
+            wrap: true,
           ),
         ),
         AppTableColumn(

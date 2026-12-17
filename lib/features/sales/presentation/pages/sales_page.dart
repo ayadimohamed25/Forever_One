@@ -20,6 +20,7 @@ import '../../domain/repositories/sale_repository.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../shared/widgets/app_cancel_dialog.dart';
 
 class SalesPage extends ConsumerStatefulWidget {
   const SalesPage({super.key, this.initialSelectedId});
@@ -60,7 +61,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       (_) => AppInvoicePage(
         title: row.displayNumber ?? l10n.sale,
         body: _invoice(row, l10n, phone: true),
-        primary: row.isFullyPaid || !ref.can('manage_payments')
+        primary: row.isCancelled || row.isFullyPaid || !ref.can('manage_payments')
             ? null
             : FilledButton(
                 style: FilledButton.styleFrom(shape: shape),
@@ -71,7 +72,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: Text(l10n.recordThePayment),
               ),
         // Same outlined button with a pencil as the purchase page.
-        secondary: !ref.can('manage_sales')
+        secondary: row.isCancelled || !ref.can('manage_sales')
             ? null
             : OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
@@ -84,6 +85,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 },
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: Text(l10n.edit),
+              ),
+        tertiary: row.isCancelled || !ref.can('cancel_sales')
+            ? null
+            : TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  foregroundColor: AppColors.danger,
+                ),
+                onPressed: () async {
+                  final done = await _cancel(row, l10n);
+                  if (done && mounted) nav.pop();
+                },
+                icon: const Icon(Icons.block_outlined, size: 18),
+                label: Text(l10n.cancelSale),
               ),
       ),
     );
@@ -108,6 +123,15 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         party: row.customerName,
         reference: row.displayNumber,
         status: AppStatusPill(_status(row)),
+        cancelled: row.isCancelled,
+        notice: row.isCancelled
+            ? [
+                if ((row.creditNoteNumber ?? '').isNotEmpty)
+                  '${l10n.creditNote}: ${row.creditNoteNumber}',
+                if ((row.cancelReason ?? '').isNotEmpty)
+                  '${l10n.cancelReason}: ${row.cancelReason}',
+              ].join('\n')
+            : null,
         dates: [
           l10n.issuedOn(formatDate(row.createdAt)),
           if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
@@ -127,6 +151,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         ],
         // Phones keep them in the page's bottom area instead.
         actions: phone && !isDesktopLayout(context)
+            ? const []
+            : row.isCancelled
             ? const []
             : [
                 if (!row.isFullyPaid && ref.can('manage_payments'))
@@ -148,6 +174,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(l10n.edit),
                 ),
+                if (ref.can('cancel_sales'))
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                    ),
+                    onPressed: () async {
+                      final done = await _cancel(row, l10n);
+                      if (done && phone && mounted) {
+                        screenNavigator(context).pop();
+                      }
+                    },
+                    icon: const Icon(Icons.block_outlined, size: 18),
+                    label: Text(l10n.cancelSale),
+                  ),
               ],
       ),
     );
@@ -205,43 +245,33 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     }
   }
 
-  Future<void> _delete(SaleEntity s, AppLocalizations l10n) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteConfirmTitle(s.customerName)),
-        content: Text(
-          '${l10n.deleteConfirmMessage} ${l10n.stockWillBeRestored}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+  /// Asks for the reason, then cancels the sale (admin and finance only).
+  /// Returns whether the sale was cancelled.
+  Future<bool> _cancel(SaleEntity s, AppLocalizations l10n) async {
+    final reason = await showCancelDialog(
+      context,
+      title: l10n.cancelSaleTitle(s.displayNumber ?? s.customerName),
+      message: l10n.cancelSaleMessage,
+      confirmLabel: l10n.cancelSale,
+      keepLabel: l10n.keepSale,
     );
-    if (confirmed != true) return;
+    if (reason == null || !mounted) return false;
 
-    final error = await ref.read(saleListProvider.notifier).remove(s.id);
-    if (!mounted) return;
-
+    final (error, creditNote) =
+        await ref.read(saleListProvider.notifier).cancel(s.id, reason);
+    if (!mounted) return false;
     if (error == null) {
-      _showSnack(l10n.saleDeleted);
-    } else if (error == 'SALE_HAS_PAYMENTS') {
-      _showSnack(l10n.saleHasPayments, isError: true);
-    } else {
-      _showSnack(errorText(error, l10n), isError: true);
+      _showSnack(l10n.saleCancelled(creditNote ?? ''));
+      return true;
     }
+    _showSnack(errorText(error, l10n), isError: true);
+    return false;
   }
 
   /// One status per sale: overdue beats partially paid beats unpaid.
-  AppStatus _status(SaleEntity s) => s.isFullyPaid
+  AppStatus _status(SaleEntity s) => s.isCancelled
+      ? AppStatus.cancelled
+      : s.isFullyPaid
       ? AppStatus.paid
       : s.isOverdue
       ? AppStatus.overdue
@@ -249,7 +279,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       ? AppStatus.partiallyPaid
       : AppStatus.unpaid;
 
-  int _statusRank(SaleEntity s) => s.isFullyPaid
+  int _statusRank(SaleEntity s) => s.isCancelled
+      ? -1
+      : s.isFullyPaid
       ? 0
       : s.isOverdue
       ? 3
@@ -350,25 +382,25 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   Widget _rowMenu(SaleEntity s, AppLocalizations l10n) => AppRowMenu(
     actions: [
-      if (ref.can('manage_payments'))
+      if (!s.isCancelled && ref.can('manage_payments'))
         AppMenuAction(
           label: l10n.payment,
           icon: Icons.payments_outlined,
           onTap: () => _openPayment(s, l10n),
         ),
-      if (ref.can('manage_sales')) ...[
+      if (!s.isCancelled && ref.can('manage_sales'))
         AppMenuAction(
           label: l10n.edit,
           icon: Icons.edit_outlined,
           onTap: () => _edit(s, l10n),
         ),
+      if (!s.isCancelled && ref.can('cancel_sales'))
         AppMenuAction(
-          label: l10n.delete,
-          icon: Icons.delete_outline,
+          label: l10n.cancelSale,
+          icon: Icons.block_outlined,
           destructive: true,
-          onTap: () => _delete(s, l10n),
+          onTap: () => _cancel(s, l10n),
         ),
-      ],
     ],
   );
 
@@ -469,7 +501,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 phoneLeading: (s) =>
                     AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
-                rowMenu: ref.can('manage_sales') || ref.can('manage_payments')
+                rowMenu: ref.can('manage_sales') ||
+                        ref.can('manage_payments') ||
+                        ref.can('cancel_sales')
                     ? (s) => _rowMenu(s, l10n)
                     : null,
                 searchText: (s) => '${s.customerName} ${s.displayNumber ?? ''}',
@@ -496,13 +530,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       l10n.paid,
                       (s) => _status(s) == AppStatus.paid,
                     ),
+                    AppFilterOption(
+                      l10n.cancelled,
+                      (s) => s.isCancelled,
+                    ),
                   ],
                 ),
                 summary: [
                   AppTableStat(
                     label: l10n.statInvoiced,
                     value: formatDT(
-                      state.sales.fold<double>(0, (t, s) => t + s.total),
+                      state.sales.fold<double>(
+                        0,
+                        (t, s) => t + (s.isCancelled ? 0 : s.total),
+                      ),
                     ),
                     icon: Icons.receipt_long_outlined,
                     tab: 0,

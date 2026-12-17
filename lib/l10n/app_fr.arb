@@ -13,7 +13,7 @@
 
   "dashboard": "Tableau de bord",
   "welcome": "Bienvenue, {email}",
-  "revenue": "Chiffre d'affaires",
+  "revenue": "CA HT",
   "receivables": "Créances",
   "payables": "Dettes",
   "lowStockAlerts": "Alertes stock",
@@ -274,7 +274,7 @@
              "noComparison": "Pas de comparaison",
              "stockValue": "Valeur du stock",
              "salesThisMonth": "Ventes ce mois-ci",
-             "revenueTrend": "Chiffre d'affaires (30 derniers jours)",
+             "revenueTrend": "CA HT (30 derniers jours)",
              "topProducts": "Meilleurs produits",
              "noSalesYet": "Aucune vente enregistrée",
              "alerts": "Alertes",
@@ -345,8 +345,8 @@
                    "searchPurchases": "Rechercher un achat...",
                    "editSale": "Modifier la vente",
                    "editPurchase": "Modifier l'achat",
-                   "saleHasPayments": "Cette vente ne peut pas être modifiée ou supprimée car des paiements y sont enregistrés.",
-                   "purchaseHasPayments": "Cet achat ne peut pas être modifié ou supprimé car des paiements y sont enregistrés.",
+                   "saleHasPayments": "Cette vente ne peut pas être modifiée ou annulée car des paiements y sont enregistrés.",
+                   "purchaseHasPayments": "Cet achat ne peut pas être modifié ou annulé car des paiements y sont enregistrés.",
                    "saleDeleted": "Vente supprimée",
                    "saleUpdated": "Vente modifiée",
                    "purchaseDeleted": "Achat supprimé",
@@ -498,7 +498,7 @@
   ,"addProduct": "Ajouter un produit"
   ,"scanShort": "Scanner"
   ,"seeAll": "Voir tout"
-  ,"revenueThisMonth": "Chiffre d'affaires du mois"
+  ,"revenueThisMonth": "CA HT du mois"
   ,"downloadPdfReport": "Télécharger le rapport PDF"
   ,"colVat": "TVA"
   ,"colMargin": "Marge"
@@ -565,9 +565,9 @@
   ,"navGroupAdmin": "Administration"
   ,"askAi": "Demander à l'IA"
   ,"openProfile": "Ouvrir mon profil"
-  ,"statInvoiced": "Facturé"
+  ,"statInvoiced": "Facturé · TTC"
   ,"statPurchased": "Acheté"
-  ,"toCollect": "À encaisser"
+  ,"toCollect": "À encaisser · TTC"
   ,"issuedOn": "Émise le {date}"
   ,"period7d": "7 j"
   ,"period30d": "30 j"
@@ -576,14 +576,14 @@
   ,"chartPeriod": "Période du graphique"
   ,"thisPeriod": "Cette période"
   ,"previousPeriod": "Période précédente"
-  ,"netPosition": "Position nette"
+  ,"netPosition": "Position nette · TTC"
   ,"needsAttention": "À traiter"
   ,"allClear": "Rien à traiter pour le moment."
   ,"noSalesInPeriod": "Aucune vente sur cette période"
   ,"chartLoadFailed": "Impossible de charger cette période."
   ,"overdueInvoices": "{count, plural, =0{Aucune facture en retard} =1{1 facture en retard} other{{count} factures en retard}}"
   ,"lowStockProducts": "{count, plural, =0{Tout est en stock} =1{1 produit à recommander} other{{count} produits à recommander}}"
-  ,"revenueTrendLabel": "Évolution du chiffre d'affaires, {amount} sur la période"
+  ,"revenueTrendLabel": "Évolution du CA HT, {amount} sur la période"
   ,"greetingWithName": "{greeting}, {name}"
   ,"cashPosition": "Trésorerie"
   ,"moreShort": "Plus"
@@ -620,6 +620,34 @@
   ,"overduePayments": "{count, plural, =0{Aucun paiement en retard} =1{1 paiement en retard} other{{count} paiements en retard}}"
   ,"sortNewestFirst": "plus récent d'abord"
   ,"sortOldestFirst": "plus ancien d'abord"
+  ,"reasonOwesOverdue": "Doit {amount} · dont {overdue} en retard, {days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
+  ,"@reasonOwesOverdue": {"placeholders": {"amount": {"type": "String"}, "overdue": {"type": "String"}, "days": {"type": "int"}}}
+  ,"reasonOwesNotDue": "Doit {amount} · pas encore échu"
+  ,"@reasonOwesNotDue": {"placeholders": {"amount": {"type": "String"}}}
+  ,"alreadyCancelled": "Ce document est déjà annulé."
+  ,"cancelSale": "Annuler la vente"
+  ,"cancelSaleTitle": "Annuler {number} ?"
+  ,"@cancelSaleTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"cancelSaleMessage": "La facture reste enregistrée avec son numéro et passe à Annulée. Un avoir est émis et le stock est remis."
+  ,"cancelReasonLabel": "Motif (obligatoire)"
+  ,"cancelReasonRequired": "Indiquez un motif"
+  ,"keepSale": "Garder la vente"
+  ,"saleCancelled": "Vente annulée · avoir {number}"
+  ,"@saleCancelled": {"placeholders": {"number": {"type": "String"}}}
+  ,"creditNote": "Avoir"
+  ,"cancelReason": "Motif"
+  ,"cancelPurchase": "Annuler l'achat"
+  ,"cancelPurchaseTitle": "Annuler {number} ?"
+  ,"@cancelPurchaseTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"cancelPurchaseMessage": "La commande reste enregistrée avec son numéro et passe à Annulée. Les marchandises déjà reçues sortent à nouveau du stock."
+  ,"keepPurchase": "Garder l'achat"
+  ,"purchaseCancelled": "Achat annulé"
+  ,"movementReturn": "Retour"
+  ,"toCollectShort": "À encaisser"
+  ,"inclVat": "TTC"
+  ,"movementReturnNote": "Retour · {number} annulée"
+  ,"@movementReturnNote": {"placeholders": {"number": {"type": "String"}}}
+  ,"saleCancelledAction": "Vente annulée"
   ,"sortOldestSaleFirst": "Vente la plus ancienne d'abord"
   ,"sortNewestSaleFirst": "Vente la plus récente d'abord"
   ,"sortHighestFirst": "décroissant"
@@ -701,8 +729,8 @@
   ,"cameraUnavailable": "La caméra ne peut pas être ouverte sur cet appareil."
   ,"flashlight": "Lampe torche"
   ,"noProductForCode": "Aucun produit n'a le code {code}."
-  ,"revenueLastDays": "Chiffre d'affaires · {days} derniers jours"
-  ,"revenueLast12Months": "Chiffre d'affaires · 12 derniers mois"
+  ,"revenueLastDays": "CA HT · {days} derniers jours"
+  ,"revenueLast12Months": "CA HT · 12 derniers mois"
   ,"vsPreviousDays": "vs {days} jours précédents"
   ,"vsPrevious12Months": "vs 12 mois précédents"
   ,"productSavedWithCode": "Produit enregistré · code {code}"

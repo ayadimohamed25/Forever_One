@@ -28,7 +28,8 @@ enum AppStatus {
   // Grey: information without a status.
   delivered,
   received,
-  inactive;
+  inactive,
+  cancelled;
 
   AppStatusTone get tone => switch (this) {
         paid || inStock || active || settled || upToDate =>
@@ -36,7 +37,7 @@ enum AppStatus {
         unpaid || toPay || lowStock => AppStatusTone.warning,
         partiallyPaid || pendingDelivery => AppStatusTone.info,
         overdue || outOfStock || lateDelivery => AppStatusTone.danger,
-        delivered || received || inactive => AppStatusTone.neutral,
+        delivered || received || inactive || cancelled => AppStatusTone.neutral,
       };
 
   String label(AppLocalizations l10n) => switch (this) {
@@ -56,6 +57,7 @@ enum AppStatus {
         delivered => l10n.statusDelivered,
         received => l10n.received,
         inactive => l10n.inactive,
+        cancelled => l10n.cancelled,
       };
 
   /// The status for a value sent by the API ("paid", "partial",
@@ -79,6 +81,7 @@ enum AppStatus {
       'delivered' => delivered,
       'received' => received,
       'inactive' || 'disabled' => inactive,
+      'cancelled' || 'canceled' => cancelled,
       _ => null,
     };
   }

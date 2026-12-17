@@ -15,5 +15,5 @@ class StockMovementHistoryEntity {
     required this.createdAt,
   });
 
-  bool get isIncoming => type == 'in';
+  bool get isIncoming => type == 'in' || type == 'return';
 }

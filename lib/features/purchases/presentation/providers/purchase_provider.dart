@@ -120,8 +120,8 @@ class PurchaseListNotifier extends StateNotifier<PurchaseListState> {
     return null;
   }
 
-  Future<String?> remove(String id) async {
-    final result = await repository.deletePurchase(id);
+  Future<String?> cancel(String id, String reason) async {
+    final result = await repository.cancelPurchase(id, reason);
     if (result.isLeft()) {
       return result.fold((f) => f.message, (_) => null);
     }

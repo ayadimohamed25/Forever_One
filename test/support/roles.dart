@@ -34,7 +34,8 @@ const salesRepPermissions = [
 const allPermissions = [
   'view_dashboard', 'view_reports', 'view_audit', 'manage_users',
   'view_customers', 'manage_customers', 'view_suppliers', 'manage_suppliers',
-  'view_sales', 'manage_sales', 'view_purchases', 'manage_purchases',
+  'view_sales', 'manage_sales', 'cancel_sales', 'view_purchases',
+  'manage_purchases', 'cancel_purchases',
   'view_payments', 'manage_payments', 'view_products', 'manage_products',
   'view_warehouses', 'view_warehouse_stock', 'manage_warehouses',
   'view_stock', 'manage_stock',

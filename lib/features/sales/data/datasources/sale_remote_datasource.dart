@@ -28,7 +28,9 @@ class SaleRemoteDatasource {
     await dio.post('/sales/update', data: data);
   }
 
-  Future<void> deleteSale(String id) async {
-    await dio.post('/sales/delete', data: {'id': id});
+  /// Cancels the sale; returns its credit note number.
+  Future<String> cancelSale(String id, String reason) async {
+    final r = await dio.post('/sales/cancel', data: {'id': id, 'reason': reason});
+    return '${r.data['credit_note_number'] ?? ''}';
   }
 }

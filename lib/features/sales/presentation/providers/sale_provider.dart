@@ -121,13 +121,13 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
     return null;
   }
 
-  Future<String?> remove(String id) async {
-    final result = await repository.deleteSale(id);
-    if (result.isLeft()) {
-      return result.fold((f) => f.message, (_) => null);
-    }
+  /// Cancels the sale. Returns (error, credit note number): one of them is null.
+  Future<(String?, String?)> cancel(String id, String reason) async {
+    final result = await repository.cancelSale(id, reason);
+    final error = result.fold((f) => f.message, (_) => null);
+    if (error != null) return (error, null);
     await load();
-    return null;
+    return (null, result.fold((_) => null, (n) => n));
   }
 }
 

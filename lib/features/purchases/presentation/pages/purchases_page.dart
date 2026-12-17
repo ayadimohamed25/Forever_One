@@ -20,6 +20,7 @@ import '../../domain/repositories/purchase_repository.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../../shared/widgets/app_cancel_dialog.dart';
 
 class PurchasesPage extends ConsumerStatefulWidget {
   const PurchasesPage({super.key, this.initialSelectedId});
@@ -57,7 +58,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     final canPay = !row.isFullyPaid &&
         row.status != 'cancelled' &&
         ref.can('manage_payments');
-    final canManage = ref.can('manage_purchases');
+    final cancelled = row.status == 'cancelled';
+    final canManage = ref.can('manage_purchases') && !cancelled;
     await openScreen(
       context,
       '/purchases/${row.id}',
@@ -93,6 +95,20 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 },
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: Text(l10n.edit),
+              ),
+        tertiary: cancelled || !ref.can('cancel_purchases')
+            ? null
+            : TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  foregroundColor: AppColors.danger,
+                ),
+                onPressed: () async {
+                  final done = await _cancel(row, l10n);
+                  if (done && mounted) nav.pop();
+                },
+                icon: const Icon(Icons.block_outlined, size: 18),
+                label: Text(l10n.cancelPurchase),
               ),
       ),
     );
@@ -141,6 +157,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         // Phones keep them in the page's bottom area instead.
         actions: phone && !isDesktopLayout(context)
             ? const []
+            : row.status == 'cancelled'
+            ? const []
             : [
                 if (row.isPending && ref.can('manage_purchases'))
                   FilledButton.icon(
@@ -171,6 +189,20 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(l10n.edit),
                 ),
+                if (ref.can('cancel_purchases'))
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                    ),
+                    onPressed: () async {
+                      final done = await _cancel(row, l10n);
+                      if (done && phone && mounted) {
+                        screenNavigator(context).pop();
+                      }
+                    },
+                    icon: const Icon(Icons.block_outlined, size: 18),
+                    label: Text(l10n.cancelPurchase),
+                  ),
               ],
       ),
     );
@@ -240,39 +272,26 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     }
   }
 
-  Future<void> _delete(PurchaseEntity p, AppLocalizations l10n) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteConfirmTitle(p.supplierName)),
-        content: Text(
-          '${l10n.deleteConfirmMessage} ${l10n.stockWillBeRestored}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
+  /// Asks for the reason, then cancels the purchase (admin and finance only).
+  Future<bool> _cancel(PurchaseEntity p, AppLocalizations l10n) async {
+    final reason = await showCancelDialog(
+      context,
+      title: l10n.cancelPurchaseTitle(p.displayNumber ?? p.supplierName),
+      message: l10n.cancelPurchaseMessage,
+      confirmLabel: l10n.cancelPurchase,
+      keepLabel: l10n.keepPurchase,
     );
-    if (confirmed != true) return;
+    if (reason == null || !mounted) return false;
 
-    final error = await ref.read(purchaseListProvider.notifier).remove(p.id);
-    if (!mounted) return;
-
+    final error =
+        await ref.read(purchaseListProvider.notifier).cancel(p.id, reason);
+    if (!mounted) return false;
     if (error == null) {
-      _showSnack(l10n.purchaseDeleted);
-    } else if (error == 'PURCHASE_HAS_PAYMENTS') {
-      _showSnack(l10n.purchaseHasPayments, isError: true);
-    } else {
-      _showSnack(errorText(error, l10n), isError: true);
+      _showSnack(l10n.purchaseCancelled);
+      return true;
     }
+    _showSnack(errorText(error, l10n), isError: true);
+    return false;
   }
 
   AppStatus? _status(PurchaseEntity p) => purchaseStatusOf(
@@ -374,31 +393,31 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
   Widget _rowMenu(PurchaseEntity p, AppLocalizations l10n) => AppRowMenu(
     actions: [
-      if (p.isPending && ref.can('manage_purchases'))
+      if (p.status != 'cancelled' && p.isPending && ref.can('manage_purchases'))
         AppMenuAction(
           label: l10n.markAsReceived,
           icon: Icons.inventory_outlined,
           onTap: () => _receive(p, l10n),
         ),
-      if (ref.can('manage_payments'))
+      if (p.status != 'cancelled' && ref.can('manage_payments'))
         AppMenuAction(
           label: l10n.payment,
           icon: Icons.payments_outlined,
           onTap: () => _openPayment(p, l10n),
         ),
-      if (ref.can('manage_purchases')) ...[
+      if (p.status != 'cancelled' && ref.can('manage_purchases'))
         AppMenuAction(
           label: l10n.edit,
           icon: Icons.edit_outlined,
           onTap: () => _edit(p, l10n),
         ),
+      if (p.status != 'cancelled' && ref.can('cancel_purchases'))
         AppMenuAction(
-          label: l10n.delete,
-          icon: Icons.delete_outline,
+          label: l10n.cancelPurchase,
+          icon: Icons.block_outlined,
           destructive: true,
-          onTap: () => _delete(p, l10n),
+          onTap: () => _cancel(p, l10n),
         ),
-      ],
     ],
   );
 
@@ -483,7 +502,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 phoneLeading: (p) =>
                     AppAvatar(p.supplierName, size: 38, square: true),
                 onRowTap: (p) => _open(p, l10n),
-                rowMenu: ref.can('manage_purchases') || ref.can('manage_payments')
+                rowMenu: ref.can('manage_purchases') ||
+                        ref.can('manage_payments') ||
+                        ref.can('cancel_purchases')
                     ? (p) => _rowMenu(p, l10n)
                     : null,
                 searchText: (p) => '${p.supplierName} ${p.displayNumber ?? ''}',

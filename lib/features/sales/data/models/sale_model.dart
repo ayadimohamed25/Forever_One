@@ -21,6 +21,8 @@ class SaleModel {
           ? DateTime.tryParse('${json['due_date']}')
           : null,
       createdAt: DateTime.tryParse('${json['created_at']}') ?? DateTime.now(),
+      creditNoteNumber: json['credit_note_number']?.toString(),
+      cancelReason: json['cancel_reason']?.toString(),
     );
   }
 }

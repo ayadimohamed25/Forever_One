@@ -14,6 +14,10 @@ class SaleEntity {
   final DateTime? dueDate;
   final DateTime createdAt;
 
+  /// Set when the sale is cancelled: its credit note number and the reason.
+  final String? creditNoteNumber;
+  final String? cancelReason;
+
   const SaleEntity({
     required this.id,
     required this.customerName,
@@ -29,9 +33,14 @@ class SaleEntity {
     required this.status,
     this.dueDate,
     required this.createdAt,
+    this.creditNoteNumber,
+    this.cancelReason,
   });
 
-  double get balance => total - paid;
+  /// A cancelled sale keeps its number but owes nothing and counts nowhere.
+  bool get isCancelled => status == 'cancelled';
+
+  double get balance => isCancelled ? 0 : total - paid;
   bool get isFullyPaid => balance <= 0.009;
 
   /// Negative when overdue, positive when still in the future.
@@ -47,6 +56,7 @@ class SaleEntity {
   }
 
   bool get isOverdue =>
+      !isCancelled &&
       !isFullyPaid && daysUntilDue != null && daysUntilDue! < 0;
 
   /// The invoice / order number given by the backend (FAC-2026-0072,

@@ -144,7 +144,10 @@ void main() {
       // A phone falls back to "Revenue" when the long title does not fit
       // next to the switch; the comparison line always names the period.
       expect(find.textContaining('previous 30 days'), findsWidgets);
-      expect(find.text('Net position'), findsOneWidget);
+      expect(find.text('Net position · incl. VAT'), findsOneWidget);
+      // Revenue is without VAT and says so; money to collect is with VAT.
+      expect(find.textContaining('Revenue excl. VAT'), findsWidgets);
+      expect(find.textContaining('incl. VAT'), findsWidgets);
 
       await tester.tap(find.text('90D'));
       await tester.pumpAndSettle();

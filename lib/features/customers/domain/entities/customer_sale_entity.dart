@@ -19,12 +19,13 @@ class CustomerSaleEntity {
     this.dueDate,
   });
 
-  double get balance => total - paid;
+  bool get isCancelled => status == 'cancelled';
+  double get balance => isCancelled ? 0 : total - paid;
   bool get isFullyPaid => balance <= 0.009;
 
   /// Same rule as the Sales list: not fully paid and past its due date.
   bool get isOverdue {
-    if (isFullyPaid || dueDate == null) return false;
+    if (isCancelled || isFullyPaid || dueDate == null) return false;
     final now = DateTime.now();
     final d = dueDate!;
     return DateTime(d.year, d.month, d.day)

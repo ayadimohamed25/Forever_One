@@ -10,6 +10,12 @@ class CustomerScoreEntity {
 
   /// Invoices past their due date and not fully paid.
   final int overdueCount;
+
+  /// What is overdue (amount, and days late of the oldest invoice).
+  final double overdueAmount;
+  final int daysLate;
+
+  /// Only for sorting: it is never shown.
   final int score;
 
   /// Kept for compatibility; the reason is now phrased in the app from the
@@ -26,6 +32,8 @@ class CustomerScoreEntity {
     this.neverPurchased = false,
     this.overCreditLimit = false,
     this.overdueCount = 0,
+    this.overdueAmount = 0,
+    this.daysLate = 0,
     required this.score,
     this.reason = '',
   });

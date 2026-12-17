@@ -32,6 +32,12 @@ class AppInvoicePanel extends StatelessWidget {
   final List<AppInvoiceLine> lines;
   final List<Widget> actions;
 
+  /// A cancelled invoice: its credit note and the reason, under the dates.
+  final String? notice;
+
+  /// A cancelled invoice owes nothing, whatever was left unpaid.
+  final bool cancelled;
+
   /// Full-screen phone invoice: the total is the hero, with a paid / left
   /// bar under it (actions live in the page's bottom bar instead).
   final bool phone;
@@ -51,9 +57,13 @@ class AppInvoicePanel extends StatelessWidget {
     required this.paid,
     required this.lines,
     required this.actions,
+    this.notice,
+    this.cancelled = false,
     this.phone = false,
     this.onOpen,
   });
+
+  double get _left => cancelled || total - paid <= 0.009 ? 0.0 : total - paid;
 
   static BoxDecoration get _card => BoxDecoration(
     color: AppColors.surface,
@@ -62,11 +72,23 @@ class AppInvoicePanel extends StatelessWidget {
     boxShadow: AppColors.cardShadow,
   );
 
+  Widget _notice() => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.neutralSoft,
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      border: Border.all(color: AppColors.neutralBorder),
+    ),
+    child: Text(
+      notice!,
+      style: AppTheme.font(size: 14, color: AppColors.neutralText),
+    ),
+  );
+
   /// Phones (Stitch "Invoice"): who + status, the total with its progress,
   /// the line items, then the totals, each in its own white card.
   Widget _phone(BuildContext context, AppLocalizations l10n) {
-    final balance = total - paid;
-    final left = balance > 0.009 ? balance : 0.0;
+    final left = _left;
     Widget card(List<Widget> children) => Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.gap),
       padding: const EdgeInsets.all(20),
@@ -132,6 +154,7 @@ class AppInvoicePanel extends StatelessWidget {
           dates,
           style: AppTheme.font(size: 15, color: AppColors.textSecondary),
         ),
+        if (notice != null) ...[const SizedBox(height: 10), _notice()],
       ]),
       card([
         label(l10n.totalAmount),
@@ -257,7 +280,7 @@ class AppInvoicePanel extends StatelessWidget {
         );
 
   List<Widget> _totalRows(AppLocalizations l10n) {
-    final left = total - paid > 0.009 ? total - paid : 0.0;
+    final left = _left;
     return [
       WebAmountRow(l10n.subtotalHt, formatDT(subtotal)),
       WebAmountRow(l10n.totalVat, formatDT(vat)),
@@ -310,6 +333,7 @@ class AppInvoicePanel extends StatelessWidget {
       Text(dates, style: AppTheme.label),
       const SizedBox(height: 10),
       Align(alignment: Alignment.centerLeft, child: status),
+      if (notice != null) ...[const SizedBox(height: 10), _notice()],
       AppPanelSection(
         title: l10n.lineItems,
         child: Column(
@@ -350,7 +374,7 @@ class AppInvoicePanel extends StatelessWidget {
   /// Web invoice page: party and lines on the left, amounts and buttons on
   /// the right.
   Widget _webPage(BuildContext context, AppLocalizations l10n) {
-    final left = total - paid > 0.009 ? total - paid : 0.0;
+    final left = _left;
     final head = [
       WebCard(
         child: Column(
@@ -500,12 +524,16 @@ class AppInvoicePage extends StatelessWidget {
   final Widget? primary;
   final Widget? secondary;
 
+  /// A last, quiet action (Cancel the sale).
+  final Widget? tertiary;
+
   const AppInvoicePage({
     super.key,
     required this.title,
     required this.body,
     this.primary,
     this.secondary,
+    this.tertiary,
   });
 
   @override
@@ -532,6 +560,10 @@ class AppInvoicePage extends StatelessWidget {
                 if (secondary != null) ...[
                   const SizedBox(height: AppSpacing.gap),
                   SizedBox(height: 56, child: secondary),
+                ],
+                if (tertiary != null) ...[
+                  const SizedBox(height: AppSpacing.gap),
+                  SizedBox(height: 56, child: tertiary),
                 ],
               ],
             ),

@@ -29,5 +29,6 @@ abstract class SaleRepository {
     String? notes,
     required List<SaleLineEntity> lines,
   });
-  Future<Either<Failure, void>> deleteSale(String id);
+  /// Cancels a confirmed sale; the value is its credit note number.
+  Future<Either<Failure, String>> cancelSale(String id, String reason);
 }

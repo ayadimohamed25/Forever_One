@@ -116,15 +116,11 @@ class SaleRepositoryImpl implements SaleRepository {
   }
 
   @override
-  Future<Either<Failure, void>> deleteSale(String id) async {
+  Future<Either<Failure, String>> cancelSale(String id, String reason) async {
     try {
-      await remote.deleteSale(id);
-      return const Right(null);
+      return Right(await remote.cancelSale(id, reason));
     } on DioException catch (e) {
-      if (e.response?.statusCode == 409) {
-        return const Left(ServerFailure('SALE_HAS_PAYMENTS'));
-      }
-      return Left(ServerFailure(_err(e, 'DELETE_FAILED')));
+      return Left(ServerFailure(_err(e, 'CANCEL_FAILED')));
     }
   }
 

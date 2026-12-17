@@ -113,15 +113,12 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   }
 
   @override
-  Future<Either<Failure, void>> deletePurchase(String id) async {
+  Future<Either<Failure, void>> cancelPurchase(String id, String reason) async {
     try {
-      await remote.deletePurchase(id);
+      await remote.cancelPurchase(id, reason);
       return const Right(null);
     } on DioException catch (e) {
-      if (e.response?.statusCode == 409) {
-        return const Left(ServerFailure('PURCHASE_HAS_PAYMENTS'));
-      }
-      return Left(ServerFailure(_err(e, 'DELETE_FAILED')));
+      return Left(ServerFailure(_err(e, 'CANCEL_FAILED')));
     }
   }
 

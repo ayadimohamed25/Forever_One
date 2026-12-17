@@ -167,7 +167,7 @@ abstract class AppLocalizations {
   /// No description provided for @revenue.
   ///
   /// In en, this message translates to:
-  /// **'Revenue'**
+  /// **'Revenue excl. VAT'**
   String get revenue;
 
   /// No description provided for @receivables.
@@ -1625,7 +1625,7 @@ abstract class AppLocalizations {
   /// No description provided for @revenueTrend.
   ///
   /// In en, this message translates to:
-  /// **'Revenue (last 30 days)'**
+  /// **'Revenue excl. VAT (last 30 days)'**
   String get revenueTrend;
 
   /// No description provided for @topProducts.
@@ -2051,13 +2051,13 @@ abstract class AppLocalizations {
   /// No description provided for @saleHasPayments.
   ///
   /// In en, this message translates to:
-  /// **'This sale cannot be modified or deleted because payments have been recorded against it.'**
+  /// **'This sale cannot be modified or cancelled because payments have been recorded against it.'**
   String get saleHasPayments;
 
   /// No description provided for @purchaseHasPayments.
   ///
   /// In en, this message translates to:
-  /// **'This purchase cannot be modified or deleted because payments have been recorded against it.'**
+  /// **'This purchase cannot be modified or cancelled because payments have been recorded against it.'**
   String get purchaseHasPayments;
 
   /// No description provided for @saleDeleted.
@@ -2849,7 +2849,7 @@ abstract class AppLocalizations {
   /// No description provided for @revenueThisMonth.
   ///
   /// In en, this message translates to:
-  /// **'Revenue this month'**
+  /// **'Revenue excl. VAT this month'**
   String get revenueThisMonth;
 
   /// No description provided for @downloadPdfReport.
@@ -3233,7 +3233,7 @@ abstract class AppLocalizations {
   /// No description provided for @statInvoiced.
   ///
   /// In en, this message translates to:
-  /// **'Invoiced'**
+  /// **'Invoiced · incl. VAT'**
   String get statInvoiced;
 
   /// No description provided for @statPurchased.
@@ -3245,7 +3245,7 @@ abstract class AppLocalizations {
   /// No description provided for @toCollect.
   ///
   /// In en, this message translates to:
-  /// **'To collect'**
+  /// **'To collect · incl. VAT'**
   String get toCollect;
 
   /// No description provided for @issuedOn.
@@ -3299,7 +3299,7 @@ abstract class AppLocalizations {
   /// No description provided for @netPosition.
   ///
   /// In en, this message translates to:
-  /// **'Net position'**
+  /// **'Net position · incl. VAT'**
   String get netPosition;
 
   /// No description provided for @needsAttention.
@@ -3341,7 +3341,7 @@ abstract class AppLocalizations {
   /// No description provided for @revenueTrendLabel.
   ///
   /// In en, this message translates to:
-  /// **'Revenue trend, {amount} in this period'**
+  /// **'Revenue excl. VAT trend, {amount} in this period'**
   String revenueTrendLabel(String amount);
 
   /// No description provided for @greetingWithName.
@@ -3559,6 +3559,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'oldest first'**
   String get sortOldestFirst;
+
+  /// No description provided for @reasonOwesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes {amount} · {overdue} overdue, {days, plural, =1{1 day late} other{{days} days late}}'**
+  String reasonOwesOverdue(String amount, String overdue, int days);
+
+  /// No description provided for @reasonOwesNotDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes {amount} · not due yet'**
+  String reasonOwesNotDue(String amount);
+
+  /// No description provided for @alreadyCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is already cancelled.'**
+  String get alreadyCancelled;
+
+  /// No description provided for @cancelSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel sale'**
+  String get cancelSale;
+
+  /// No description provided for @cancelSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {number}?'**
+  String cancelSaleTitle(String number);
+
+  /// No description provided for @cancelSaleMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice stays on record with its number and is marked Cancelled. A credit note is issued and the stock comes back.'**
+  String get cancelSaleMessage;
+
+  /// No description provided for @cancelReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (required)'**
+  String get cancelReasonLabel;
+
+  /// No description provided for @cancelReasonRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a reason'**
+  String get cancelReasonRequired;
+
+  /// No description provided for @keepSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the sale'**
+  String get keepSale;
+
+  /// No description provided for @saleCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale cancelled · credit note {number}'**
+  String saleCancelled(String number);
+
+  /// No description provided for @creditNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note'**
+  String get creditNote;
+
+  /// No description provided for @cancelReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get cancelReason;
+
+  /// No description provided for @cancelPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel purchase'**
+  String get cancelPurchase;
+
+  /// No description provided for @cancelPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {number}?'**
+  String cancelPurchaseTitle(String number);
+
+  /// No description provided for @cancelPurchaseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The order stays on record with its number and is marked Cancelled. Goods already received leave the stock again.'**
+  String get cancelPurchaseMessage;
+
+  /// No description provided for @keepPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the purchase'**
+  String get keepPurchase;
+
+  /// No description provided for @purchaseCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase cancelled'**
+  String get purchaseCancelled;
+
+  /// No description provided for @movementReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get movementReturn;
+
+  /// No description provided for @toCollectShort.
+  ///
+  /// In en, this message translates to:
+  /// **'To collect'**
+  String get toCollectShort;
+
+  /// No description provided for @inclVat.
+  ///
+  /// In en, this message translates to:
+  /// **'incl. VAT'**
+  String get inclVat;
+
+  /// No description provided for @movementReturnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Return · {number} cancelled'**
+  String movementReturnNote(String number);
+
+  /// No description provided for @saleCancelledAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale cancelled'**
+  String get saleCancelledAction;
 
   /// No description provided for @sortOldestSaleFirst.
   ///
@@ -4049,13 +4181,13 @@ abstract class AppLocalizations {
   /// No description provided for @revenueLastDays.
   ///
   /// In en, this message translates to:
-  /// **'Revenue · last {days} days'**
+  /// **'Revenue excl. VAT · last {days} days'**
   String revenueLastDays(int days);
 
   /// No description provided for @revenueLast12Months.
   ///
   /// In en, this message translates to:
-  /// **'Revenue · last 12 months'**
+  /// **'Revenue excl. VAT · last 12 months'**
   String get revenueLast12Months;
 
   /// No description provided for @vsPreviousDays.

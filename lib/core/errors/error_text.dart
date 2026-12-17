@@ -73,6 +73,13 @@ String errorText(String? code, AppLocalizations l10n) {
       return l10n.supplierInUse;
     case 'WAREHOUSE_IN_USE':
       return l10n.warehouseInUse;
+    case 'REASON_REQUIRED':
+      return l10n.cancelReasonRequired;
+    case 'ALREADY_CANCELLED':
+    case 'SALE_CANCELLED':
+    case 'PURCHASE_CANCELLED':
+    case 'DOCUMENT_CANCELLED':
+      return l10n.alreadyCancelled;
     case 'SALE_HAS_PAYMENTS':
       return l10n.saleHasPayments;
     case 'PURCHASE_HAS_PAYMENTS':

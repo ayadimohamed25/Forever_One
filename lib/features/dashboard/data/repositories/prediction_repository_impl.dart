@@ -72,6 +72,8 @@ class PredictionRepositoryImpl {
           neverPurchased: _b(m['never_purchased']),
           overCreditLimit: _b(m['over_credit_limit']),
           overdueCount: _i(m['overdue_count']),
+          overdueAmount: _d(m['overdue_amount']),
+          daysLate: _i(m['days_late']),
           score: _i(m['score']),
         );
       }).toList());

@@ -44,7 +44,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get revenue => 'Revenue';
+  String get revenue => 'Revenue excl. VAT';
 
   @override
   String get receivables => 'Receivables';
@@ -812,7 +812,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get salesThisMonth => 'Sales this month';
 
   @override
-  String get revenueTrend => 'Revenue (last 30 days)';
+  String get revenueTrend => 'Revenue excl. VAT (last 30 days)';
 
   @override
   String get topProducts => 'Top products';
@@ -1048,11 +1048,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saleHasPayments =>
-      'This sale cannot be modified or deleted because payments have been recorded against it.';
+      'This sale cannot be modified or cancelled because payments have been recorded against it.';
 
   @override
   String get purchaseHasPayments =>
-      'This purchase cannot be modified or deleted because payments have been recorded against it.';
+      'This purchase cannot be modified or cancelled because payments have been recorded against it.';
 
   @override
   String get saleDeleted => 'Sale deleted';
@@ -1532,7 +1532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get revenueThisMonth => 'Revenue this month';
+  String get revenueThisMonth => 'Revenue excl. VAT this month';
 
   @override
   String get downloadPdfReport => 'Download PDF report';
@@ -1740,13 +1740,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openProfile => 'Open my profile';
 
   @override
-  String get statInvoiced => 'Invoiced';
+  String get statInvoiced => 'Invoiced · incl. VAT';
 
   @override
   String get statPurchased => 'Purchased';
 
   @override
-  String get toCollect => 'To collect';
+  String get toCollect => 'To collect · incl. VAT';
 
   @override
   String issuedOn(String date) {
@@ -1775,7 +1775,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get previousPeriod => 'Previous period';
 
   @override
-  String get netPosition => 'Net position';
+  String get netPosition => 'Net position · incl. VAT';
 
   @override
   String get needsAttention => 'Needs attention';
@@ -1815,7 +1815,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String revenueTrendLabel(String amount) {
-    return 'Revenue trend, $amount in this period';
+    return 'Revenue excl. VAT trend, $amount in this period';
   }
 
   @override
@@ -1956,6 +1956,92 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortOldestFirst => 'oldest first';
+
+  @override
+  String reasonOwesOverdue(String amount, String overdue, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return 'Owes $amount · $overdue overdue, $_temp0';
+  }
+
+  @override
+  String reasonOwesNotDue(String amount) {
+    return 'Owes $amount · not due yet';
+  }
+
+  @override
+  String get alreadyCancelled => 'This document is already cancelled.';
+
+  @override
+  String get cancelSale => 'Cancel sale';
+
+  @override
+  String cancelSaleTitle(String number) {
+    return 'Cancel $number?';
+  }
+
+  @override
+  String get cancelSaleMessage =>
+      'The invoice stays on record with its number and is marked Cancelled. A credit note is issued and the stock comes back.';
+
+  @override
+  String get cancelReasonLabel => 'Reason (required)';
+
+  @override
+  String get cancelReasonRequired => 'Enter a reason';
+
+  @override
+  String get keepSale => 'Keep the sale';
+
+  @override
+  String saleCancelled(String number) {
+    return 'Sale cancelled · credit note $number';
+  }
+
+  @override
+  String get creditNote => 'Credit note';
+
+  @override
+  String get cancelReason => 'Reason';
+
+  @override
+  String get cancelPurchase => 'Cancel purchase';
+
+  @override
+  String cancelPurchaseTitle(String number) {
+    return 'Cancel $number?';
+  }
+
+  @override
+  String get cancelPurchaseMessage =>
+      'The order stays on record with its number and is marked Cancelled. Goods already received leave the stock again.';
+
+  @override
+  String get keepPurchase => 'Keep the purchase';
+
+  @override
+  String get purchaseCancelled => 'Purchase cancelled';
+
+  @override
+  String get movementReturn => 'Return';
+
+  @override
+  String get toCollectShort => 'To collect';
+
+  @override
+  String get inclVat => 'incl. VAT';
+
+  @override
+  String movementReturnNote(String number) {
+    return 'Return · $number cancelled';
+  }
+
+  @override
+  String get saleCancelledAction => 'Sale cancelled';
 
   @override
   String get sortOldestSaleFirst => 'Oldest sale first';
@@ -2307,11 +2393,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String revenueLastDays(int days) {
-    return 'Revenue · last $days days';
+    return 'Revenue excl. VAT · last $days days';
   }
 
   @override
-  String get revenueLast12Months => 'Revenue · last 12 months';
+  String get revenueLast12Months => 'Revenue excl. VAT · last 12 months';
 
   @override
   String vsPreviousDays(int days) {

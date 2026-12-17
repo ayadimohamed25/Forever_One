@@ -30,6 +30,7 @@ Color? productCategoryColor(ProductEntity p) {
 /// In, Out, Transfer or Correction as a pill (web tables).
 Widget movementBadge(String type, AppLocalizations l10n) => switch (type) {
   'in' => AppBadge(label: l10n.stockIn, tone: BadgeTone.success),
+  'return' => AppBadge(label: l10n.movementReturn, tone: BadgeTone.success),
   'out' => AppBadge(label: l10n.stockOut, tone: BadgeTone.danger),
   'transfer' => AppBadge(label: l10n.transfer, tone: BadgeTone.info),
   _ => AppBadge(label: l10n.correction, tone: BadgeTone.warning),
@@ -327,6 +328,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                                   h.note!,
                                   sale: l10n.movementFromSale,
                                   purchase: l10n.movementFromPurchase,
+                          returned: (n) => l10n.movementReturnNote(n),
                                 ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -538,6 +540,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
   }) {
     final (String name, IconData icon) = switch (h.type) {
       'in' => (l10n.stockIn, Icons.south_west),
+      'return' => (l10n.movementReturn, Icons.undo),
       'out' => (l10n.stockOut, Icons.north_east),
       'transfer' => (l10n.transfer, Icons.swap_horiz),
       _ => (l10n.correction, Icons.tune),
@@ -594,6 +597,7 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                       h.note!,
                       sale: l10n.movementFromSale,
                       purchase: l10n.movementFromPurchase,
+                          returned: (n) => l10n.movementReturnNote(n),
                     ),
                     style: AppTheme.font(
                       size: 14,
