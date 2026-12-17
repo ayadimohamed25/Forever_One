@@ -79,7 +79,9 @@ final List<AppDestination> appDestinations = [
     route: '/warehouses',
     icon: Icons.warehouse_outlined,
     label: (l) => l.warehouses,
-    permission: 'view_warehouses',
+    // The warehouse pages show contents and value: a role that only picks a
+    // warehouse in New sale (view_warehouses) does not get them.
+    permission: 'view_warehouse_stock',
     group: NavGroup.inventory,
     navOrder: 2,
   ),

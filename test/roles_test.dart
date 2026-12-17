@@ -21,11 +21,19 @@ import 'support/roles.dart';
 
 /// Every GET answers an empty list / object, so pages show their empty state.
 class _Empty implements HttpClientAdapter {
+  _Empty({this.lists = const {}});
+
+  /// Answers for given paths (the rest is empty).
+  final Map<String, String> lists;
+
   @override
   Future<ResponseBody> fetch(RequestOptions options,
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final path = options.uri.path;
-    final body = path.endsWith('/dashboard') || path.endsWith('/profile')
+    final listed = lists.entries.where((e) => path.endsWith(e.key));
+    final body = listed.isNotEmpty
+        ? listed.first.value
+        : path.endsWith('/dashboard') || path.endsWith('/profile')
         ? '{}'
         : path.endsWith('/notifications')
             ? '{"count":0,"items":[]}'
@@ -41,12 +49,12 @@ class _Empty implements HttpClientAdapter {
 
 Future<ProviderContainer> _open(
     WidgetTester tester, UserEntity user, String location,
-    {Size size = const Size(412, 915)}) async {
+    {Size size = const Size(412, 915), Map<String, String> lists = const {}}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   FlutterSecureStorage.setMockInitialValues({});
-  final client = ApiClient()..dio.httpClientAdapter = _Empty();
+  final client = ApiClient()..dio.httpClientAdapter = _Empty(lists: lists);
   await tester.pumpWidget(ProviderScope(
     overrides: [apiClientProvider.overrideWithValue(client), signedInAs(user)],
     child: const MyApp(),
@@ -210,6 +218,36 @@ void main() {
       await _settle(tester);
       expect(_location(c), noAccessRoute);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('New sale', () {
+    const data = {
+      '/warehouses': '[{"id":"w1","name":"Dépôt Principal","is_active":1}]',
+      '/customers': '[{"id":"c1","name":"Café Majestic"}]',
+      '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"19","is_active":1,"current_stock":50}]',
+    };
+
+    testWidgets('the sales rep gets the warehouse and can fill the sale',
+        (tester) async {
+      await _open(tester, salesRep, '/sales/new', lists: data);
+      expect(find.text('Dépôt Principal'), findsOneWidget);
+      expect(find.text('Select a warehouse'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the stock manager cannot open it', (tester) async {
+      final c = await _open(tester, stockManager, '/sales/new', lists: data);
+      expect(_location(c), noAccessRoute);
+      expect(find.text("You don't have access to this page"), findsOneWidget);
+    });
+
+    test('the sales rep has the warehouse names but not the warehouse pages',
+        () {
+      expect(salesRep.can('view_warehouses'), isTrue);
+      expect(salesRep.can('manage_warehouses'), isFalse);
+      expect(navItems(NavGroup.inventory, salesRep).map((d) => d.route),
+          isNot(contains('/warehouses')));
     });
   });
 

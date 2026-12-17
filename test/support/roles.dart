@@ -12,7 +12,7 @@ class _MockRepo extends Mock implements AuthRepository {}
 const stockManagerPermissions = [
   'view_dashboard',
   'view_products', 'manage_products',
-  'view_warehouses', 'manage_warehouses',
+  'view_warehouses', 'view_warehouse_stock', 'manage_warehouses',
   'view_stock', 'manage_stock',
   'view_suppliers',
   'view_purchases', 'manage_purchases',
@@ -25,6 +25,7 @@ const salesRepPermissions = [
   'view_customers', 'manage_customers',
   'view_sales', 'manage_sales',
   'view_products', 'view_stock',
+  'view_warehouses', // names only, to pick where a sale leaves from
   'view_payments', 'manage_payments',
   'use_ai', 'view_insights',
 ];
@@ -35,7 +36,8 @@ const allPermissions = [
   'view_customers', 'manage_customers', 'view_suppliers', 'manage_suppliers',
   'view_sales', 'manage_sales', 'view_purchases', 'manage_purchases',
   'view_payments', 'manage_payments', 'view_products', 'manage_products',
-  'view_warehouses', 'manage_warehouses', 'view_stock', 'manage_stock',
+  'view_warehouses', 'view_warehouse_stock', 'manage_warehouses',
+  'view_stock', 'manage_stock',
   'scan_documents', 'use_ai', 'view_insights',
 ];
 
