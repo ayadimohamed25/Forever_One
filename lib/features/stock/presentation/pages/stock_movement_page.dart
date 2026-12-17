@@ -284,6 +284,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
   @override
   Widget build(BuildContext context) {
     final desktop = isDesktopLayout(context);
+    final tabRoot = AppTabRootScope.isActive(context);
     final l10n = AppLocalizations.of(context)!;
     final products = ref
         .watch(productListProvider)
@@ -417,7 +418,11 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppDetailTopBar(title: l10n.stockMovement),
+      // As a bottom-bar tab (a stock manager's) it is a main screen, with the
+      // menu button and the title in the page; pushed from elsewhere it has Back.
+      appBar: tabRoot
+          ? const AppMainTopBar()
+          : AppDetailTopBar(title: l10n.stockMovement),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         behavior: HitTestBehavior.translucent,
@@ -434,7 +439,16 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
                 24,
               ),
               children: [
-                AppSectionLabel(l10n.movementType, first: true),
+                if (tabRoot)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                    child: Semantics(
+                      header: true,
+                      child: Text(l10n.stockMovement,
+                          style: AppTheme.heading(size: 30, height: 1.2)),
+                    ),
+                  ),
+                AppSectionLabel(l10n.movementType, first: tabRoot ? false : true),
                 typeTiles,
                 AppSectionLabel(l10n.details),
                 AppFormCard(children: fields),

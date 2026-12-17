@@ -20,6 +20,7 @@ import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   const ProductsPage({super.key});
@@ -247,6 +248,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         );
       },
     ),
+    // The default supplier is for the roles that see suppliers.
+    if (ref.can('view_suppliers'))
     AppTableColumn(
       label: l10n.supplier,
       // Web: still there beside the detail panel (Stitch).
@@ -312,6 +315,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       cell: (p) =>
           AppCellText('${p.vatRate.toStringAsFixed(0)}%', numeric: true),
     ),
+    if (ref.can('manage_products'))
     AppTableColumn(
       label: l10n.colMargin,
       numeric: true,
@@ -396,8 +400,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               color: AppColors.stock,
               // The web sidebar has Categories; the page's action is New.
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_products'))
                   AppHeaderAddButton(onPressed: _create, label: l10n.newProduct)
+                else if (isDesktopLayout(context))
+                  const SizedBox.shrink()
                 else
                   AppHeaderAction(
                     icon: Icons.category_outlined,
@@ -426,7 +432,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         : Icons.inventory_2_outlined,
                     title: state.hasSearched ? l10n.noResults : l10n.noProducts,
                     subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-                    actionLabel: state.hasSearched ? null : l10n.product,
+                    actionLabel: state.hasSearched || !ref.can('manage_products')
+                        ? null
+                        : l10n.product,
                     onAction: _create,
                   )
                 : RefreshIndicator(
@@ -466,7 +474,9 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       // the rest by quantity.
                       initialSortColumn: 2,
                       onRowTap: _openDetail,
-                      rowMenu: (p) => _rowMenu(p, l10n),
+                      rowMenu: ref.can('manage_products')
+                          ? (p) => _rowMenu(p, l10n)
+                          : null,
                       searchText: (p) =>
                           '${p.name} ${p.sku ?? ''} ${p.barcode ?? ''} ${p.supplierName ?? ''}',
                       searchHint: l10n.searchByNameOrCode,
@@ -492,6 +502,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           value: '${state.products.length}',
                           tab: 0,
                         ),
+                        if (ref.can('manage_products'))
                         AppTableStat(
                           label: l10n.stockValue,
                           value: formatDT(
@@ -536,18 +547,23 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                                     .load(),
                               ),
                             ),
-                      onAdd: isDesktopLayout(context) ? null : _create,
+                      onAdd: isDesktopLayout(context) ||
+                              !ref.can('manage_products')
+                          ? null
+                          : _create,
                       addLabel: l10n.product,
                     ),
                   ),
           ),
         ],
       ),
-      floatingActionButton: AppAddFab(
+      floatingActionButton: ref.can('manage_products')
+          ? AppAddFab(
         compact: _fabCompact,
         onPressed: _create,
         label: l10n.newProduct,
-      ),
+          )
+          : null,
     );
   }
 }

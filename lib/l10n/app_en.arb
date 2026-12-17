@@ -810,5 +810,9 @@
   "alertsLateDeliveries": "{count, plural, =1{1 late delivery} other{{count} late deliveries}}",
   "alertsOverLimit": "{count, plural, =1{1 customer over credit limit} other{{count} customers over credit limit}}",
   "alertsSupplierBills": "{count, plural, =1{1 supplier bill due} other{{count} supplier bills due}}",
-  "alertsExpectedDeliveries": "{count, plural, =1{1 delivery expected} other{{count} deliveries expected}}"
+  "alertsExpectedDeliveries": "{count, plural, =1{1 delivery expected} other{{count} deliveries expected}}",
+  "noAccessTitle": "You don't have access to this page",
+  "noAccessBody": "Your role doesn't include this page. If you need it, ask an administrator.",
+  "backToHome": "Back to Home",
+  "tabMovements": "Movements"
 }

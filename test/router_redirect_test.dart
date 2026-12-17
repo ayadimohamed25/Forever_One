@@ -81,8 +81,11 @@ void main() {
       expect(_go(AuthStatus.authenticated, '/products', user: admin), isNull);
     });
 
-    test('a page without permission goes home', () {
-      expect(_go(AuthStatus.authenticated, '/audit', user: admin), '/dashboard');
+    test('a page without permission shows the no-access page', () {
+      expect(_go(AuthStatus.authenticated, '/audit', user: admin),
+          noAccessRoute);
+      // The no-access page itself never redirects (no loop).
+      expect(_go(AuthStatus.authenticated, noAccessRoute, user: admin), isNull);
     });
 
     test('profile is open to every signed-in user', () {
@@ -93,7 +96,7 @@ void main() {
     test('a user without the dashboard goes to their first allowed screen',
         () {
       expect(_go(AuthStatus.authenticated, '/dashboard', user: noDashboard),
-          '/sales');
+          noAccessRoute);
       expect(_go(AuthStatus.authenticated, '/login', user: noDashboard),
           '/sales');
     });

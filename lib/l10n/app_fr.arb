@@ -745,5 +745,9 @@
   "alertsLateDeliveries": "{count, plural, =1{1 livraison en retard} other{{count} livraisons en retard}}",
   "alertsOverLimit": "{count, plural, =1{1 client au-dessus du plafond} other{{count} clients au-dessus du plafond}}",
   "alertsSupplierBills": "{count, plural, =1{1 facture fournisseur à payer} other{{count} factures fournisseur à payer}}",
-  "alertsExpectedDeliveries": "{count, plural, =1{1 livraison attendue} other{{count} livraisons attendues}}"
+  "alertsExpectedDeliveries": "{count, plural, =1{1 livraison attendue} other{{count} livraisons attendues}}",
+  "noAccessTitle": "Vous n'avez pas accès à cette page",
+  "noAccessBody": "Votre rôle n'inclut pas cette page. Si vous en avez besoin, demandez à un administrateur.",
+  "backToHome": "Retour à l'accueil",
+  "tabMovements": "Mouvements"
 }

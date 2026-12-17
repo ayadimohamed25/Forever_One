@@ -9,6 +9,7 @@ import 'package:foreverone/features/dashboard/presentation/pages/dashboard_page.
 import 'package:foreverone/features/dashboard/presentation/providers/dashboard_provider.dart';
 import 'package:foreverone/features/dashboard/presentation/widgets/revenue_trend_chart.dart';
 import 'package:foreverone/l10n/app_localizations.dart';
+import 'support/roles.dart';
 
 Map<String, dynamic> _summary(int days, double perDay) => {
       'kpis': {
@@ -121,6 +122,10 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(ProviderScope(
         overrides: [
+          signedInAs(userWith('admin', const [
+            'view_dashboard', 'view_sales', 'view_customers', 'view_suppliers',
+            'view_products', 'manage_products',
+          ])),
           dashboardProvider
               .overrideWith((ref) => DashboardNotifier(_InstantDatasource())),
         ],

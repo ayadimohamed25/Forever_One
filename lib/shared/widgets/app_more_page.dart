@@ -55,7 +55,7 @@ class AppMorePage extends ConsumerWidget {
           semanticLabel: l10n.openProfile,
         ),
       for (final g in _groups)
-        if (navItems(g, user).where((d) => !tabRoutes.contains(d.route))
+        if (navItems(g, user).where((d) => !visibleTabs(user).contains(d.route))
             case final items when items.isNotEmpty)
           _Group(
             label: navGroupLabel(g, l10n),

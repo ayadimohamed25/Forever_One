@@ -1,0 +1,226 @@
+// What each role sees and can open, checked on the whole app (router, shell,
+// bottom bar, pages) with the permissions the backend gives the Stock manager
+// and the Sales rep. The backend's own checks stay: this is the UI side.
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:foreverone/core/network/api_client.dart';
+import 'package:foreverone/core/router/app_destinations.dart';
+import 'package:foreverone/core/router/app_router.dart';
+import 'package:foreverone/core/router/auth_redirect.dart';
+import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
+import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
+import 'package:foreverone/main.dart';
+import 'package:foreverone/shared/widgets/app_page_header.dart';
+
+import 'support/roles.dart';
+
+/// Every GET answers an empty list / object, so pages show their empty state.
+class _Empty implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final path = options.uri.path;
+    final body = path.endsWith('/dashboard') || path.endsWith('/profile')
+        ? '{}'
+        : path.endsWith('/notifications')
+            ? '{"count":0,"items":[]}'
+            : '[]';
+    return ResponseBody.fromString(body, 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<ProviderContainer> _open(
+    WidgetTester tester, UserEntity user, String location,
+    {Size size = const Size(412, 915)}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  FlutterSecureStorage.setMockInitialValues({});
+  final client = ApiClient()..dio.httpClientAdapter = _Empty();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [apiClientProvider.overrideWithValue(client), signedInAs(user)],
+    child: const MyApp(),
+  ));
+  await tester.pump();
+  final container = ProviderScope.containerOf(tester.element(find.byType(MyApp)));
+  container.read(routerProvider).go(location);
+  await _settle(tester);
+  return container;
+}
+
+/// Lets navigation and loads finish; loading skeletons never "settle".
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Set<String> _barLabels(WidgetTester tester) => {
+      for (final d in tester.widgetList<NavigationDestination>(
+          find.byType(NavigationDestination)))
+        d.label,
+    };
+
+String _location(ProviderContainer c) =>
+    c.read(routerProvider).routerDelegate.currentConfiguration.uri.toString();
+
+void main() {
+  final admin = userWith('admin', allPermissions);
+
+  group('Stock manager', () {
+    test('bottom bar is Home, Stock, Movements, More', () {
+      expect(visibleTabs(stockManager),
+          ['/dashboard', '/products', '/stock-movement', moreRoute]);
+    });
+
+    test('the menu lists only what the role may open', () {
+      final routes = {
+        for (final g in NavGroup.values)
+          for (final d in navItems(g, stockManager)) d.route,
+      };
+      expect(routes, {
+        '/dashboard', '/products', '/categories', '/warehouses',
+        '/stock-movement', '/suppliers', '/purchases', '/ai', '/insights',
+        '/scan', '/profile',
+      });
+    });
+
+    test('pages of other roles show no-access, forms need the manage right',
+        () {
+      String? go(String l) => computeRedirect(
+          status: AuthStatus.authenticated,
+          user: stockManager,
+          location: Uri.parse(l));
+      for (final l in [
+        '/sales', '/sales/new', '/customers', '/customers/abc',
+        '/users', '/audit', '/purchases/abc/payment', '/suppliers/new',
+        '/suppliers/abc/edit',
+      ]) {
+        expect(go(l), noAccessRoute, reason: l);
+      }
+      for (final l in [
+        '/dashboard', '/products', '/products/new', '/products/abc/movement',
+        '/purchases/new', '/purchases/abc/edit', '/suppliers', '/suppliers/abc',
+        '/warehouses/new', '/categories/new', '/stock-movement', '/profile',
+        '/profile/edit', '/notifications', '/ai', '/insights', '/scan',
+      ]) {
+        expect(go(l), isNull, reason: l);
+      }
+    });
+
+    testWidgets('phone: bar adapts and Sales is a clean no-access page',
+        (tester) async {
+      final c = await _open(tester, stockManager, '/dashboard');
+      expect(_barLabels(tester), {'Home', 'Stock', 'Movements', 'More'});
+      // Home has no revenue, customers or report.
+      expect(find.text('PDF report'), findsNothing);
+      expect(find.text('New sale'), findsNothing);
+      expect(find.text('Record movement'), findsWidgets);
+
+      c.read(routerProvider).go('/sales');
+      await _settle(tester);
+      expect(_location(c), noAccessRoute);
+      expect(find.text("You don't have access to this page"), findsOneWidget);
+      expect(find.text('Back to Home'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('phone: Suppliers is read-only, Products can add',
+        (tester) async {
+      final c = await _open(tester, stockManager, '/suppliers');
+      expect(find.byType(AppAddFab), findsNothing);
+      c.read(routerProvider).go('/products');
+      await _settle(tester);
+      expect(find.byType(AppAddFab), findsOneWidget);
+    });
+
+    testWidgets('web: sidebar has no Sales, Customers or Users',
+        (tester) async {
+      await _open(tester, stockManager, '/dashboard',
+          size: const Size(1440, 900));
+      for (final hidden in ['Sales', 'Customers', 'Users', 'Audit log']) {
+        expect(find.text(hidden), findsNothing, reason: hidden);
+      }
+      expect(find.text('Purchases'), findsWidgets);
+    });
+  });
+
+  group('Sales rep', () {
+    test('bottom bar is Home, Sales, Stock, Customers, More', () {
+      expect(visibleTabs(salesRep),
+          ['/dashboard', '/sales', '/products', '/customers', moreRoute]);
+    });
+
+    test('the menu lists only what the role may open', () {
+      final routes = {
+        for (final g in NavGroup.values)
+          for (final d in navItems(g, salesRep)) d.route,
+      };
+      expect(routes, {
+        '/dashboard', '/sales', '/customers', '/products', '/categories',
+        '/ai', '/insights', '/profile',
+      });
+    });
+
+    test('purchasing, movements, scan and admin pages show no-access', () {
+      String? go(String l) => computeRedirect(
+          status: AuthStatus.authenticated,
+          user: salesRep,
+          location: Uri.parse(l));
+      for (final l in [
+        '/purchases', '/suppliers', '/warehouses', '/stock-movement',
+        '/products/abc/movement', '/products/new', '/products/abc/edit',
+        '/categories/new', '/scan', '/users', '/audit',
+      ]) {
+        expect(go(l), noAccessRoute, reason: l);
+      }
+      for (final l in [
+        '/sales', '/sales/new', '/sales/abc/payment', '/customers/new',
+        '/customers/abc/edit', '/products', '/products/abc', '/categories',
+      ]) {
+        expect(go(l), isNull, reason: l);
+      }
+    });
+
+    testWidgets('phone: bar, no report, add buttons only where allowed',
+        (tester) async {
+      final c = await _open(tester, salesRep, '/dashboard');
+      expect(_barLabels(tester), {'Home', 'Sales', 'Stock', 'Customers', 'More'});
+      expect(find.text('Record movement'), findsNothing);
+
+      c.read(routerProvider).go('/sales');
+      await _settle(tester);
+      expect(find.byType(AppAddFab), findsOneWidget);
+
+      c.read(routerProvider).go('/products');
+      await _settle(tester);
+      expect(find.byType(AppAddFab), findsNothing);
+
+      c.read(routerProvider).go('/purchases');
+      await _settle(tester);
+      expect(_location(c), noAccessRoute);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Admin keeps everything', () {
+    test('bar is Home, Sales, Stock, Customers, More; Movements is in More',
+        () {
+      expect(visibleTabs(admin),
+          ['/dashboard', '/sales', '/products', '/customers', moreRoute]);
+      expect(
+          navItems(NavGroup.inventory, admin).map((d) => d.route),
+          containsAll(['/stock-movement', '/warehouses']));
+    });
+  });
+}

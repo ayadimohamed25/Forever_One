@@ -22,6 +22,7 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/customer_detail_page.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// Everything about one customer, shared by the side panel (wide list) and
 /// the full detail page (phones), so there is one way to show a customer.
@@ -83,6 +84,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     CustomerEntity c,
     AppLocalizations l10n,
   ) async {
+    if (!ref.can('manage_payments')) return;
     await openScreen(context, '/sales/${s.id}/payment', (_) => PaymentPage(
           saleId: s.id,
           party: c.name,
@@ -131,7 +133,8 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
         label: l10n.emailAction,
         onTap: () => _launch(Uri(scheme: 'mailto', path: c.email)),
       ),
-    (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(c)),
+    if (ref.can('manage_customers'))
+      (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(c)),
   ];
 
   Widget _invoiceTable(
@@ -451,7 +454,8 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
               label: l10n.emailAction,
               onTap: () => _launch(Uri(scheme: 'mailto', path: c.email)),
             ),
-          (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(c)),
+          if (ref.can('manage_customers'))
+      (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(c)),
         ],
       ),
       Row(

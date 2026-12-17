@@ -15,6 +15,8 @@ import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/notification_provider.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../../core/router/app_destinations.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// Opens the Notifications screen.
 Future<void> openNotifications(BuildContext context) =>
@@ -100,6 +102,11 @@ Future<void> openNotificationItem(
     default:
       return;
   }
+  // Never open a page the role cannot use (the server already leaves such
+  // alerts out; this keeps a stale one from landing on a refusal).
+  final need = permissionFor(location);
+  final user = ProviderScope.containerOf(context).read(authNotifierProvider).user;
+  if (need != null && !(user?.can(need) ?? false)) return;
   await openScreen<void>(context, location, (_) => page);
 }
 

@@ -2489,4 +2489,17 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get noAccessTitle => 'You don\'t have access to this page';
+
+  @override
+  String get noAccessBody =>
+      'Your role doesn\'t include this page. If you need it, ask an administrator.';
+
+  @override
+  String get backToHome => 'Back to Home';
+
+  @override
+  String get tabMovements => 'Movements';
 }

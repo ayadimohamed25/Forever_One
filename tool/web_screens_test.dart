@@ -32,6 +32,7 @@ import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
 import 'package:foreverone/shared/widgets/app_logo.dart';
+import 'package:foreverone/shared/widgets/app_shell.dart' show AppBreakpoints;
 import 'package:foreverone/shared/widgets/app_widgets.dart';
 // ignore: depend_on_referenced_packages
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
@@ -39,8 +40,17 @@ import 'package:foreverone/core/router/screen_routes.dart';
 
 const _backend = 'C:/xampp/htdocs/forever-one-backend';
 const _php = 'C:/xampp/php/php.exe';
-const _fixtures = 'test/fixtures/web';
-const _out = 'docs/screens_check/web';
+// ROLE=stock or ROLE=sales: the same pages as that role (its own data and
+// permissions, from the local database), into docs/screens_check/roles_check/.
+const _role = String.fromEnvironment('ROLE');
+const _roleEmails = {
+  'stock': 'stock@elbaraka.tn',
+  'sales': 'ventes@elbaraka.tn',
+};
+final _fixtures = _role.isEmpty ? 'test/fixtures/web' : 'test/fixtures/web_$_role';
+final _out = _role.isEmpty
+    ? 'docs/screens_check/web'
+    : 'docs/screens_check/roles_check/$_role';
 const _only = String.fromEnvironment('ONLY');
 const _lang = String.fromEnvironment('LANG', defaultValue: 'en');
 const _widths = String.fromEnvironment('WIDTHS', defaultValue: '1440,1280');
@@ -108,6 +118,7 @@ String _read(String path, String query) {
   final r = Process.runSync(
     _php,
     ['tool/fetch_fixture.php', _backend, path, query],
+    environment: {if (_role.isNotEmpty) 'FIXTURE_EMAIL': _roleEmails[_role]!},
     stdoutEncoding: utf8,
     stderrEncoding: utf8,
   );
@@ -115,9 +126,14 @@ String _read(String path, String query) {
     stderr.writeln('fixture $path?$query: ${r.stderr}${r.stdout}');
     return '{}';
   }
+  // A list the role may not read: the app gets what it would get (nothing).
+  final out = (r.stdout as String).contains('"error":"FORBIDDEN"') &&
+          path == '/warehouses'
+      ? '[]'
+      : r.stdout as String;
   file.createSync(recursive: true);
-  file.writeAsStringSync(r.stdout as String);
-  return r.stdout as String;
+  file.writeAsStringSync(out);
+  return out;
 }
 
 String _first(String list) {
@@ -533,12 +549,65 @@ final _shots = <_Shot>[
   }),
 ];
 
+/// The pages each role can reach, and one the role cannot (opened by its
+/// address). Phone widths show the bottom bar on its tab pages.
+final _roleShots = <String, List<_Shot>>{
+  'stock': [
+    const _Shot('01_home', '/dashboard', height: 1500),
+    _Shot('02_drawer', '/dashboard', then: (t) => _tap(t, _tip('Open menu'))),
+    const _Shot('03_more', '/more', height: 1100),
+    const _Shot('04_stock', '/products'),
+    const _Shot('05_product', '/products/:products', height: 1200),
+    const _Shot('06_movements', '/stock-movement', height: 1300),
+    const _Shot('07_categories', '/categories'),
+    const _Shot('08_warehouses', '/warehouses'),
+    const _Shot('09_suppliers', '/suppliers'),
+    const _Shot('10_supplier', '/suppliers/:suppliers', height: 1200),
+    const _Shot('11_purchases', '/purchases'),
+    const _Shot('12_new_purchase', '/purchases/new', height: 1300),
+    const _Shot('13_notifications', '/notifications', height: 1100),
+    const _Shot('14_copilot', '/ai'),
+    const _Shot('15_insights', '/insights'),
+    const _Shot('16_scanner', '/scan'),
+    const _Shot('17_profile', '/profile'),
+    const _Shot('18_no_access_sales', '/sales'),
+    const _Shot('19_no_access_customers', '/customers/new'),
+    const _Shot('20_no_access_users', '/users'),
+  ],
+  'sales': [
+    const _Shot('01_home', '/dashboard', height: 1500),
+    _Shot('02_drawer', '/dashboard', then: (t) => _tap(t, _tip('Open menu'))),
+    const _Shot('03_more', '/more', height: 1100),
+    const _Shot('04_sales', '/sales'),
+    const _Shot('05_sale', '/sales/:sales', height: 1200),
+    const _Shot('06_new_sale', '/sales/new', height: 1300),
+    const _Shot('07_customers', '/customers'),
+    const _Shot('08_customer', '/customers/:customers', height: 1200),
+    const _Shot('09_stock', '/products'),
+    const _Shot('10_product', '/products/:products', height: 1200),
+    const _Shot('11_categories', '/categories'),
+    const _Shot('12_notifications', '/notifications', height: 1100),
+    const _Shot('13_copilot', '/ai'),
+    const _Shot('14_insights', '/insights'),
+    const _Shot('15_profile', '/profile'),
+    const _Shot('16_no_access_purchases', '/purchases'),
+    const _Shot('17_no_access_suppliers', '/suppliers'),
+    const _Shot('18_no_access_movements', '/stock-movement'),
+    const _Shot('19_no_access_scan', '/scan'),
+    const _Shot('20_no_access_new_product', '/products/new'),
+  ],
+};
+
 void main() {
   setUpAll(_loadFonts);
 
   for (final width in _widths.split(',').map(double.parse)) {
-    for (final shot in _shots) {
+    for (final shot in _role.isEmpty ? _shots : _roleShots[_role]!) {
       if (_only.isNotEmpty && !_only.split(',').any(shot.name.contains)) {
+        continue;
+      }
+      // The menu button is the phone's; the web has the sidebar.
+      if (shot.name.contains('drawer') && width >= AppBreakpoints.desktop) {
         continue;
       }
       testWidgets('${shot.name} at ${width.toInt()}', (tester) async {

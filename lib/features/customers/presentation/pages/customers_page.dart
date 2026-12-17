@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/customer_detail_body.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class CustomersPage extends ConsumerStatefulWidget {
   const CustomersPage({super.key});
@@ -250,7 +251,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               icon: Icons.people_outline,
               color: AppColors.finance,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_customers'))
                   AppHeaderAddButton(
                     onPressed: _create,
                     label: l10n.newCustomer,
@@ -271,7 +272,9 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
               icon: state.hasSearched ? Icons.search_off : Icons.people_outline,
               title: state.hasSearched ? l10n.noResults : l10n.noCustomers,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.newCustomer,
+              actionLabel: state.hasSearched || !ref.can('manage_customers')
+                  ? null
+                  : l10n.newCustomer,
               onAction: _create,
             )
           : RefreshIndicator(
@@ -287,7 +290,7 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                 phoneTitle: l10n.customers,
                 phoneCount: l10n.customersCount(state.customers.length),
                 onRowTap: _openDetail,
-                rowMenu: (c) => _rowMenu(c, l10n),
+                rowMenu: ref.can('manage_customers') ? (c) => _rowMenu(c, l10n) : null,
                 searchText: (c) =>
                     '${c.name} ${c.phone ?? ''} ${c.email ?? ''}',
                 searchHint: l10n.searchCustomers,
@@ -353,15 +356,19 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
                               ref.read(customerListProvider.notifier).load(),
                         ),
                       ),
-                onAdd: isDesktopLayout(context) ? null : _create,
+                onAdd: isDesktopLayout(context) || !ref.can('manage_customers')
+                    ? null
+                    : _create,
                 addLabel: l10n.newCustomer,
               ),
             ),
-      floatingActionButton: AppAddFab(
-        compact: _fabCompact,
-        onPressed: _create,
-        label: l10n.newCustomer,
-      ),
+      floatingActionButton: ref.can('manage_customers')
+          ? AppAddFab(
+              compact: _fabCompact,
+              onPressed: _create,
+              label: l10n.newCustomer,
+            )
+          : null,
     );
   }
 }

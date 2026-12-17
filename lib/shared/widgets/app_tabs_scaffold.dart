@@ -7,7 +7,7 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_shell.dart';
 
-/// The five main tabs (Home, Sales, Stock, Customers, More) as a bottom
+/// The main tabs (see [visibleTabs]: Home, Sales, Stock, Customers or Movements, More) as a bottom
 /// navigation bar on phones. Each tab is a StatefulShellRoute branch,
 /// so it keeps its state when you switch away and back. Tabs the user has no
 /// permission for are left out. From 840px the sidebar does this job, so
@@ -33,6 +33,7 @@ class AppTabsScaffold extends ConsumerWidget {
       (Icons.point_of_sale_outlined, Icons.point_of_sale),
       (Icons.inventory_2_outlined, Icons.inventory_2),
       (Icons.groups_outlined, Icons.groups),
+      (Icons.swap_horiz, Icons.swap_horiz),
       (Icons.more_horiz, Icons.more_horiz),
     ];
     final labels = [
@@ -40,12 +41,12 @@ class AppTabsScaffold extends ConsumerWidget {
       l10n.sales,
       l10n.tabStock,
       l10n.customers,
+      l10n.tabMovements,
       l10n.moreShort,
     ];
+    final shown = visibleTabs(user);
     for (var i = 0; i < tabRoutes.length; i++) {
-      // More has no destination entry: every signed-in user has it.
-      final d = destinationFor(tabRoutes[i]);
-      if (tabRoutes[i] == moreRoute || (d != null && d.allows(user))) {
+      if (shown.contains(tabRoutes[i])) {
         tabs.add((i, icons[i].$1, icons[i].$2, labels[i]));
       }
     }

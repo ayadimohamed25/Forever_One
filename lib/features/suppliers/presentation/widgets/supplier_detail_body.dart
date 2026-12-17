@@ -22,6 +22,7 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/supplier_detail_page.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// Everything about one supplier, shared by the side panel (wide list) and
 /// the full detail page (phones). [compact] = panel.
@@ -75,6 +76,7 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
     SupplierEntity s,
     AppLocalizations l10n,
   ) async {
+    if (!ref.can('manage_payments')) return;
     await openScreen(context, '/purchases/${p.id}/payment', (_) => PaymentPage(
           purchaseId: p.id,
           party: s.name,
@@ -116,7 +118,8 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
         label: l10n.emailAction,
         onTap: () => _launch(Uri(scheme: 'mailto', path: s.email)),
       ),
-    (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(s)),
+    if (ref.can('manage_suppliers'))
+      (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(s)),
   ];
 
   Widget _reliability(SupplierEntity s, AppLocalizations l10n) {
@@ -402,7 +405,8 @@ class _SupplierDetailBodyState extends ConsumerState<SupplierDetailBody> {
               label: l10n.emailAction,
               onTap: () => _launch(Uri(scheme: 'mailto', path: s.email)),
             ),
-          (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(s)),
+          if (ref.can('manage_suppliers'))
+      (icon: Icons.edit_outlined, label: l10n.edit, onTap: () => _edit(s)),
         ],
       ),
       Row(

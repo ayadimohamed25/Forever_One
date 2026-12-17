@@ -5,6 +5,7 @@
 // company's administrator, without signing in.
 //
 //   php tool/fetch_fixture.php <backend dir> <path, e.g. /sales> [query]
+//   FIXTURE_EMAIL=stock@elbaraka.tn php tool/fetch_fixture.php ...   (as that user)
 if (PHP_SAPI !== 'cli') exit(1);
 
 [$_, $backend, $path] = $argv;
@@ -28,16 +29,20 @@ if (!$handler) {
     exit(2);
 }
 
+// As the company's administrator, or as the user whose email is in
+// FIXTURE_EMAIL (the role screenshots: stock@elbaraka.tn, ventes@elbaraka.tn).
+$email = getenv('FIXTURE_EMAIL') ?: null;
 $stmt = App\Config\Database::connect()->prepare(
-    "SELECT u.id, u.tenant_id FROM users u JOIN tenants t ON t.id = u.tenant_id
-     WHERE t.name = ? AND u.role = 'admin' AND u.is_active = 1 ORDER BY u.email LIMIT 1"
+    "SELECT u.id, u.tenant_id, u.role FROM users u JOIN tenants t ON t.id = u.tenant_id
+     WHERE t.name = ? AND u.is_active = 1 AND " . ($email ? 'u.email = ?' : "u.role = 'admin'") . "
+     ORDER BY u.email LIMIT 1"
 );
-$stmt->execute(['Épicerie El Baraka']);
+$stmt->execute($email ? ['Épicerie El Baraka', $email] : ['Épicerie El Baraka']);
 $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 $GLOBALS['claims'] = [
     'user_id' => $admin['id'],
     'tenant_id' => $admin['tenant_id'],
-    'role' => 'admin',
+    'role' => $admin['role'],
 ];
 
 [$class, $method] = $handler;

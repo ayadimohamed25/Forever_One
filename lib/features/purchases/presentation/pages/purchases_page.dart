@@ -19,6 +19,7 @@ import '../../../../shared/widgets/app_side_panel.dart';
 import '../../domain/repositories/purchase_repository.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class PurchasesPage extends ConsumerStatefulWidget {
   const PurchasesPage({super.key, this.initialSelectedId});
@@ -53,37 +54,46 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
     );
-    final canPay = !row.isFullyPaid && row.status != 'cancelled';
+    final canPay = !row.isFullyPaid &&
+        row.status != 'cancelled' &&
+        ref.can('manage_payments');
+    final canManage = ref.can('manage_purchases');
     await openScreen(
       context,
       '/purchases/${row.id}',
       (_) => AppInvoicePage(
         title: row.displayNumber ?? l10n.purchase,
         body: _invoice(row, l10n, phone: true),
-        primary: row.isPending || canPay
+        primary: (row.isPending && canManage) || canPay
             ? FilledButton(
                 style: FilledButton.styleFrom(shape: shape),
                 onPressed: () {
                   nav.pop();
-                  row.isPending ? _receive(row, l10n) : _openPayment(row, l10n);
+                  row.isPending && canManage
+                      ? _receive(row, l10n)
+                      : _openPayment(row, l10n);
                 },
                 child: Text(
-                  row.isPending ? l10n.markAsReceived : l10n.recordThePayment,
+                  row.isPending && canManage
+                      ? l10n.markAsReceived
+                      : l10n.recordThePayment,
                 ),
               )
             : null,
-        secondary: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 50),
-            shape: shape,
-          ),
-          onPressed: () {
-            nav.pop();
-            _edit(row, l10n);
-          },
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
-        ),
+        secondary: !canManage
+            ? null
+            : OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: shape,
+                ),
+                onPressed: () {
+                  nav.pop();
+                  _edit(row, l10n);
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(l10n.edit),
+              ),
       ),
     );
     if (mounted) ref.read(purchaseListProvider.notifier).load();
@@ -132,7 +142,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
         actions: phone && !isDesktopLayout(context)
             ? const []
             : [
-                if (row.isPending)
+                if (row.isPending && ref.can('manage_purchases'))
                   FilledButton.icon(
                     onPressed: () {
                       if (phone) screenNavigator(context).pop();
@@ -141,7 +151,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     icon: const Icon(Icons.inventory_outlined, size: 18),
                     label: Text(l10n.markAsReceived),
                   ),
-                if (!row.isFullyPaid && row.status != 'cancelled')
+                if (!row.isFullyPaid &&
+                    row.status != 'cancelled' &&
+                    ref.can('manage_payments'))
                   (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
                     onPressed: () {
                       if (phone) screenNavigator(context).pop();
@@ -150,7 +162,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     icon: const Icon(Icons.payments_outlined, size: 18),
                     label: Text(l10n.recordThePayment),
                   ),
-                OutlinedButton.icon(
+                if (ref.can('manage_purchases'))
+                  OutlinedButton.icon(
                   onPressed: () {
                     if (phone) screenNavigator(context).pop();
                     _edit(row, l10n);
@@ -361,28 +374,31 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
   Widget _rowMenu(PurchaseEntity p, AppLocalizations l10n) => AppRowMenu(
     actions: [
-      if (p.isPending)
+      if (p.isPending && ref.can('manage_purchases'))
         AppMenuAction(
           label: l10n.markAsReceived,
           icon: Icons.inventory_outlined,
           onTap: () => _receive(p, l10n),
         ),
-      AppMenuAction(
-        label: l10n.payment,
-        icon: Icons.payments_outlined,
-        onTap: () => _openPayment(p, l10n),
-      ),
-      AppMenuAction(
-        label: l10n.edit,
-        icon: Icons.edit_outlined,
-        onTap: () => _edit(p, l10n),
-      ),
-      AppMenuAction(
-        label: l10n.delete,
-        icon: Icons.delete_outline,
-        destructive: true,
-        onTap: () => _delete(p, l10n),
-      ),
+      if (ref.can('manage_payments'))
+        AppMenuAction(
+          label: l10n.payment,
+          icon: Icons.payments_outlined,
+          onTap: () => _openPayment(p, l10n),
+        ),
+      if (ref.can('manage_purchases')) ...[
+        AppMenuAction(
+          label: l10n.edit,
+          icon: Icons.edit_outlined,
+          onTap: () => _edit(p, l10n),
+        ),
+        AppMenuAction(
+          label: l10n.delete,
+          icon: Icons.delete_outline,
+          destructive: true,
+          onTap: () => _delete(p, l10n),
+        ),
+      ],
     ],
   );
 
@@ -423,7 +439,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
               icon: Icons.shopping_cart_outlined,
               color: AppColors.purchases,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_purchases'))
                   AppHeaderAddButton(
                     onPressed: _create,
                     label: l10n.newPurchase,
@@ -467,7 +483,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 phoneLeading: (p) =>
                     AppAvatar(p.supplierName, size: 38, square: true),
                 onRowTap: (p) => _open(p, l10n),
-                rowMenu: (p) => _rowMenu(p, l10n),
+                rowMenu: ref.can('manage_purchases') || ref.can('manage_payments')
+                    ? (p) => _rowMenu(p, l10n)
+                    : null,
                 searchText: (p) => '${p.supplierName} ${p.displayNumber ?? ''}',
                 searchHint: l10n.searchPurchases,
                 tabs: AppTableFilter(
@@ -559,15 +577,19 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     ],
                   ),
                 ],
-                onAdd: isDesktopLayout(context) ? null : _create,
+                onAdd: isDesktopLayout(context) || !ref.can('manage_purchases')
+                    ? null
+                    : _create,
                 addLabel: l10n.newPurchase,
               ),
             ),
-      floatingActionButton: AppAddFab(
-        compact: _fabCompact,
-        onPressed: _create,
-        label: l10n.newPurchase,
-      ),
+      floatingActionButton: ref.can('manage_purchases')
+          ? AppAddFab(
+              compact: _fabCompact,
+              onPressed: _create,
+              label: l10n.newPurchase,
+            )
+          : null,
     );
   }
 }

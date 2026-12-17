@@ -31,18 +31,21 @@ class PredictionNotifier extends StateNotifier<PredictionState> {
   final PredictionRepositoryImpl repository;
   PredictionNotifier(this.repository) : super(const PredictionState());
 
-  Future<void> loadAll() async {
+  /// [customers] false for roles that do not see customers: the follow-up
+  /// list is customer data and is not requested.
+  Future<void> loadAll({bool customers = true}) async {
     state = const PredictionState(isLoading: true);
 
     final stockResult = await repository.getStockForecast();
     final dormantResult = await repository.getDormantProducts();
-    final customerResult = await repository.getCustomerScores();
+    final customerResult =
+        customers ? await repository.getCustomerScores() : null;
 
     state = PredictionState(
       stockForecast: stockResult.getOrElse(() => []),
       dormantProducts: dormantResult.getOrElse(() => []),
-      customerScores: customerResult.getOrElse(() => []),
-      error: stockResult.isLeft() || dormantResult.isLeft() || customerResult.isLeft()
+      customerScores: customerResult?.getOrElse(() => []) ?? [],
+      error: stockResult.isLeft() || dormantResult.isLeft() || (customerResult?.isLeft() ?? false)
           ? 'LOAD_FAILED'
           : null,
     );

@@ -2501,4 +2501,17 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get noAccessTitle => 'Vous n\'avez pas accès à cette page';
+
+  @override
+  String get noAccessBody =>
+      'Votre rôle n\'inclut pas cette page. Si vous en avez besoin, demandez à un administrateur.';
+
+  @override
+  String get backToHome => 'Retour à l\'accueil';
+
+  @override
+  String get tabMovements => 'Mouvements';
 }

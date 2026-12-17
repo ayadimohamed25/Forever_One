@@ -5,6 +5,9 @@ import 'app_destinations.dart';
 /// Routes anyone may open without signing in.
 const publicRoutes = {'/login', '/signup'};
 
+/// Shown to a signed-in user who opens a page their role does not include.
+const noAccessRoute = '/no-access';
+
 /// Shown while the stored session is being restored.
 const splashRoute = '/splash';
 
@@ -18,7 +21,7 @@ const splashRoute = '/splash';
 ///   unauthenticated /login, /signup     stay
 ///   authenticated   /login /signup      from (if allowed) or home
 ///                   /splash
-///   authenticated   no permission       home
+///   authenticated   no permission       `/no-access`
 ///   authenticated   allowed             stay
 String? computeRedirect({
   required AuthStatus status,
@@ -48,7 +51,10 @@ String? computeRedirect({
         if (from != null && _allowed(from, user)) return from;
         return homeFor(user);
       }
-      if (!_allowed(location.toString(), user)) return homeFor(user);
+      if (!_allowed(location.toString(), user)) {
+        // Not bounced to Home silently: a page says why (see NoAccessPage).
+        return path == noAccessRoute ? null : noAccessRoute;
+      }
       return null;
   }
 }
@@ -56,10 +62,11 @@ String? computeRedirect({
 bool _allowed(String target, UserEntity? user) {
   final path = Uri.parse(target).path;
   if (publicRoutes.contains(path) || path == splashRoute) return false;
-  final destination = destinationFor(target);
-  // Routes outside the destination list (none today) are open to any
-  // signed-in user; the backend still enforces permissions per endpoint.
-  return destination == null || destination.allows(user);
+  if (path == noAccessRoute) return true;
+  // Routes outside the destination list are open to any signed-in user; the
+  // backend still enforces permissions per endpoint.
+  final permission = permissionFor(target);
+  return permission == null || (user?.can(permission) ?? false);
 }
 
 String _withFrom(String target, Uri location) {

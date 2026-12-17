@@ -15,6 +15,7 @@ import 'category_form_page.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class CategoriesPage extends ConsumerStatefulWidget {
   const CategoriesPage({super.key});
@@ -222,7 +223,7 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
               icon: Icons.category_outlined,
               color: AppColors.accent,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_products'))
                   AppHeaderAddButton(
                     onPressed: () => _openForm(),
                     label: l10n.newCategory,
@@ -245,7 +246,9 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                   : Icons.category_outlined,
               title: state.hasSearched ? l10n.noResults : l10n.noCategories,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.category,
+              actionLabel: state.hasSearched || !ref.can('manage_products')
+                  ? null
+                  : l10n.category,
               onAction: () => _openForm(),
             )
           : RefreshIndicator(
@@ -257,18 +260,24 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                 rows: state.categories,
                 initialSortColumn: 0,
                 onRowTap: _openStock,
-                rowMenu: (c) => _rowMenu(c, l10n),
+                rowMenu: ref.can('manage_products')
+                    ? (c) => _rowMenu(c, l10n)
+                    : null,
                 searchText: (c) => '${c.name} ${c.description ?? ''}',
                 searchHint: l10n.searchCategories,
-                onAdd: isDesktopLayout(context) ? null : () => _openForm(),
+                onAdd: isDesktopLayout(context) || !ref.can('manage_products')
+                    ? null
+                    : () => _openForm(),
                 addLabel: l10n.category,
               ),
             ),
-      floatingActionButton: AppAddFab(
+      floatingActionButton: ref.can('manage_products')
+          ? AppAddFab(
         compact: _fabCompact,
         onPressed: () => _openForm(),
         label: l10n.newCategory,
-      ),
+          )
+          : null,
     );
   }
 }

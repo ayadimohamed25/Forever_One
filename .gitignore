@@ -52,3 +52,4 @@ docs/screens_check/
 
 # Demo data read from the local database for the web screenshots.
 test/fixtures/web/
+test/fixtures/web_*/

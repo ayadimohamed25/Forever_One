@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_shell.dart';
@@ -578,10 +579,12 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     final state = ref.watch(aiProvider);
     final l10n = AppLocalizations.of(context)!;
 
+    // Only the questions the role can get an answer to (the server answers
+    // nothing about the rest).
     final suggestions = [
-      l10n.suggestStockRupture,
-      l10n.suggestCustomerDebts,
-      l10n.suggestActivitySummary,
+      if (ref.can('view_products')) l10n.suggestStockRupture,
+      if (ref.can('view_customers')) l10n.suggestCustomerDebts,
+      if (ref.can('view_sales')) l10n.suggestActivitySummary,
     ];
 
     // Errors are shown in the card above the input, not as a snackbar.

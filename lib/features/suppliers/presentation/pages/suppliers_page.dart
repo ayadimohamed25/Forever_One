@@ -17,6 +17,7 @@ import '../../../../shared/widgets/app_side_panel.dart';
 import '../widgets/supplier_detail_body.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class SuppliersPage extends ConsumerStatefulWidget {
   const SuppliersPage({super.key});
@@ -224,7 +225,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
               icon: Icons.local_shipping_outlined,
               color: AppColors.purchases,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_suppliers'))
                   AppHeaderAddButton(
                     onPressed: _create,
                     label: l10n.newSupplier,
@@ -247,7 +248,9 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                   : Icons.local_shipping_outlined,
               title: state.hasSearched ? l10n.noResults : l10n.noSuppliers,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.newSupplier,
+              actionLabel: state.hasSearched || !ref.can('manage_suppliers')
+                  ? null
+                  : l10n.newSupplier,
               onAction: _create,
             )
           : RefreshIndicator(
@@ -259,7 +262,7 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                 initialSortColumn: 0,
                 onRowTap: _openDetail,
                 phoneLeading: (s) => AppAvatar(s.name, size: 38, square: true),
-                rowMenu: (s) => _rowMenu(s, l10n),
+                rowMenu: ref.can('manage_suppliers') ? (s) => _rowMenu(s, l10n) : null,
                 searchText: (s) =>
                     '${s.name} ${s.contactPerson ?? ''} ${s.phone ?? ''}',
                 searchHint: l10n.searchSuppliers,
@@ -303,15 +306,19 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
                               ref.read(supplierListProvider.notifier).load(),
                         ),
                       ),
-                onAdd: isDesktopLayout(context) ? null : _create,
+                onAdd: isDesktopLayout(context) || !ref.can('manage_suppliers')
+                    ? null
+                    : _create,
                 addLabel: l10n.newSupplier,
               ),
             ),
-      floatingActionButton: AppAddFab(
-        compact: _fabCompact,
-        onPressed: _create,
-        label: l10n.newSupplier,
-      ),
+      floatingActionButton: ref.can('manage_suppliers')
+          ? AppAddFab(
+              compact: _fabCompact,
+              onPressed: _create,
+              label: l10n.newSupplier,
+            )
+          : null,
     );
   }
 }

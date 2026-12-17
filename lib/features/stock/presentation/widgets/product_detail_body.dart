@@ -17,6 +17,7 @@ import '../../../../shared/widgets/web/web_layout.dart';
 import '../pages/product_detail_page.dart';
 import '../pages/stock_movement_page.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// The category colour of a product, or null without a valid one.
 Color? productCategoryColor(ProductEntity p) {
@@ -138,12 +139,20 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
         textAlign: TextAlign.center,
       ),
     );
+    // Each button only for the role that may use it (edit: products;
+    // movement: stock). A role that may do neither sees no buttons.
+    final buttons = [
+      if (ref.can('manage_products')) edit,
+      if (ref.can('manage_stock')) move,
+    ];
+    if (buttons.isEmpty) return const SizedBox.shrink();
     return Row(
       mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        fill ? Expanded(child: edit) : edit,
-        const SizedBox(width: 12),
-        fill ? Expanded(child: move) : move,
+        for (var i = 0; i < buttons.length; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          fill ? Expanded(child: buttons[i]) : buttons[i],
+        ],
       ],
     );
   }
@@ -179,7 +188,8 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
       const Divider(height: 28),
       WebInfoRows([
         (l10n.priceTtc, formatDT(p.priceTtc)),
-        (l10n.defaultSupplier, p.supplierName ?? l10n.noSupplier),
+        if (ref.can('view_suppliers'))
+          (l10n.defaultSupplier, p.supplierName ?? l10n.noSupplier),
       ]),
       const SizedBox(height: 20),
       _buttons(p, l10n, fill: true),
@@ -238,10 +248,10 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
               if (clean(p.sku) != null) (l10n.productCode, p.sku!.trim()),
               if (clean(p.barcode) != null) (l10n.barcode, p.barcode!.trim()),
               (l10n.category, p.categoryName ?? l10n.noCategory),
-              if (clean(p.supplierName) != null)
+              if (clean(p.supplierName) != null && ref.can('view_suppliers'))
                 (l10n.defaultSupplier, p.supplierName!),
               (l10n.unit, p.unit),
-              if (clean(p.purchaseUnit) != null)
+              if (clean(p.purchaseUnit) != null && ref.can('manage_products'))
                 (
                   l10n.purchaseUnit,
                   p.unitsPerPurchase > 1
@@ -258,13 +268,15 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
             title: l10n.pricingAndVat,
             child: WebInfoRows([
               (l10n.priceHt, formatDT(p.price)),
-              (l10n.cost, formatDT(p.cost)),
+              // Cost and margin: for the roles that manage products.
+              if (ref.can('manage_products')) (l10n.cost, formatDT(p.cost)),
               (l10n.vatRate, '${p.vatRate.toStringAsFixed(0)}%'),
               (l10n.priceTtc, formatDT(p.priceTtc)),
-              (
-                l10n.marginAmount,
-                '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
-              ),
+              if (ref.can('manage_products'))
+                (
+                  l10n.marginAmount,
+                  '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
+                ),
             ]),
           ),
         ),
@@ -463,10 +475,10 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
           if (clean(p.barcode) != null)
             (l10n.barcode, p.barcode!.trim(), false),
           (l10n.category, p.categoryName ?? l10n.noCategory, false),
-          if (clean(p.supplierName) != null)
+          if (clean(p.supplierName) != null && ref.can('view_suppliers'))
             (l10n.defaultSupplier, p.supplierName!, false),
           (l10n.unit, p.unit, false),
-          if (clean(p.purchaseUnit) != null)
+          if (clean(p.purchaseUnit) != null && ref.can('manage_products'))
             (
               l10n.purchaseUnit,
               p.unitsPerPurchase > 1
@@ -484,12 +496,14 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
           (l10n.priceHt, formatDT(p.price), false),
           (l10n.vatRate, '${p.vatRate.toStringAsFixed(0)}%', false),
           (l10n.priceTtc, formatDT(p.priceTtc), true),
-          (l10n.cost, formatDT(p.cost), false),
-          (
-            l10n.marginAmount,
-            '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
-            false,
-          ),
+          if (ref.can('manage_products')) ...[
+            (l10n.cost, formatDT(p.cost), false),
+            (
+              l10n.marginAmount,
+              '${formatDT(p.margin)} · ${p.marginPercent.toStringAsFixed(0)}%',
+              false,
+            ),
+          ],
         ]),
       ]),
       card([

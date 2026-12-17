@@ -145,3 +145,10 @@ final authNotifierProvider =
   ref.read(apiClientProvider).onUnauthorized = notifier.handleUnauthorized;
   return notifier;
 });
+
+/// Whether the signed-in user may [permission]. Used to hide the buttons and
+/// menu entries a role cannot use; the backend still enforces every check.
+extension PermissionRef on WidgetRef {
+  bool can(String permission) =>
+      read(authNotifierProvider).user?.can(permission) ?? false;
+}

@@ -139,8 +139,14 @@ void main() {
   });
 
   test('bottom bar order follows the mobile board', () {
-    expect(tabRoutes,
-        ['/dashboard', '/sales', '/products', '/customers', moreRoute]);
+    expect(tabRoutes, [
+      '/dashboard',
+      '/sales',
+      '/products',
+      '/customers',
+      '/stock-movement',
+      moreRoute,
+    ]);
     // More is open to everyone: it is not a guarded destination.
     expect(destinationFor(moreRoute), isNull);
   });

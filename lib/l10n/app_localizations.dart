@@ -4291,6 +4291,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 delivery expected} other{{count} deliveries expected}}'**
   String alertsExpectedDeliveries(num count);
+
+  /// No description provided for @noAccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have access to this page'**
+  String get noAccessTitle;
+
+  /// No description provided for @noAccessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role doesn\'t include this page. If you need it, ask an administrator.'**
+  String get noAccessBody;
+
+  /// No description provided for @backToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Home'**
+  String get backToHome;
+
+  /// No description provided for @tabMovements.
+  ///
+  /// In en, this message translates to:
+  /// **'Movements'**
+  String get tabMovements;
 }
 
 class _AppLocalizationsDelegate

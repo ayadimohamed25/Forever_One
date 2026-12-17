@@ -22,14 +22,17 @@ extension _WebHome on _DashboardPageState {
       ?alerts,
       _webGreeting(user, l10n),
       _webActions(user, report, l10n),
-      _webRevenue(state, summary, l10n),
-      _webFigures(summary, user, l10n),
+      if (_can(user, 'view_sales')) _webRevenue(state, summary, l10n),
+      ?_webFigures(summary, user, l10n),
       WebPair(
         _webAttention(notifications, l10n),
         _webRecent(summary.recentActivity, user, l10n),
       ),
+      if (_can(user, 'view_sales') || cash.isNotEmpty)
       WebPair(
-        _topProducts(summary.topProducts, l10n),
+        _can(user, 'view_sales')
+            ? _topProducts(summary.topProducts, l10n)
+            : const SizedBox.shrink(),
         cash.isEmpty
             ? const SizedBox.shrink()
             : _card(
@@ -114,6 +117,13 @@ extension _WebHome on _DashboardPageState {
           onPressed: _newSale,
           icon: const Icon(Icons.add, size: 18),
           label: Text(l10n.newSale),
+        )
+      else if (_can(user, 'manage_stock'))
+        // A stock manager's main action: record what came in or went out.
+        FilledButton.icon(
+          onPressed: () => context.go('/stock-movement'),
+          icon: const Icon(Icons.swap_horiz, size: 18),
+          label: Text(l10n.recordMovement),
         ),
       if (_can(user, 'scan_documents'))
         button(Icons.qr_code_scanner, l10n.scanShort,
@@ -126,6 +136,7 @@ extension _WebHome on _DashboardPageState {
       if (_can(user, 'view_products'))
         button(Icons.category_outlined, l10n.categories,
             () => context.go('/categories')),
+      if (_can(user, 'view_reports'))
       OutlinedButton.icon(
         onPressed: report.isLoading ? null : _downloadReport,
         icon: report.isLoading
@@ -188,7 +199,7 @@ extension _WebHome on _DashboardPageState {
     );
   }
 
-  Widget _webFigures(DashboardSummaryEntity s, UserEntity? user,
+  Widget? _webFigures(DashboardSummaryEntity s, UserEntity? user,
       AppLocalizations l10n) {
     final k = s.kpis;
     final (overdue, overdueSum) = _overdue(s);
@@ -253,7 +264,25 @@ extension _WebHome on _DashboardPageState {
         );
     final products = _can(user, 'view_products');
 
-    final cards = [
+    final seeCustomers = _can(user, 'view_customers');
+    final seeSuppliers = _can(user, 'view_suppliers');
+
+    final cards = <Widget>[
+      if (seeCustomers && !seeSuppliers)
+        figure(
+          label: l10n.toCollect,
+          value: formatDT(k.receivables),
+          below: link(l10n.customers),
+          onTap: () => context.go('/customers'),
+        ),
+      if (seeSuppliers && !seeCustomers)
+        figure(
+          label: l10n.payables,
+          value: formatDT(k.payables),
+          below: link(l10n.suppliers),
+          onTap: () => context.go('/suppliers'),
+        ),
+      if (seeCustomers && seeSuppliers)
       figure(
         label: l10n.cashPosition,
         value: '${net >= 0 ? '+' : '−'}${formatDT(net.abs())}',
@@ -265,6 +294,7 @@ extension _WebHome on _DashboardPageState {
           line(l10n.statusToPay, k.payables),
         ],
       ),
+      if (_can(user, 'view_sales'))
       figure(
         label: l10n.overdue,
         value: formatDT(overdueSum),
@@ -272,12 +302,14 @@ extension _WebHome on _DashboardPageState {
         below: [Text(l10n.overduePayments(overdue), style: muted)],
         onTap: _can(user, 'view_sales') ? () => context.go('/sales') : null,
       ),
+      if (_can(user, 'manage_products'))
       figure(
         label: l10n.stockValue,
         value: formatDT(k.stockValue),
         below: link(l10n.productsAndCategories),
         onTap: products ? () => context.go('/categories') : null,
       ),
+      if (products)
       figure(
         label: l10n.toReorder,
         value: '${k.lowStockCount}',
@@ -287,7 +319,10 @@ extension _WebHome on _DashboardPageState {
       ),
     ];
     // Four in a row, or two by two on a narrow window.
-    final perRow = AppBreakpoints.isNarrowWeb(context) ? 2 : cards.length;
+    if (cards.isEmpty) return null;
+    final perRow = AppBreakpoints.isNarrowWeb(context)
+        ? 2
+        : (cards.length < 4 ? 4 : cards.length);
     return Column(children: [
       for (var from = 0; from < cards.length; from += perRow) ...[
         if (from > 0) const SizedBox(height: 20),
@@ -296,7 +331,8 @@ extension _WebHome on _DashboardPageState {
               Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (var i = from; i < from + perRow; i++) ...[
               if (i > from) const SizedBox(width: 20),
-              Expanded(child: cards[i]),
+              Expanded(
+                  child: i < cards.length ? cards[i] : const SizedBox.shrink()),
             ],
           ]),
         ),

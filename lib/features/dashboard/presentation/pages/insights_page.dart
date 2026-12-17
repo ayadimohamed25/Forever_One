@@ -17,6 +17,7 @@ import '../../../stock/domain/entities/stock_forecast_entity.dart';
 import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/prediction_provider.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
@@ -30,10 +31,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   int phoneTab = 0;
 
   bool get _phone => !isDesktopLayout(context);
+
+  /// The follow-ups list is customer data: only for roles that see customers.
+  bool get _followUps => ref.can('view_customers');
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => ref.read(predictionProvider.notifier).loadAll());
+    Future.microtask(() => ref.read(predictionProvider.notifier).loadAll(customers: _followUps));
   }
 
   void _openProduct(String id) {
@@ -83,7 +87,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               AppHeaderAction(
                 icon: Icons.refresh,
                 tooltip: l10n.refresh,
-                onTap: () => ref.read(predictionProvider.notifier).loadAll(),
+                onTap: () => ref.read(predictionProvider.notifier).loadAll(customers: _followUps),
               ),
             ],
           ),
@@ -112,7 +116,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   tabs: [
                     Tab(text: l10n.stock),
                     Tab(text: l10n.dormant),
-                    Tab(text: l10n.followUps),
+                    if (_followUps) Tab(text: l10n.followUps),
                   ],
                 ),
               ),
@@ -127,13 +131,13 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(predictionProvider);
     final l10n = AppLocalizations.of(context)!;
-    Future<void> reload() => ref.read(predictionProvider.notifier).loadAll();
+    Future<void> reload() => ref.read(predictionProvider.notifier).loadAll(customers: _followUps);
 
     if (_phone) return _phoneScaffold(state, l10n, reload);
 
     final desktop = isDesktopLayout(context);
     return DefaultTabController(
-      length: 3,
+      length: _followUps ? 3 : 2,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
         appBar: desktop ? _webHeader(state, l10n) : _header(state, l10n),
@@ -162,6 +166,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                       onRefresh: reload,
                       child: _dormantTab(state.dormantProducts, l10n),
                     ),
+                    if (_followUps)
                     RefreshIndicator(
                       onRefresh: reload,
                       child: _followUpTab(state.customerScores, l10n),
@@ -186,7 +191,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         AppHeaderAction(
           icon: Icons.refresh,
           tooltip: l10n.refresh,
-          onTap: () => ref.read(predictionProvider.notifier).loadAll(),
+          onTap: () => ref.read(predictionProvider.notifier).loadAll(customers: _followUps),
         ),
       ],
     );
@@ -216,7 +221,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   tabs: [
                     Tab(text: l10n.stock),
                     Tab(text: l10n.dormant),
-                    Tab(text: l10n.followUps),
+                    if (_followUps) Tab(text: l10n.followUps),
                   ],
                 ),
               ),
@@ -261,7 +266,8 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                   options: [
                     AppChipOption(value: 0, label: l10n.stock),
                     AppChipOption(value: 1, label: l10n.dormant),
-                    AppChipOption(value: 2, label: l10n.followUps),
+                    if (_followUps)
+                      AppChipOption(value: 2, label: l10n.followUps),
                   ],
                   selected: phoneTab,
                   onSelected: (t) => setState(() => phoneTab = t),
@@ -273,7 +279,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                     child: switch (phoneTab) {
                       0 => _stockCards(state.stockForecast, l10n),
                       1 => _dormantTab(state.dormantProducts, l10n),
-                      _ => _followUpTab(state.customerScores, l10n),
+                      _ when _followUps =>
+                        _followUpTab(state.customerScores, l10n),
+                      _ => _stockCards(state.stockForecast, l10n),
                     },
                   ),
                 ),

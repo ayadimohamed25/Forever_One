@@ -14,6 +14,7 @@ import '../widgets/product_form_route.dart';
 import 'stock_movement_page.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 /// One product on its own page (phones, deep links), Stitch "Product
 /// details": the cards of [ProductDetailBody], then Edit and Record
@@ -88,11 +89,13 @@ class ProductDetailPage extends ConsumerWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppRadius.card),
     );
+    final canEdit = ref.can('manage_products');
+    final canMove = ref.can('manage_stock');
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppDetailTopBar(
         title: l10n.productDetails,
-        actions: !loaded
+        actions: !loaded || !canEdit
             ? const []
             : [
                 AppRowMenu(
@@ -130,7 +133,9 @@ class ProductDetailPage extends ConsumerWidget {
               ),
             ),
       // The web header card has the two buttons.
-      bottomNavigationBar: !loaded || isDesktopLayout(context)
+      bottomNavigationBar: !loaded ||
+              isDesktopLayout(context) ||
+              (!canEdit && !canMove)
           ? null
           : Container(
               decoration: const BoxDecoration(
@@ -148,18 +153,21 @@ class ProductDetailPage extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: OutlinedButton(
-                            onPressed: edit,
-                            style: OutlinedButton.styleFrom(shape: shape),
-                            child: Text(l10n.edit),
+                      if (canEdit)
+                        Expanded(
+                          child: SizedBox(
+                            height: 56,
+                            child: OutlinedButton(
+                              onPressed: edit,
+                              style: OutlinedButton.styleFrom(shape: shape),
+                              child: Text(l10n.edit),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.gap),
-                      Expanded(
+                      if (canEdit && canMove)
+                        const SizedBox(width: AppSpacing.gap),
+                      if (canMove)
+                        Expanded(
                         child: SizedBox(
                           height: 56,
                           child: FilledButton(

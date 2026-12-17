@@ -805,7 +805,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   /// Categories).
   Widget _pActions(UserEntity? user, ReportState report, AppLocalizations l10n) {
     final menu = <(IconData, String, VoidCallback)>[
-      if (!report.isLoading)
+      if (!report.isLoading && _can(user, 'view_reports'))
         (Icons.picture_as_pdf_outlined, l10n.pdfReport, _downloadReport),
       if (_can(user, 'manage_purchases'))
         (Icons.shopping_bag_outlined, l10n.newPurchase, _newPurchase),
@@ -830,6 +830,23 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               onPressed: _newSale,
               icon: const Icon(Icons.add, size: 24),
               label: Text(l10n.newSale),
+            ),
+          ),
+        )
+      else if (_can(user, 'manage_stock'))
+        // A stock manager's main action: record what came in or went out.
+        Expanded(
+          child: SizedBox(
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.card)),
+                textStyle: AppTheme.font(size: 17, weight: FontWeight.w600),
+              ),
+              onPressed: () => context.go('/stock-movement'),
+              icon: const Icon(Icons.swap_horiz, size: 24),
+              label: Text(l10n.recordMovement),
             ),
           ),
         )
@@ -941,12 +958,29 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   /// 2×2: cash position, overdue, stock value (→ Categories), to reorder
   /// (→ Products).
-  Widget _pFigures(DashboardSummaryEntity s, UserEntity? user,
+  Widget? _pFigures(DashboardSummaryEntity s, UserEntity? user,
       AppLocalizations l10n) {
     final k = s.kpis;
     final (overdue, overdueSum) = _overdue(s);
     final net = k.receivables - k.payables;
-    final cards = [
+    final seeCustomers = _can(user, 'view_customers');
+    final seeSuppliers = _can(user, 'view_suppliers');
+    final cards = <Widget>[
+      if (seeCustomers && !seeSuppliers)
+        _pFigure(
+          label: l10n.toCollect,
+          value: formatDT(k.receivables),
+          caption: l10n.customers,
+          onTap: () => context.go('/customers'),
+        ),
+      if (seeSuppliers && !seeCustomers)
+        _pFigure(
+          label: l10n.payables,
+          value: formatDT(k.payables),
+          caption: l10n.suppliers,
+          onTap: () => context.go('/suppliers'),
+        ),
+      if (seeCustomers && seeSuppliers)
       _pFigure(
         label: l10n.cashPosition,
         badge: Container(
@@ -961,6 +995,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         valueColor: net >= 0 ? AppColors.successText : AppColors.dangerText,
         caption: l10n.netPosition,
       ),
+      if (_can(user, 'view_sales'))
       _pFigure(
         label: l10n.overdue,
         badge: overdue == 0
@@ -971,6 +1006,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         caption: l10n.overduePayments(overdue),
         onTap: _can(user, 'view_sales') ? () => context.go('/sales') : null,
       ),
+      if (_can(user, 'manage_products'))
       _pFigure(
         label: l10n.stockValue,
         value: formatDT(k.stockValue),
@@ -979,6 +1015,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             ? () => context.push('/categories')
             : null,
       ),
+      if (_can(user, 'view_products'))
       _pFigure(
         label: l10n.toReorder,
         value: '${k.lowStockCount}',
@@ -995,10 +1032,12 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
             Expanded(child: b),
           ]),
         );
+    if (cards.isEmpty) return null;
     return Column(children: [
-      pair(cards[0], cards[1]),
-      const SizedBox(height: 12),
-      pair(cards[2], cards[3]),
+      for (var i = 0; i < cards.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        i + 1 < cards.length ? pair(cards[i], cards[i + 1]) : cards[i],
+      ],
     ]);
   }
 
@@ -1272,13 +1311,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   Widget _phoneBody(DashboardState state, DashboardSummaryEntity summary,
       NotificationState notifications, UserEntity? user, ReportState report,
       AppLocalizations l10n) {
+    // Each block only for a role that may see its figures: the API sends
+    // nothing for the rest, and an empty card would only look broken.
+    final figures = _pFigures(summary, user, l10n);
     final sections = <Widget>[
       _pGreeting(user, l10n),
-      _pHero(state, summary, l10n),
+      if (_can(user, 'view_sales')) _pHero(state, summary, l10n),
       _pActions(user, report, l10n),
-      _pFigures(summary, user, l10n),
+      ?figures,
       _pAttention(notifications, l10n),
-      _pActivity(summary.recentActivity, user, l10n),
+      if (summary.recentActivity.isNotEmpty || _can(user, 'view_sales'))
+        _pActivity(summary.recentActivity, user, l10n),
     ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),

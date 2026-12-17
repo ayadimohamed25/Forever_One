@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_snack.dart';
 import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class WarehousesPage extends ConsumerStatefulWidget {
   const WarehousesPage({super.key});
@@ -263,7 +264,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
               icon: Icons.warehouse_outlined,
               color: AppColors.stock,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_warehouses'))
                   AppHeaderAddButton(
                     onPressed: () => _openForm(l10n),
                     label: l10n.newWarehouse,
@@ -286,7 +287,9 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                   : Icons.warehouse_outlined,
               title: state.hasSearched ? l10n.noResults : l10n.noWarehouses,
               subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-              actionLabel: state.hasSearched ? null : l10n.warehouse,
+              actionLabel: state.hasSearched || !ref.can('manage_warehouses')
+                  ? null
+                  : l10n.warehouse,
               onAction: () => _openForm(l10n),
             )
           : RefreshIndicator(
@@ -310,7 +313,9 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                   ),
                 ),
                 onRowTap: (w) => _openForm(l10n, existing: w),
-                rowMenu: (w) => _rowMenu(w, l10n),
+                rowMenu: ref.can('manage_warehouses')
+                    ? (w) => _rowMenu(w, l10n)
+                    : null,
                 searchText: (w) =>
                     '${w.name} ${w.code ?? ''} ${w.location ?? ''} ${w.managerName ?? ''}',
                 searchHint: l10n.searchWarehouses,
@@ -322,15 +327,19 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
                     AppFilterOption(l10n.inactive, (w) => !w.isActive),
                   ],
                 ),
-                onAdd: isDesktopLayout(context) ? null : () => _openForm(l10n),
+                onAdd: isDesktopLayout(context) || !ref.can('manage_warehouses')
+                    ? null
+                    : () => _openForm(l10n),
                 addLabel: l10n.warehouse,
               ),
             ),
-      floatingActionButton: AppAddFab(
+      floatingActionButton: ref.can('manage_warehouses')
+          ? AppAddFab(
         compact: _fabCompact,
         onPressed: () => _openForm(l10n),
         label: l10n.newWarehouse,
-      ),
+          )
+          : null,
     );
   }
 }

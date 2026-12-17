@@ -19,6 +19,7 @@ import '../../../../shared/widgets/app_side_panel.dart';
 import '../../domain/repositories/sale_repository.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 
 class SalesPage extends ConsumerStatefulWidget {
   const SalesPage({super.key, this.initialSelectedId});
@@ -59,7 +60,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       (_) => AppInvoicePage(
         title: row.displayNumber ?? l10n.sale,
         body: _invoice(row, l10n, phone: true),
-        primary: row.isFullyPaid
+        primary: row.isFullyPaid || !ref.can('manage_payments')
             ? null
             : FilledButton(
                 style: FilledButton.styleFrom(shape: shape),
@@ -70,18 +71,20 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 child: Text(l10n.recordThePayment),
               ),
         // Same outlined button with a pencil as the purchase page.
-        secondary: OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 50),
-            shape: shape,
-          ),
-          onPressed: () {
-            nav.pop();
-            _edit(row, l10n);
-          },
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(l10n.edit),
-        ),
+        secondary: !ref.can('manage_sales')
+            ? null
+            : OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: shape,
+                ),
+                onPressed: () {
+                  nav.pop();
+                  _edit(row, l10n);
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: Text(l10n.edit),
+              ),
       ),
     );
     if (mounted) ref.read(saleListProvider.notifier).load();
@@ -126,7 +129,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         actions: phone && !isDesktopLayout(context)
             ? const []
             : [
-                if (!row.isFullyPaid)
+                if (!row.isFullyPaid && ref.can('manage_payments'))
                   FilledButton.icon(
                     onPressed: () {
                       // The web invoice page closes first, as the phone's does.
@@ -136,7 +139,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                     icon: const Icon(Icons.payments_outlined, size: 18),
                     label: Text(l10n.recordThePayment),
                   ),
-                OutlinedButton.icon(
+                if (ref.can('manage_sales'))
+                  OutlinedButton.icon(
                   onPressed: () {
                     if (phone) screenNavigator(context).pop();
                     _edit(row, l10n);
@@ -346,22 +350,25 @@ class _SalesPageState extends ConsumerState<SalesPage> {
 
   Widget _rowMenu(SaleEntity s, AppLocalizations l10n) => AppRowMenu(
     actions: [
-      AppMenuAction(
-        label: l10n.payment,
-        icon: Icons.payments_outlined,
-        onTap: () => _openPayment(s, l10n),
-      ),
-      AppMenuAction(
-        label: l10n.edit,
-        icon: Icons.edit_outlined,
-        onTap: () => _edit(s, l10n),
-      ),
-      AppMenuAction(
-        label: l10n.delete,
-        icon: Icons.delete_outline,
-        destructive: true,
-        onTap: () => _delete(s, l10n),
-      ),
+      if (ref.can('manage_payments'))
+        AppMenuAction(
+          label: l10n.payment,
+          icon: Icons.payments_outlined,
+          onTap: () => _openPayment(s, l10n),
+        ),
+      if (ref.can('manage_sales')) ...[
+        AppMenuAction(
+          label: l10n.edit,
+          icon: Icons.edit_outlined,
+          onTap: () => _edit(s, l10n),
+        ),
+        AppMenuAction(
+          label: l10n.delete,
+          icon: Icons.delete_outline,
+          destructive: true,
+          onTap: () => _delete(s, l10n),
+        ),
+      ],
     ],
   );
 
@@ -402,7 +409,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
               icon: Icons.point_of_sale_outlined,
               color: AppColors.sales,
               actions: [
-                if (isDesktopLayout(context))
+                if (isDesktopLayout(context) && ref.can('manage_sales'))
                   AppHeaderAddButton(onPressed: _create, label: l10n.newSale),
               ],
             ),
@@ -462,7 +469,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 phoneLeading: (s) =>
                     AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
-                rowMenu: (s) => _rowMenu(s, l10n),
+                rowMenu: ref.can('manage_sales') || ref.can('manage_payments')
+                    ? (s) => _rowMenu(s, l10n)
+                    : null,
                 searchText: (s) => '${s.customerName} ${s.displayNumber ?? ''}',
                 searchHint: l10n.searchSales,
                 tabs: AppTableFilter(
@@ -559,15 +568,19 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   ),
                 ],
                 // On the web the button is in the top bar.
-                onAdd: isDesktopLayout(context) ? null : _create,
+                onAdd: isDesktopLayout(context) || !ref.can('manage_sales')
+                    ? null
+                    : _create,
                 addLabel: l10n.newSale,
               ),
             ),
-      floatingActionButton: AppAddFab(
-        compact: _fabCompact,
-        onPressed: _create,
-        label: l10n.newSale,
-      ),
+      floatingActionButton: ref.can('manage_sales')
+          ? AppAddFab(
+              compact: _fabCompact,
+              onPressed: _create,
+              label: l10n.newSale,
+            )
+          : null,
     );
   }
 }

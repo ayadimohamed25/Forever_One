@@ -176,7 +176,26 @@ final List<AppDestination> appDestinations = [
 /// Home · Sales · Stock · Customers · More). Each is a branch of the router's
 /// StatefulShellRoute, so switching tabs keeps each tab's scroll position and
 /// state. `/more` lists everything else, grouped like the web sidebar.
-const tabRoutes = ['/dashboard', '/sales', '/products', '/customers', moreRoute];
+const tabRoutes = [
+  '/dashboard',
+  '/sales',
+  '/products',
+  '/customers',
+  '/stock-movement',
+  moreRoute,
+];
+
+/// The bottom-bar tabs [user] gets, in order: the tabs their role may open,
+/// at most four, then More. A stock manager (no sales, no customers) gets
+/// Home · Stock · Movements · More; the admin keeps Home · Sales · Stock ·
+/// Customers · More, and Movements stays in More.
+List<String> visibleTabs(UserEntity? user) {
+  final allowed = [
+    for (final r in tabRoutes)
+      if (r != moreRoute && (destinationFor(r)?.allows(user) ?? false)) r,
+  ];
+  return [...allowed.take(4), moreRoute];
+}
 
 /// The phone's More tab. Not in [appDestinations]: every signed-in user may
 /// open it, and the sidebar never shows it.
@@ -185,7 +204,7 @@ const moreRoute = '/more';
 /// The shell's navigator and one per bottom-bar tab. The web sidebar closes
 /// the pages pushed on them before it switches section.
 final sectionNavigatorKeys =
-    List.generate(6, (_) => GlobalKey<NavigatorState>());
+    List.generate(7, (_) => GlobalKey<NavigatorState>());
 
 /// The destination a location belongs to, matched on its first segment so
 /// `/products/42` still selects Products.
@@ -197,6 +216,32 @@ AppDestination? destinationFor(String location) {
     if (d.route == '/$first') return d;
   }
   return null;
+}
+
+/// The permission a location needs: its section's, or for the pages that
+/// change something (new, edit, payment, movement, barcode) the matching
+/// "manage" permission, so a role that may only look cannot open a form by
+/// typing its address.
+String? permissionFor(String location) {
+  final segments = Uri.parse(location).pathSegments;
+  final destination = destinationFor(location);
+  if (destination == null || segments.isEmpty) return null;
+  final changes = segments.skip(1).any(
+      {'new', 'edit', 'payment', 'movement', 'barcode'}.contains);
+  if (!changes) return destination.permission;
+  if (segments.last == 'payment') return 'manage_payments';
+  if (segments.last == 'movement') return 'manage_stock';
+  return switch (segments.first) {
+    'sales' => 'manage_sales',
+    'purchases' => 'manage_purchases',
+    'customers' => 'manage_customers',
+    'suppliers' => 'manage_suppliers',
+    'products' || 'categories' => 'manage_products',
+    'warehouses' => 'manage_warehouses',
+    'users' => 'manage_users',
+    // /profile/edit: everyone edits their own profile.
+    _ => destination.permission,
+  };
 }
 
 /// The sidebar items of [group] that [user] may open, in sidebar order.

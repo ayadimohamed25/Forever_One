@@ -22,6 +22,7 @@ import '../../features/users/presentation/pages/users_page.dart';
 import '../../shared/widgets/app_more_page.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/app_tabs_scaffold.dart';
+import '../../shared/widgets/no_access_page.dart';
 import '../../shared/widgets/splash_page.dart';
 import 'app_destinations.dart';
 import 'auth_redirect.dart';
@@ -89,7 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       //
       //   ShellRoute (AppShell: drawer | sidebar)
       //   ├─ StatefulShellRoute (AppTabsScaffold: bottom bar on phones)
-      //   │    Home · Sales · Stock · Customers · More
+      //   │    Home · Sales · Stock · Customers · Movements · More (the bar shows
+      //   │    the first four the role may open, then More)
       //   └─ the other screens (no bottom bar; phones push them from More)
       ShellRoute(
         navigatorKey: sectionNavigatorKeys[0],
@@ -116,13 +118,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                   routes: [_page('/customers', const CustomersPage())]),
               StatefulShellBranch(
                   navigatorKey: sectionNavigatorKeys[5],
+                  routes: [
+                    _page('/stock-movement', const StockMovementPage())
+                  ]),
+              StatefulShellBranch(
+                  navigatorKey: sectionNavigatorKeys[6],
                   routes: [_page(moreRoute, const AppMorePage())]),
             ],
           ),
           _page('/ai', const AiChatPage()),
           _page('/categories', const CategoriesPage()),
           _page('/warehouses', const WarehousesPage()),
-          _page('/stock-movement', const StockMovementPage()),
           _page('/suppliers', const SuppliersPage()),
           _page('/purchases', const PurchasesPage()),
           _page('/scan', const ScanPage()),
@@ -130,6 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           _page('/audit', const AuditPage()),
           _page('/users', const UsersPage()),
           _page('/profile', const ProfilePage()),
+          _page(noAccessRoute, const NoAccessPage()),
           // Detail pages and forms, over any section.
           ...screenRoutes(ref),
         ],
