@@ -12,24 +12,28 @@ class SaleRepositoryImpl implements SaleRepository {
   SaleRepositoryImpl(this.remote);
 
   List<Map<String, dynamic>> _lineJson(List<SaleLineEntity> lines) => lines
-      .map((l) => {
-    'product_id': l.productId,
-    'quantity': l.quantity,
-    'unit_price': l.unitPrice,
-    'vat_rate': l.vatRate,
-  })
+      .map(
+        (l) => {
+          'product_id': l.productId,
+          'quantity': l.quantity,
+          'unit_price': l.unitPrice,
+          'vat_rate': l.vatRate,
+        },
+      )
       .toList();
 
   @override
   Future<Either<Failure, List<SaleEntity>>> getSales({String? search}) async {
     try {
       final data = await remote.getSales(search: search);
-      return Right(data
-          .whereType<Map>()
-          .map((j) => SaleModel.fromJson(Map<String, dynamic>.from(j)))
-          .toList());
+      return Right(
+        data
+            .whereType<Map>()
+            .map((j) => SaleModel.fromJson(Map<String, dynamic>.from(j)))
+            .toList(),
+      );
     } on DioException catch (e) {
-      return Left(ServerFailure(_err(e, 'Failed to load sales')));
+      return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
   }
 
@@ -40,17 +44,19 @@ class SaleRepositoryImpl implements SaleRepository {
       final sale = SaleModel.fromJson(Map<String, dynamic>.from(data['sale']));
       final lines = ((data['lines'] ?? []) as List)
           .whereType<Map>()
-          .map((l) => SaleLineEntity(
-        productId: '${l['product_id']}',
-        productName: '${l['product_name'] ?? ''}',
-        quantity: int.tryParse('${l['quantity'] ?? 0}') ?? 0,
-        unitPrice: double.tryParse('${l['unit_price'] ?? 0}') ?? 0,
-        vatRate: double.tryParse('${l['vat_rate'] ?? 0}') ?? 0,
-      ))
+          .map(
+            (l) => SaleLineEntity(
+              productId: '${l['product_id']}',
+              productName: '${l['product_name'] ?? ''}',
+              quantity: int.tryParse('${l['quantity'] ?? 0}') ?? 0,
+              unitPrice: double.tryParse('${l['unit_price'] ?? 0}') ?? 0,
+              vatRate: double.tryParse('${l['vat_rate'] ?? 0}') ?? 0,
+            ),
+          )
           .toList();
       return Right((sale: sale, lines: lines));
     } on DioException catch (e) {
-      return Left(ServerFailure(_err(e, 'Failed to load sale')));
+      return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
   }
 
@@ -72,12 +78,13 @@ class SaleRepositoryImpl implements SaleRepository {
       });
 
       return Right((
-      subtotalHt: double.tryParse('${data['subtotal_ht'] ?? 0}') ?? 0,
-      totalVat: double.tryParse('${data['total_vat'] ?? 0}') ?? 0,
-      total: double.tryParse('${data['total'] ?? 0}') ?? 0,
+        subtotalHt: double.tryParse('${data['subtotal_ht'] ?? 0}') ?? 0,
+        totalVat: double.tryParse('${data['total_vat'] ?? 0}') ?? 0,
+        total: double.tryParse('${data['total'] ?? 0}') ?? 0,
+        number: data['number']?.toString(),
       ));
     } on DioException catch (e) {
-      return Left(ServerFailure(_err(e, 'Failed to create sale')));
+      return Left(ServerFailure(_err(e, 'SAVE_FAILED')));
     }
   }
 
@@ -104,7 +111,7 @@ class SaleRepositoryImpl implements SaleRepository {
       if (e.response?.statusCode == 409) {
         return const Left(ServerFailure('SALE_HAS_PAYMENTS'));
       }
-      return Left(ServerFailure(_err(e, 'Failed to update sale')));
+      return Left(ServerFailure(_err(e, 'SAVE_FAILED')));
     }
   }
 
@@ -117,13 +124,13 @@ class SaleRepositoryImpl implements SaleRepository {
       if (e.response?.statusCode == 409) {
         return const Left(ServerFailure('SALE_HAS_PAYMENTS'));
       }
-      return Left(ServerFailure(_err(e, 'Failed to delete sale')));
+      return Left(ServerFailure(_err(e, 'DELETE_FAILED')));
     }
   }
 
   String _err(DioException e, String fallback) {
     return e.response?.data is Map
         ? (e.response?.data['error'] ?? fallback)
-        : '$fallback — check your connection';
+        : 'NETWORK_ERROR';
   }
 }

@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_pressable.dart';
 import '../../../suppliers/presentation/providers/supplier_provider.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/product_repository.dart';
 import '../providers/product_provider.dart';
+import '../../../../shared/widgets/app_widgets.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Tunisian VAT rates.
 const _vatRates = [0.0, 7.0, 13.0, 19.0];
@@ -23,7 +28,7 @@ class ProductFormPage extends ConsumerStatefulWidget {
   ConsumerState<ProductFormPage> createState() => _ProductFormPageState();
 }
 
-class _ProductFormPageState extends ConsumerState<ProductFormPage> {
+class _ProductFormPageState extends ConsumerState<ProductFormPage> with UnsavedChanges<ProductFormPage> {
   late final TextEditingController skuController;
   late final TextEditingController barcodeController;
   late final TextEditingController nameController;
@@ -47,6 +52,27 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   bool get canSave => nameController.text.trim().isNotEmpty;
 
   @override
+  List<Object?> get formValues => [
+    categoryId,
+    supplierId,
+    vatRate,
+    isActive,
+    skuController.text,
+    barcodeController.text,
+    nameController.text,
+    descriptionController.text,
+    priceController.text,
+    costController.text,
+    minController.text,
+    maxController.text,
+    shelfController.text,
+    unitController.text,
+    purchaseUnitController.text,
+    unitsPerPurchaseController.text,
+    notesController.text,
+  ];
+
+  @override
   void initState() {
     super.initState();
     final e = widget.existing;
@@ -55,22 +81,25 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     barcodeController = TextEditingController(text: e?.barcode ?? '');
     nameController = TextEditingController(text: e?.name ?? '')
       ..addListener(() => setState(() {}));
-    descriptionController =
-        TextEditingController(text: e?.description ?? '');
+    descriptionController = TextEditingController(text: e?.description ?? '');
     priceController = TextEditingController(
-        text: e != null ? e.price.toStringAsFixed(3) : '');
+      text: e != null ? e.price.toStringAsFixed(2) : '',
+    );
     costController = TextEditingController(
-        text: e != null ? e.cost.toStringAsFixed(3) : '');
-    minController =
-        TextEditingController(text: (e?.minThreshold ?? 0).toString());
-    maxController =
-        TextEditingController(text: e?.maxThreshold?.toString() ?? '');
+      text: e != null ? e.cost.toStringAsFixed(2) : '',
+    );
+    minController = TextEditingController(
+      text: (e?.minThreshold ?? 0).toString(),
+    );
+    maxController = TextEditingController(
+      text: e?.maxThreshold?.toString() ?? '',
+    );
     shelfController = TextEditingController(text: e?.shelfLocation ?? '');
     unitController = TextEditingController(text: e?.unit ?? 'unit');
-    purchaseUnitController =
-        TextEditingController(text: e?.purchaseUnit ?? '');
-    unitsPerPurchaseController =
-        TextEditingController(text: (e?.unitsPerPurchase ?? 1).toString());
+    purchaseUnitController = TextEditingController(text: e?.purchaseUnit ?? '');
+    unitsPerPurchaseController = TextEditingController(
+      text: (e?.unitsPerPurchase ?? 1).toString(),
+    );
     notesController = TextEditingController(text: e?.notes ?? '');
 
     categoryId = e?.categoryId;
@@ -82,6 +111,7 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
       ref.read(categoryListProvider.notifier).load();
       ref.read(supplierListProvider.notifier).load();
     });
+    markClean();
   }
 
   @override
@@ -116,83 +146,69 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
   void _save() {
     if (!canSave) return;
 
-    Navigator.of(context).pop(ProductInput(
-      sku: _orNull(skuController),
-      name: nameController.text.trim(),
-      description: _orNull(descriptionController),
-      categoryId: categoryId,
-      defaultSupplierId: supplierId,
-      barcode: _orNull(barcodeController),
-      price: _decimal(priceController) ?? 0,
-      cost: _decimal(costController) ?? 0,
-      vatRate: vatRate,
-      minThreshold: int.tryParse(minController.text.trim()) ?? 0,
-      maxThreshold: int.tryParse(maxController.text.trim()),
-      shelfLocation: _orNull(shelfController),
-      isActive: isActive,
-      notes: _orNull(notesController),
-      unit: unitController.text.trim().isEmpty
-          ? 'unit'
-          : unitController.text.trim(),
-      purchaseUnit: _orNull(purchaseUnitController),
-      unitsPerPurchase:
-      int.tryParse(unitsPerPurchaseController.text.trim()) ?? 1,
-    ));
+    Navigator.of(context).pop(
+      ProductInput(
+        sku: _orNull(skuController),
+        name: nameController.text.trim(),
+        description: _orNull(descriptionController),
+        categoryId: categoryId,
+        defaultSupplierId: supplierId,
+        barcode: _orNull(barcodeController),
+        price: _decimal(priceController) ?? 0,
+        cost: _decimal(costController) ?? 0,
+        vatRate: vatRate,
+        minThreshold: int.tryParse(minController.text.trim()) ?? 0,
+        maxThreshold: int.tryParse(maxController.text.trim()),
+        shelfLocation: _orNull(shelfController),
+        isActive: isActive,
+        notes: _orNull(notesController),
+        unit: unitController.text.trim().isEmpty
+            ? 'unit'
+            : unitController.text.trim(),
+        purchaseUnit: _orNull(purchaseUnitController),
+        unitsPerPurchase:
+            int.tryParse(unitsPerPurchaseController.text.trim()) ?? 1,
+      ),
+    );
   }
 
   // ── Building blocks ──
 
-  Widget _section(String title, List<Widget> fields) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(
-            title,
-            style: AppTheme.font(size: 16, weight: FontWeight.w600),
-          ),
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: AppColors.cardShadow,
-          ),
-          child: Column(
+  Widget _section(String title, List<Widget> fields) =>
+      AppFormSection(title: title, children: fields);
+
+  /// Two short fields side by side (stacked on very narrow phones).
+  Widget _pair(Widget left, Widget right) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth >= 280
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < fields.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                fields[i],
-              ],
+              Expanded(child: left),
+              const SizedBox(width: 12),
+              Expanded(child: right),
             ],
-          ),
-        ),
-      ],
-    );
-  }
+          )
+        : Column(children: [left, const SizedBox(height: 14), right]),
+  );
 
   Widget _field(
-      TextEditingController controller,
-      String label, {
-        IconData? icon,
-        TextInputType? keyboard,
-        int maxLines = 1,
-        String? suffix,
-      }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboard,
-      maxLines: maxLines,
-      style: AppTheme.font(size: 15),
-      decoration: InputDecoration(
-        labelText: label,
-        alignLabelWithHint: maxLines > 1,
-        prefixIcon: icon != null ? Icon(icon) : null,
-        suffixText: suffix,
-        suffixStyle: AppTheme.font(size: 14, color: AppColors.textSecondary),
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboard,
+    int maxLines = 1,
+    String? suffix,
+    bool required = false,
+    String? hint,
+  }) {
+    return AppLabeledField(
+      label: label,
+      required: required,
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        style: AppTheme.font(size: 16),
+        decoration: appFieldDecoration(hint: hint, suffix: suffix),
       ),
     );
   }
@@ -205,22 +221,58 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
   }) {
-    return DropdownButtonFormField<T>(
-      key: key,
-      initialValue: value,
-      isExpanded: true,
-      items: items,
-      onChanged: onChanged,
-      style: AppTheme.font(size: 15),
-      dropdownColor: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
-      icon: const Icon(Icons.expand_more, color: AppColors.iconMuted),
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
+    return AppLabeledField(
+      label: label,
+      child: DropdownButtonFormField<T>(
+        key: key,
+        initialValue: value,
+        isExpanded: true,
+        items: items,
+        onChanged: onChanged,
+        style: AppTheme.font(size: 16, color: AppColors.textPrimary),
+        dropdownColor: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        icon: const Icon(Icons.expand_more, color: AppColors.icon),
+        decoration: appFieldDecoration(),
       ),
     );
   }
+
+  /// Stitch: one tile per VAT rate, the chosen one navy.
+  Widget _vatTiles(List<double> rates) => Row(
+    children: [
+      for (var i = 0; i < rates.length; i++) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(
+          child: AppPressable(
+            onTap: () => setState(() => vatRate = rates[i]),
+            selected: vatRate == rates[i],
+            semanticLabel: '${rates[i].toStringAsFixed(0)} %',
+            color: vatRate == rates[i]
+                ? AppColors.primary
+                : AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: SizedBox(
+              height: 52,
+              child: Center(
+                child: Text(
+                  '${rates[i].toStringAsFixed(0)} %',
+                  style: AppTheme.font(
+                    size: 16,
+                    weight: FontWeight.w600,
+                    tabularFigures: true,
+                    color: vatRate == rates[i]
+                        ? Colors.white
+                        : AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -230,137 +282,208 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> {
 
     // The dropdowns only accept a value that is in their item list. Until the
     // lists load, show "none"; the key forces a rebuild once they arrive.
-    final safeCategory =
-    categories.any((c) => c.id == categoryId) ? categoryId : null;
-    final safeSupplier =
-    suppliers.any((s) => s.id == supplierId) ? supplierId : null;
+    final safeCategory = categories.any((c) => c.id == categoryId)
+        ? categoryId
+        : null;
+    final safeSupplier = suppliers.any((s) => s.id == supplierId)
+        ? supplierId
+        : null;
     final vatOptions = {..._vatRates, vatRate}.toList()..sort();
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editProduct : l10n.newProduct,
         subtitle: isEdit ? widget.existing!.name : null,
-        icon: Icons.inventory_2_outlined,
-        color: AppColors.stock,
-        showMenuButton: false,
+        close: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          _section(l10n.generalInfo, [
-            _field(nameController, l10n.name,
-                icon: Icons.label_outline),
-            _field(skuController, l10n.sku, icon: Icons.tag),
-            _field(barcodeController, l10n.barcode,
-                icon: Icons.qr_code_2),
-            _field(descriptionController, l10n.description, maxLines: 3),
-            _dropdown<String?>(
-              key: ValueKey('category-${categories.length}'),
-              label: l10n.category,
-              icon: Icons.category_outlined,
-              value: safeCategory,
-              items: [
-                DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text(l10n.noCategory),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
+          ),
+          child: ListView(
+            padding: EdgeInsets.all(
+              isDesktopLayout(context) ? 24 : AppSpacing.page,
+            ),
+            children: [
+              _section(l10n.generalInfo, [
+                _field(
+                  nameController,
+                  l10n.name,
+                  required: true,
+                  hint: l10n.hintProductName,
                 ),
-                ...categories.map((c) => DropdownMenuItem<String?>(
-                  value: c.id,
-                  child: Text(c.name, maxLines: 1),
-                )),
-              ],
-              onChanged: (v) => setState(() => categoryId = v),
-            ),
-            _dropdown<String?>(
-              key: ValueKey('supplier-${suppliers.length}'),
-              label: l10n.defaultSupplier,
-              icon: Icons.local_shipping_outlined,
-              value: safeSupplier,
-              items: [
-                const DropdownMenuItem<String?>(
-                  value: null,
-                  child: Text('—'),
+                ...webFieldRow(context, [
+                  _field(
+                    skuController,
+                    l10n.sku,
+                    hint: l10n.productCodeAutoHint,
+                  ),
+                  _field(barcodeController, l10n.barcode, hint: 'EAN-13'),
+                ]),
+                ...webFieldRow(context, [
+                  _dropdown<String?>(
+                    key: ValueKey('category-${categories.length}'),
+                    label: l10n.category,
+                    icon: Icons.category_outlined,
+                    value: safeCategory,
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.noCategory),
+                      ),
+                      ...categories.map(
+                        (c) => DropdownMenuItem<String?>(
+                          value: c.id,
+                          child: Text(c.name, maxLines: 1),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => categoryId = v),
+                  ),
+                  _dropdown<String?>(
+                    key: ValueKey('supplier-${suppliers.length}'),
+                    label: l10n.defaultSupplier,
+                    icon: Icons.local_shipping_outlined,
+                    value: safeSupplier,
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text(l10n.noSupplier),
+                      ),
+                      ...suppliers.map(
+                        (s) => DropdownMenuItem<String?>(
+                          value: s.id,
+                          child: Text(s.name, maxLines: 1),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => supplierId = v),
+                  ),
+                ]),
+                _field(
+                  descriptionController,
+                  l10n.description,
+                  maxLines: 3,
+                  hint: l10n.hintDescription,
                 ),
-                ...suppliers.map((s) => DropdownMenuItem<String?>(
-                  value: s.id,
-                  child: Text(s.name, maxLines: 1),
-                )),
-              ],
-              onChanged: (v) => setState(() => supplierId = v),
-            ),
-          ]),
-
-          const SizedBox(height: 24),
-          _section(l10n.pricingAndVat, [
-            _field(priceController, l10n.priceHt,
-                icon: Icons.sell_outlined,
-                keyboard:
-                const TextInputType.numberWithOptions(decimal: true),
-                suffix: 'DT'),
-            _field(costController, l10n.cost,
-                icon: Icons.shopping_bag_outlined,
-                keyboard:
-                const TextInputType.numberWithOptions(decimal: true),
-                suffix: 'DT'),
-            _dropdown<double>(
-              key: const ValueKey('vat'),
-              label: l10n.vatRate,
-              icon: Icons.percent,
-              value: vatRate,
-              items: vatOptions
-                  .map((r) => DropdownMenuItem<double>(
-                value: r,
-                child: Text('${r.toStringAsFixed(0)} %'),
-              ))
-                  .toList(),
-              onChanged: (v) => setState(() => vatRate = v ?? 19),
-            ),
-          ]),
-
-          const SizedBox(height: 24),
-          _section(l10n.stockSettings, [
-            _field(minController, l10n.minThreshold,
-                icon: Icons.south, keyboard: TextInputType.number),
-            _field(maxController, l10n.maxThreshold,
-                icon: Icons.north, keyboard: TextInputType.number),
-            _field(shelfController, l10n.shelfLocation,
-                icon: Icons.place_outlined),
-          ]),
-
-          const SizedBox(height: 24),
-          _section(l10n.unitsAndPackaging, [
-            _field(unitController, l10n.saleUnit,
-                icon: Icons.straighten),
-            _field(purchaseUnitController, l10n.purchaseUnit,
-                icon: Icons.all_inbox_outlined),
-            _field(unitsPerPurchaseController, l10n.unitsPerPurchase,
-                icon: Icons.numbers, keyboard: TextInputType.number),
-          ]),
-
-          const SizedBox(height: 24),
-          _section(l10n.notes, [
-            _field(notesController, l10n.notes, maxLines: 3),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: isActive,
-              title: Text(l10n.productActive,
-                  style: AppTheme.font(size: 15)),
-              onChanged: (v) => setState(() => isActive = v),
-            ),
-          ]),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          color: AppColors.canvas,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: FilledButton(
-            onPressed: canSave ? _save : null,
-            child: Text(l10n.save),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: isActive,
+                  title: Text(
+                    l10n.productActive,
+                    style: AppTheme.font(size: 16, weight: FontWeight.w500),
+                  ),
+                  onChanged: (v) => setState(() => isActive = v),
+                ),
+              ]),
+              _section(l10n.pricingAndVat, [
+                ...webFieldRow(context, [
+                  _field(
+                    priceController,
+                    l10n.priceHt,
+                    keyboard: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    suffix: 'DT',
+                    hint: '0.00',
+                  ),
+                  _field(
+                    costController,
+                    l10n.cost,
+                    keyboard: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    suffix: 'DT',
+                    hint: '0.00',
+                  ),
+                  AppLabeledField(
+                    label: l10n.vatRate,
+                    child: _vatTiles(vatOptions),
+                  ),
+                ]),
+              ]),
+              _section(l10n.unitsAndPackaging, [
+                ...webFieldRow(context, [
+                  _field(
+                    unitController,
+                    l10n.saleUnit,
+                    hint: l10n.hintSaleUnit,
+                  ),
+                  _field(
+                    purchaseUnitController,
+                    l10n.purchaseUnit,
+                    hint: l10n.hintPurchaseUnit,
+                  ),
+                  _field(
+                    unitsPerPurchaseController,
+                    l10n.unitsPerPurchase,
+                    keyboard: TextInputType.number,
+                    hint: l10n.hintUnitsPer,
+                  ),
+                ]),
+              ]),
+              _section(l10n.stockSettings, [
+                if (isDesktopLayout(context))
+                  ...webFieldRow(context, [
+                    _field(
+                      minController,
+                      l10n.minThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      maxController,
+                      l10n.maxThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      shelfController,
+                      l10n.shelfLocation,
+                      hint: l10n.hintShelf,
+                    ),
+                  ])
+                else ...[
+                  _pair(
+                    _field(
+                      minController,
+                      l10n.minThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                    _field(
+                      maxController,
+                      l10n.maxThreshold,
+                      keyboard: TextInputType.number,
+                    ),
+                  ),
+                  _field(
+                    shelfController,
+                    l10n.shelfLocation,
+                    hint: l10n.hintShelf,
+                  ),
+                ],
+              ]),
+              _section(l10n.notes, [
+                _field(
+                  notesController,
+                  l10n.notes,
+                  maxLines: 3,
+                  hint: l10n.hintNotes,
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text(
+                '* ${l10n.requiredField}',
+                style: AppTheme.font(size: 12, color: AppColors.textSecondary),
+              ),
+            ],
           ),
         ),
+      ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }

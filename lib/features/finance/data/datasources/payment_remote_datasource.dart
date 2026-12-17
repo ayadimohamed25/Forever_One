@@ -5,12 +5,18 @@ class PaymentRemoteDatasource {
   PaymentRemoteDatasource(this.dio);
 
   Future<Map<String, dynamic>> getSaleBalance(String saleId) async {
-    final response = await dio.get('/payments/sale-balance', queryParameters: {'sale_id': saleId});
+    final response = await dio.get(
+      '/payments/sale-balance',
+      queryParameters: {'sale_id': saleId},
+    );
     return response.data;
   }
 
   Future<Map<String, dynamic>> getPurchaseBalance(String purchaseId) async {
-    final response = await dio.get('/payments/purchase-balance', queryParameters: {'purchase_id': purchaseId});
+    final response = await dio.get(
+      '/payments/purchase-balance',
+      queryParameters: {'purchase_id': purchaseId},
+    );
     return response.data;
   }
 

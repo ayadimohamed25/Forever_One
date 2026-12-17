@@ -1,16 +1,22 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../providers/customer_provider.dart';
-import '../widgets/customer_form_dialog.dart';
+import '../widgets/customer_form_route.dart';
 import 'customer_detail_page.dart';
+import '../../../../shared/widgets/app_snack.dart';
+import '../../../../shared/widgets/app_data_table.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/app_side_panel.dart';
+import '../widgets/customer_detail_body.dart';
+import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class CustomersPage extends ConsumerStatefulWidget {
   const CustomersPage({super.key});
@@ -20,8 +26,12 @@ class CustomersPage extends ConsumerStatefulWidget {
 }
 
 class _CustomersPageState extends ConsumerState<CustomersPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
+
+  /// The customer open in the side panel (wide screens only).
+  String? selectedId;
 
   @override
   void initState() {
@@ -36,22 +46,17 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.success,
-      ),
-    );
+    AppSnack.show(context, message, error: isError);
   }
 
   Future<void> _create() async {
-    final input = await showCustomerFormDialog(context);
+    final input = await openCustomerForm(context);
     if (input == null) return;
     await ref.read(customerListProvider.notifier).add(input);
   }
 
   Future<void> _edit(CustomerEntity c, AppLocalizations l10n) async {
-    final input = await showCustomerFormDialog(context, existing: c);
+    final input = await openCustomerForm(context, existing: c);
     if (input == null) return;
     await ref.read(customerListProvider.notifier).update(c.id, input);
     if (mounted) _showSnack(l10n.customerUpdated);
@@ -86,152 +91,124 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     } else if (error == 'CUSTOMER_IN_USE') {
       _showSnack(l10n.customerInUse, isError: true);
     } else {
-      _showSnack(error, isError: true);
+      _showSnack(errorText(error, l10n), isError: true);
     }
   }
 
+  /// Wide: open the side panel. Phone: open the detail page.
   Future<void> _openDetail(CustomerEntity c) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => CustomerDetailPage(customerId: c.id),
-    ));
+    if (AppBreakpoints.isDesktopWindow(context)) {
+      setState(() => selectedId = c.id);
+      return;
+    }
+    await openScreen(context, '/customers/${c.id}', (_) => CustomerDetailPage(customerId: c.id));
     if (mounted) ref.read(customerListProvider.notifier).load();
   }
 
-  Widget _statusBadge(CustomerEntity c, AppLocalizations l10n) {
-    if (c.isOverCreditLimit) {
-      return AppBadge(label: l10n.creditLimitExceeded, tone: BadgeTone.danger);
-    }
-    if (c.owesMoney) {
-      return AppBadge(label: l10n.unpaid, tone: BadgeTone.warning);
-    }
-    return AppBadge(label: l10n.reasonUpToDate, tone: BadgeTone.success);
-  }
+  /// One status per customer, the worst of their invoices: Overdue (red)
+  /// beats Unpaid (amber) beats Up to date (green).
+  AppStatus _status(CustomerEntity c) => c.isOverdue
+      ? AppStatus.overdue
+      : c.owesMoney
+      ? AppStatus.unpaid
+      : AppStatus.upToDate;
 
-  /// Credit usage bar under the card's main row.
-  Widget _creditFooter(CustomerEntity c, AppLocalizations l10n) {
-    final color = c.isOverCreditLimit
-        ? AppColors.danger
-        : c.isNearCreditLimit
-        ? AppColors.warning
-        : AppColors.success;
+  Widget _statusBadge(CustomerEntity c, AppLocalizations l10n) =>
+      AppStatusPill(_status(c));
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 16, bottom: 14),
-          child: Divider(height: 1),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(100),
-            child: LinearProgressIndicator(
-              value: c.creditUsage.clamp(0.0, 1.0),
-              minHeight: 6,
-              backgroundColor: AppColors.track,
-              valueColor: AlwaysStoppedAnimation(color),
+  // Order: name, information, amounts, Status, ⋮.
+  List<AppTableColumn<CustomerEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
+    AppTableColumn(
+      label: l10n.customer,
+      sortValue: (c) => c.name.toLowerCase(),
+      cell: (c) => Row(
+        children: [
+          AppAvatar(c.name, size: 38, square: true),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppCellText(
+              c.name,
+              strong: true,
+              maxLines: 2,
+              sub: web || c.phone == null ? null : formatPhone(c.phone),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          '${l10n.creditUsage} · ${formatDT(c.balance > 0 ? c.balance : 0)} / ${formatDT(c.creditLimit)}',
-          maxLines: 2,
-          style: AppTheme.font(
-            size: 12,
-            color: AppColors.textSecondary,
-            tabularFigures: true,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _card(CustomerEntity c, AppLocalizations l10n) {
-    final hasPhone = c.phone != null && c.phone!.trim().isNotEmpty;
-
-    return AppCard(
-      onTap: () => _openDetail(c),
-      padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppLeadingTile.initials(c.name),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c.name, style: AppTheme.rowTitle, maxLines: 2),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${c.orderCount} ${l10n.orders.toLowerCase()}',
-                      style: AppTheme.label,
-                    ),
-                    // The phone gets its own line — it is not a count.
-                    if (hasPhone) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(Icons.phone_outlined,
-                              size: 14, color: AppColors.iconMuted),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              c.phone!,
-                              maxLines: 1,
-                              style: AppTheme.font(
-                                size: 13,
-                                color: AppColors.textSecondary,
-                                tabularFigures: true,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    _statusBadge(c, l10n),
-                  ],
-                ),
-              ),
-              if (c.owesMoney) ...[
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatDT(c.balance),
-                      style: AppTheme.money.copyWith(color: AppColors.danger),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(l10n.outstandingBalance, style: AppTheme.label),
-                  ],
-                ),
-              ],
-              AppRowMenu(actions: [
-                AppMenuAction(
-                  label: l10n.edit,
-                  icon: Icons.edit_outlined,
-                  onTap: () => _edit(c, l10n),
-                ),
-                AppMenuAction(
-                  label: l10n.delete,
-                  icon: Icons.delete_outline,
-                  destructive: true,
-                  onTap: () => _delete(c, l10n),
-                ),
-              ]),
-            ],
-          ),
-          if (c.creditLimit > 0) _creditFooter(c, l10n),
         ],
       ),
-    );
-  }
+    ),
+    // Web (Stitch): the phone in its own column.
+    if (web)
+      AppTableColumn(
+        label: l10n.phone,
+        // Beside the detail panel at 1280 px the names need the room.
+        showFrom: 640,
+        measure: (c) => formatPhone(c.phone ?? '—'),
+        sortValue: (c) => c.phone ?? '',
+        cell: (c) => AppCellText(
+          formatPhone(c.phone ?? '—'),
+          color: AppColors.textSecondary,
+        ),
+      ),
+    AppTableColumn(
+      label: l10n.email,
+      showFrom: web ? 1000 : 760,
+      maxWidth: 220,
+      measure: (c) => c.email ?? '—',
+      sortValue: (c) => (c.email ?? '').toLowerCase(),
+      cell: (c) => AppCellText(c.email ?? '—', color: AppColors.textSecondary),
+    ),
+    AppTableColumn(
+      label: l10n.orders,
+      numeric: true,
+      showFrom: 480,
+      measure: (c) => '${c.orderCount}',
+      sortValue: (c) => c.orderCount,
+      cell: (c) => AppCellText('${c.orderCount}', numeric: true),
+    ),
+    AppTableColumn(
+      label: l10n.colBalance,
+      numeric: true,
+      // A settled customer shows a dash, not "0.00 DT": the eye goes
+      // straight to the amounts that matter.
+      measure: (c) => c.owesMoney ? formatDT(c.balance) : '—',
+      sortValue: (c) => c.balance,
+      cell: (c) => AppCellText(
+        c.owesMoney ? formatDT(c.balance) : '—',
+        numeric: true,
+        color: !c.owesMoney
+            ? AppColors.textSecondary
+            : c.isOverCreditLimit
+            ? AppColors.dangerText
+            : AppColors.textPrimary,
+      ),
+    ),
+    AppTableColumn(
+      label: l10n.status,
+      chip: true,
+      measure: (c) => _status(c).label(l10n),
+      sortValue: (c) => c.isOverdue ? 2 : (c.owesMoney ? 1 : 0),
+      cell: (c) => _statusBadge(c, l10n),
+    ),
+  ];
+
+  Widget _rowMenu(CustomerEntity c, AppLocalizations l10n) => AppRowMenu(
+    actions: [
+      AppMenuAction(
+        label: l10n.edit,
+        icon: Icons.edit_outlined,
+        onTap: () => _edit(c, l10n),
+      ),
+      AppMenuAction(
+        label: l10n.delete,
+        icon: Icons.delete_outline,
+        destructive: true,
+        onTap: () => _delete(c, l10n),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -239,75 +216,151 @@ class _CustomersPageState extends ConsumerState<CustomersPage> {
     final l10n = AppLocalizations.of(context)!;
 
     ref.listen(customerListProvider, (previous, next) {
-      if (next.error != null) _showSnack(next.error!, isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
 
-    final outstanding = state.customers
-        .where((c) => c.owesMoney)
-        .fold<double>(0, (sum, c) => sum + c.balance);
+    // Just the count: the balance is in the summary strip below.
     final subtitle = state.customers.isEmpty
         ? null
-        : outstanding > 0.009
-        ? '${state.customers.length} · ${formatDT(outstanding)} ${l10n.outstandingBalance.toLowerCase()}'
         : '${state.customers.length} ${l10n.customers.toLowerCase()}';
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const AppDrawer(currentRoute: '/customers'),
-      appBar: searchVisible
+      // Phones: the same main top bar as Home, Sales and Stock (menu, logo
+      // and company, bell); the title and count go above the list.
+      appBar: !isDesktopLayout(context)
+          ? const AppMainTopBar()
+          : searchVisible
           ? AppSearchHeader(
-        controller: searchController,
-        hint: l10n.searchCustomers,
-        onChanged: (v) =>
-            ref.read(customerListProvider.notifier).search(v),
-        onClose: () {
-          setState(() => searchVisible = false);
-          searchController.clear();
-          ref.read(customerListProvider.notifier).clearSearch();
-        },
-      )
+              controller: searchController,
+              hint: l10n.searchCustomers,
+              onChanged: (v) =>
+                  ref.read(customerListProvider.notifier).search(v),
+              onClose: () {
+                setState(() => searchVisible = false);
+                searchController.clear();
+                ref.read(customerListProvider.notifier).clearSearch();
+              },
+            )
           : AppPageHeader(
-        title: l10n.customers,
-        subtitle: subtitle,
-        icon: Icons.people_outline,
-        color: AppColors.finance,
-        actions: [
-          AppHeaderAction(
-            icon: Icons.search,
-            tooltip: l10n.search,
-            onTap: () => setState(() => searchVisible = true),
-          ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
+              title: l10n.customers,
+              subtitle: subtitle,
+              icon: Icons.people_outline,
+              color: AppColors.finance,
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: _create,
+                    label: l10n.newCustomer,
+                  ),
+              ],
+            ),
+      body: state.isLoading && state.customers.isEmpty
+          ? AppSkeletonList(semanticLabel: l10n.loading)
+          : state.error != null && state.customers.isEmpty
+          ? AppErrorState(
+              title: l10n.loadFailedTitle,
+              message: l10n.serverUnreachable,
+              retryLabel: l10n.retry,
+              onRetry: () => ref.read(customerListProvider.notifier).load(),
+            )
           : state.customers.isEmpty
           ? AppEmptyState(
-        icon: state.hasSearched
-            ? Icons.search_off
-            : Icons.people_outline,
-        title:
-        state.hasSearched ? l10n.noResults : l10n.noCustomers,
-        subtitle: state.hasSearched
-            ? l10n.tryDifferentSearch
-            : l10n.tapPlusToAdd,
-      )
+              icon: state.hasSearched ? Icons.search_off : Icons.people_outline,
+              title: state.hasSearched ? l10n.noResults : l10n.noCustomers,
+              subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
+              actionLabel: state.hasSearched ? null : l10n.newCustomer,
+              onAction: _create,
+            )
           : RefreshIndicator(
-        color: AppColors.accent,
-        onRefresh: () =>
-            ref.read(customerListProvider.notifier).load(),
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-          itemCount: state.customers.length,
-          itemBuilder: (context, index) =>
-              _card(state.customers[index], l10n),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
+              onRefresh: () => ref.read(customerListProvider.notifier).load(),
+              child: AppDataTable<CustomerEntity>(
+                fabCompact: _fabCompact,
+                phoneSummaryColumns: 3,
+                columns: _columns(l10n, web: isDesktopLayout(context)),
+                rows: state.customers,
+                // Who owes the most first (Stitch).
+                initialSortColumn: isDesktopLayout(context) ? 4 : 3,
+                initialAscending: false,
+                phoneTitle: l10n.customers,
+                phoneCount: l10n.customersCount(state.customers.length),
+                onRowTap: _openDetail,
+                rowMenu: (c) => _rowMenu(c, l10n),
+                searchText: (c) =>
+                    '${c.name} ${c.phone ?? ''} ${c.email ?? ''}',
+                searchHint: l10n.searchCustomers,
+                tabs: AppTableFilter(
+                  label: l10n.status,
+                  options: [
+                    AppFilterOption(l10n.filterAll),
+                    // Exclusive, like the status pill.
+                    AppFilterOption(
+                      l10n.overdue,
+                      (c) => _status(c) == AppStatus.overdue,
+                    ),
+                    AppFilterOption(
+                      l10n.unpaid,
+                      (c) => _status(c) == AppStatus.unpaid,
+                    ),
+                    AppFilterOption(
+                      l10n.statusUpToDate,
+                      (c) => _status(c) == AppStatus.upToDate,
+                    ),
+                  ],
+                ),
+                summary: [
+                  AppTableStat(
+                    label: l10n.customers,
+                    value: '${state.customers.length}',
+                    tab: 0,
+                  ),
+                  AppTableStat(
+                    // Short: three cards share one row on a phone.
+                    label: l10n.colBalance,
+                    value: formatDT(
+                      state.customers.fold<double>(
+                        0,
+                        (s, c) => s + (c.balance > 0 ? c.balance : 0),
+                      ),
+                    ),
+                    color: AppColors.warningText,
+                  ),
+                  AppTableStat(
+                    label: l10n.overdue,
+                    value: formatDT(
+                      state.customers.fold<double>(
+                        0,
+                        (s, c) => s + c.overdueBalance,
+                      ),
+                    ),
+                    color: AppColors.dangerText,
+                    tab: 1,
+                  ),
+                ],
+                isSelected: (c) => c.id == selectedId,
+                onSelectionHidden: () => setState(() => selectedId = null),
+                detailPanel: selectedId == null
+                    ? null
+                    : AppSidePanel(
+                        closeLabel: l10n.close,
+                        onClose: () => setState(() => selectedId = null),
+                        child: CustomerDetailBody(
+                          customerId: selectedId!,
+                          compact: true,
+                          onChanged: () =>
+                              ref.read(customerListProvider.notifier).load(),
+                        ),
+                      ),
+                onAdd: isDesktopLayout(context) ? null : _create,
+                addLabel: l10n.newCustomer,
+              ),
+            ),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: _create,
-        backgroundColor: AppColors.black,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.customer),
+        label: l10n.newCustomer,
       ),
     );
   }

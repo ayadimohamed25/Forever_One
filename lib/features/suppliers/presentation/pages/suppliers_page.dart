@@ -1,16 +1,22 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/supplier_entity.dart';
 import '../providers/supplier_provider.dart';
-import '../widgets/supplier_form_dialog.dart';
+import 'supplier_form_page.dart';
 import 'supplier_detail_page.dart';
+import '../../../../shared/widgets/app_snack.dart';
+import '../../../../shared/widgets/app_data_table.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/app_side_panel.dart';
+import '../widgets/supplier_detail_body.dart';
+import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class SuppliersPage extends ConsumerStatefulWidget {
   const SuppliersPage({super.key});
@@ -20,8 +26,12 @@ class SuppliersPage extends ConsumerStatefulWidget {
 }
 
 class _SuppliersPageState extends ConsumerState<SuppliersPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
+
+  /// The supplier open in the side panel (wide screens only).
+  String? selectedId;
 
   @override
   void initState() {
@@ -36,22 +46,17 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.success,
-      ),
-    );
+    AppSnack.show(context, message, error: isError);
   }
 
   Future<void> _create() async {
-    final input = await showSupplierFormDialog(context);
+    final input = await openSupplierForm(context);
     if (input == null) return;
     await ref.read(supplierListProvider.notifier).add(input);
   }
 
   Future<void> _edit(SupplierEntity s, AppLocalizations l10n) async {
-    final input = await showSupplierFormDialog(context, existing: s);
+    final input = await openSupplierForm(context, existing: s);
     if (input == null) return;
     await ref.read(supplierListProvider.notifier).update(s.id, input);
     if (mounted) _showSnack(l10n.supplierUpdated);
@@ -86,127 +91,101 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     } else if (error == 'SUPPLIER_IN_USE') {
       _showSnack(l10n.supplierInUse, isError: true);
     } else {
-      _showSnack(error, isError: true);
+      _showSnack(errorText(error, l10n), isError: true);
     }
   }
 
+  /// Wide: open the side panel. Phone: open the detail page.
   Future<void> _openDetail(SupplierEntity s) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SupplierDetailPage(supplierId: s.id),
-    ));
+    if (AppBreakpoints.isDesktopWindow(context)) {
+      setState(() => selectedId = s.id);
+      return;
+    }
+    await openScreen(context, '/suppliers/${s.id}', (_) => SupplierDetailPage(supplierId: s.id));
     if (mounted) ref.read(supplierListProvider.notifier).load();
   }
 
-  /// Only shown when deliveries actually have expected and received dates;
-  /// with no data there is nothing honest to display.
-  Widget? _reliabilityBadge(SupplierEntity s, AppLocalizations l10n) {
-    final tracked = s.trackedDeliveries;
-    if (tracked <= 0) return null;
+  // Delivery reliability is shown on the supplier's detail page only.
+  Widget _statusBadge(SupplierEntity s, AppLocalizations l10n) =>
+      AppStatusPill(s.owesMoney ? AppStatus.toPay : AppStatus.settled);
 
-    final rate = s.onTimeDeliveries / tracked;
-    final tone = rate > 0.8
-        ? BadgeTone.success
-        : rate >= 0.5
-        ? BadgeTone.warning
-        : BadgeTone.danger;
-
-    return AppBadge(
-      label: '${(rate * 100).toStringAsFixed(0)}% '
-          '${l10n.onTimeDeliveries(s.onTimeDeliveries, tracked)}',
-      tone: tone,
-    );
-  }
-
-  Widget _card(SupplierEntity s, AppLocalizations l10n) {
-    final owes = s.balance > 0.009;
-    final reliability = _reliabilityBadge(s, l10n);
-    final hasPhone = s.phone != null && s.phone!.trim().isNotEmpty;
-
-    return AppCard(
-      onTap: () => _openDetail(s),
-      padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AppLeadingTile.icon(Icons.local_shipping_outlined),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.name, style: AppTheme.rowTitle, maxLines: 2),
-                if (s.contactPerson != null &&
-                    s.contactPerson!.trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(s.contactPerson!, style: AppTheme.label, maxLines: 2),
-                ],
-                if (hasPhone) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.phone_outlined,
-                          size: 14, color: AppColors.iconMuted),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          s.phone!,
-                          maxLines: 1,
-                          style: AppTheme.font(
-                            size: 13,
-                            color: AppColors.textSecondary,
-                            tabularFigures: true,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    AppBadge(
-                      label: owes ? l10n.unpaid : l10n.paid,
-                      tone: owes ? BadgeTone.warning : BadgeTone.success,
-                    ),
-                    ?reliability,
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (owes) ...[
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatDT(s.balance),
-                  style: AppTheme.money.copyWith(color: AppColors.danger),
-                ),
-                const SizedBox(height: 3),
-                Text(l10n.amountOwed, style: AppTheme.label),
-              ],
-            ),
-          ],
-          AppRowMenu(actions: [
-            AppMenuAction(
-              label: l10n.edit,
-              icon: Icons.edit_outlined,
-              onTap: () => _edit(s, l10n),
-            ),
-            AppMenuAction(
-              label: l10n.delete,
-              icon: Icons.delete_outline,
-              destructive: true,
-              onTap: () => _delete(s, l10n),
-            ),
-          ]),
-        ],
+  // Order: name, information, amounts, Status, ⋮.
+  List<AppTableColumn<SupplierEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
+    AppTableColumn(
+      label: l10n.supplier,
+      sortValue: (s) => s.name.toLowerCase(),
+      // The phone sits under the contact when the Phone column is hidden.
+      cell: (s) => Builder(
+        builder: (context) => AppCellText(
+          s.name,
+          strong: true,
+          maxLines: 2,
+          sub: [
+            if ((s.contactPerson ?? '').isNotEmpty) s.contactPerson!,
+            if (AppTableWidth.of(context) < (web ? 560 : 760) &&
+                (s.phone ?? '').isNotEmpty)
+              formatPhone(s.phone),
+          ].join(' · '),
+        ),
       ),
-    );
-  }
+    ),
+    AppTableColumn(
+      label: l10n.phone,
+      showFrom: web ? 560 : 760,
+      measure: (s) => formatPhone(s.phone ?? '—'),
+      sortValue: (s) => s.phone ?? '',
+      cell: (s) => AppCellText(
+        formatPhone(s.phone ?? '—'),
+        color: AppColors.textSecondary,
+      ),
+    ),
+    AppTableColumn(
+      label: l10n.orders,
+      numeric: true,
+      showFrom: 600,
+      measure: (s) => '${s.orderCount}',
+      sortValue: (s) => s.orderCount,
+      cell: (s) => AppCellText('${s.orderCount}', numeric: true),
+    ),
+    AppTableColumn(
+      label: l10n.amountOwed,
+      numeric: true,
+      // Settled: a dash, like Customers, so the eye goes to what is owed.
+      measure: (s) => s.balance > 0.009 ? formatDT(s.balance) : '—',
+      sortValue: (s) => s.balance,
+      cell: (s) => AppCellText(
+        s.balance > 0.009 ? formatDT(s.balance) : '—',
+        numeric: true,
+        color: s.balance > 0.009 ? null : AppColors.textSecondary,
+      ),
+    ),
+    AppTableColumn(
+      label: l10n.status,
+      chip: true,
+      measure: (s) => s.owesMoney ? l10n.statusToPay : l10n.statusNoBalance,
+      sortValue: (s) => s.owesMoney ? 1 : 0,
+      cell: (s) => _statusBadge(s, l10n),
+    ),
+  ];
+
+  Widget _rowMenu(SupplierEntity s, AppLocalizations l10n) => AppRowMenu(
+    actions: [
+      AppMenuAction(
+        label: l10n.edit,
+        icon: Icons.edit_outlined,
+        onTap: () => _edit(s, l10n),
+      ),
+      AppMenuAction(
+        label: l10n.delete,
+        icon: Icons.delete_outline,
+        destructive: true,
+        onTap: () => _delete(s, l10n),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -214,74 +193,124 @@ class _SuppliersPageState extends ConsumerState<SuppliersPage> {
     final l10n = AppLocalizations.of(context)!;
 
     ref.listen(supplierListProvider, (previous, next) {
-      if (next.error != null) _showSnack(next.error!, isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
 
-    final owed =
-    state.suppliers.fold<double>(0, (sum, s) => sum + (s.balance > 0 ? s.balance : 0));
     final subtitle = state.suppliers.isEmpty
         ? null
-        : owed > 0.009
-        ? '${state.suppliers.length} · ${formatDT(owed)} ${l10n.amountOwed.toLowerCase()}'
         : '${state.suppliers.length} ${l10n.suppliers.toLowerCase()}';
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const AppDrawer(currentRoute: '/suppliers'),
-      appBar: searchVisible
+      appBar: !isDesktopLayout(context)
+          ? AppDetailTopBar(title: l10n.suppliers, subtitle: subtitle)
+          : searchVisible
           ? AppSearchHeader(
-        controller: searchController,
-        hint: l10n.searchSuppliers,
-        onChanged: (v) =>
-            ref.read(supplierListProvider.notifier).search(v),
-        onClose: () {
-          setState(() => searchVisible = false);
-          searchController.clear();
-          ref.read(supplierListProvider.notifier).clearSearch();
-        },
-      )
+              controller: searchController,
+              hint: l10n.searchSuppliers,
+              onChanged: (v) =>
+                  ref.read(supplierListProvider.notifier).search(v),
+              onClose: () {
+                setState(() => searchVisible = false);
+                searchController.clear();
+                ref.read(supplierListProvider.notifier).clearSearch();
+              },
+            )
           : AppPageHeader(
-        title: l10n.suppliers,
-        subtitle: subtitle,
-        icon: Icons.local_shipping_outlined,
-        color: AppColors.purchases,
-        actions: [
-          AppHeaderAction(
-            icon: Icons.search,
-            tooltip: l10n.search,
-            onTap: () => setState(() => searchVisible = true),
-          ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
+              title: l10n.suppliers,
+              subtitle: subtitle,
+              icon: Icons.local_shipping_outlined,
+              color: AppColors.purchases,
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: _create,
+                    label: l10n.newSupplier,
+                  ),
+              ],
+            ),
+      body: state.isLoading && state.suppliers.isEmpty
+          ? AppSkeletonList(semanticLabel: l10n.loading)
+          : state.error != null && state.suppliers.isEmpty
+          ? AppErrorState(
+              title: l10n.loadFailedTitle,
+              message: l10n.serverUnreachable,
+              retryLabel: l10n.retry,
+              onRetry: () => ref.read(supplierListProvider.notifier).load(),
+            )
           : state.suppliers.isEmpty
           ? AppEmptyState(
-        icon: state.hasSearched
-            ? Icons.search_off
-            : Icons.local_shipping_outlined,
-        title:
-        state.hasSearched ? l10n.noResults : l10n.noSuppliers,
-        subtitle: state.hasSearched
-            ? l10n.tryDifferentSearch
-            : l10n.tapPlusToAdd,
-      )
+              icon: state.hasSearched
+                  ? Icons.search_off
+                  : Icons.local_shipping_outlined,
+              title: state.hasSearched ? l10n.noResults : l10n.noSuppliers,
+              subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
+              actionLabel: state.hasSearched ? null : l10n.newSupplier,
+              onAction: _create,
+            )
           : RefreshIndicator(
-        color: AppColors.accent,
-        onRefresh: () =>
-            ref.read(supplierListProvider.notifier).load(),
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-          itemCount: state.suppliers.length,
-          itemBuilder: (context, index) =>
-              _card(state.suppliers[index], l10n),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
+              onRefresh: () => ref.read(supplierListProvider.notifier).load(),
+              child: AppDataTable<SupplierEntity>(
+                fabCompact: _fabCompact,
+                columns: _columns(l10n, web: isDesktopLayout(context)),
+                rows: state.suppliers,
+                initialSortColumn: 0,
+                onRowTap: _openDetail,
+                phoneLeading: (s) => AppAvatar(s.name, size: 38, square: true),
+                rowMenu: (s) => _rowMenu(s, l10n),
+                searchText: (s) =>
+                    '${s.name} ${s.contactPerson ?? ''} ${s.phone ?? ''}',
+                searchHint: l10n.searchSuppliers,
+                tabs: AppTableFilter(
+                  label: l10n.status,
+                  options: [
+                    AppFilterOption(l10n.filterAll),
+                    AppFilterOption(l10n.statusToPay, (s) => s.owesMoney),
+                    AppFilterOption(l10n.statusNoBalance, (s) => !s.owesMoney),
+                  ],
+                ),
+                summary: [
+                  AppTableStat(
+                    label: l10n.suppliers,
+                    value: '${state.suppliers.length}',
+                    tab: 0,
+                  ),
+                  AppTableStat(
+                    label: l10n.amountOwed,
+                    value: formatDT(
+                      state.suppliers.fold<double>(
+                        0,
+                        (t, s) => t + (s.balance > 0 ? s.balance : 0),
+                      ),
+                    ),
+                    tone: AppStatusTone.warning,
+                    tab: 1,
+                  ),
+                ],
+                isSelected: (s) => s.id == selectedId,
+                onSelectionHidden: () => setState(() => selectedId = null),
+                detailPanel: selectedId == null
+                    ? null
+                    : AppSidePanel(
+                        closeLabel: l10n.close,
+                        onClose: () => setState(() => selectedId = null),
+                        child: SupplierDetailBody(
+                          supplierId: selectedId!,
+                          compact: true,
+                          onChanged: () =>
+                              ref.read(supplierListProvider.notifier).load(),
+                        ),
+                      ),
+                onAdd: isDesktopLayout(context) ? null : _create,
+                addLabel: l10n.newSupplier,
+              ),
+            ),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: _create,
-        backgroundColor: AppColors.black,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.supplier),
+        label: l10n.newSupplier,
       ),
     );
   }

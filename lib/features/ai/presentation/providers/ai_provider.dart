@@ -16,7 +16,8 @@ class AiState {
   /// The backend's error code (AI_QUOTA, AI_NO_KEY…) or a plain message.
   final String? error;
 
-  /// Kept so the user can retry the question that failed.
+  /// The question being answered (shown at once, while waiting) or the one
+  /// that failed (kept so the user can retry it).
   final String? pendingQuestion;
   final String pendingLocale;
 
@@ -42,7 +43,12 @@ class AiNotifier extends StateNotifier<AiState> {
   }
 
   Future<void> ask(String question, {String locale = 'en'}) async {
-    state = AiState(isLoading: true, messages: state.messages);
+    state = AiState(
+      isLoading: true,
+      messages: state.messages,
+      pendingQuestion: question,
+      pendingLocale: locale,
+    );
 
     final result = await repository.ask(question, locale: locale);
     result.fold(

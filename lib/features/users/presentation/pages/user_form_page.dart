@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../domain/repositories/user_repository.dart';
 import '../widgets/user_roles.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page user form. Pops with a [UserInput] on save, or null when the
 /// user backs out. The password field only appears when creating a user —
@@ -20,7 +23,7 @@ class UserFormPage extends StatefulWidget {
   State<UserFormPage> createState() => _UserFormPageState();
 }
 
-class _UserFormPageState extends State<UserFormPage> {
+class _UserFormPageState extends State<UserFormPage> with UnsavedChanges<UserFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController emailController;
   late final TextEditingController phoneController;
@@ -33,7 +36,17 @@ class _UserFormPageState extends State<UserFormPage> {
 
   bool get canSave =>
       emailController.text.trim().isNotEmpty &&
-          (isEdit || passwordController.text.length >= 8);
+      (isEdit || passwordController.text.length >= 8);
+
+  @override
+  List<Object?> get formValues => [
+    role,
+    isActive,
+    nameController.text,
+    emailController.text,
+    phoneController.text,
+    passwordController.text,
+  ];
 
   @override
   void initState() {
@@ -47,6 +60,7 @@ class _UserFormPageState extends State<UserFormPage> {
       ..addListener(() => setState(() {}));
     role = e?.role ?? 'employee';
     isActive = e?.isActive ?? true;
+    markClean();
   }
 
   @override
@@ -63,26 +77,28 @@ class _UserFormPageState extends State<UserFormPage> {
 
   void _save() {
     if (!canSave) return;
-    Navigator.of(context).pop(UserInput(
-      email: emailController.text.trim(),
-      fullName: _orNull(nameController),
-      phone: _orNull(phoneController),
-      role: role,
-      isActive: isActive,
-      password: isEdit ? null : passwordController.text,
-    ));
+    Navigator.of(context).pop(
+      UserInput(
+        email: emailController.text.trim(),
+        fullName: _orNull(nameController),
+        phone: _orNull(phoneController),
+        role: role,
+        isActive: isActive,
+        password: isEdit ? null : passwordController.text,
+      ),
+    );
   }
 
-  /// Selected role: accentSoft background, terracotta border, icon and text.
+  /// Selected role: soft navy fill, navy border, icon and text.
   Widget _roleOption(String r, AppLocalizations l10n) {
     final selected = role == r;
 
     return Material(
-      color: selected ? AppColors.accentSoft : AppColors.surface,
+      color: selected ? AppColors.primarySoft : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         side: BorderSide(
-          color: selected ? AppColors.accent : AppColors.track,
+          color: selected ? AppColors.primary : AppColors.border,
           width: selected ? 1.5 : 1,
         ),
       ),
@@ -96,22 +112,25 @@ class _UserFormPageState extends State<UserFormPage> {
               Icon(
                 roleIcon(r),
                 size: 20,
-                color: selected ? AppColors.accent : AppColors.iconMuted,
+                color: selected ? AppColors.primary : AppColors.iconMuted,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   roleLabel(r, l10n),
                   style: AppTheme.font(
-                    size: 14,
+                    size: 16,
                     weight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? AppColors.accent : AppColors.textPrimary,
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ),
               if (selected)
-                const Icon(Icons.check_circle,
-                    size: 18, color: AppColors.accent),
+                const Icon(
+                  Icons.check_circle,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
             ],
           ),
         ),
@@ -126,95 +145,106 @@ class _UserFormPageState extends State<UserFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editUser : l10n.newUser,
         subtitle: isEdit ? widget.existing!.email : null,
-        icon: Icons.group_outlined,
-        color: AppColors.primary,
-        showMenuButton: false,
+        close: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          AppFormSection(
-            title: l10n.generalInfo,
-            children: [
-              AppTextField(
-                controller: nameController,
-                label: l10n.fullName,
-                icon: Icons.badge_outlined,
-                autofocus: !isEdit,
-              ),
-              AppTextField(
-                controller: emailController,
-                label: l10n.email,
-                icon: Icons.mail_outline,
-                keyboardType: TextInputType.emailAddress,
-              ),
-              AppTextField(
-                controller: phoneController,
-                label: l10n.phone,
-                icon: Icons.phone_outlined,
-                keyboardType: TextInputType.phone,
-              ),
-            ],
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isDesktopLayout(context) ? 800 : 720,
           ),
-
-          if (!isEdit) ...[
-            const SizedBox(height: 24),
-            AppFormSection(
-              title: l10n.password,
-              children: [
-                TextField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  style: AppTheme.font(size: 15),
-                  decoration: InputDecoration(
-                    labelText: l10n.password,
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    // Explains the rule as soon as it's broken, not on save.
-                    errorText: password.isNotEmpty && password.length < 8
-                        ? l10n.passwordTooShort
-                        : null,
-                    suffixIcon: IconButton(
-                      icon: Icon(obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined),
-                      onPressed: () =>
-                          setState(() => obscurePassword = !obscurePassword),
-                    ),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            children: [
+              AppFormSection(
+                title: l10n.generalInfo,
+                children: [
+                  AppTextField(
+                    controller: nameController,
+                    label: l10n.fullName,
+                    hint: l10n.hintFullName,
+                    autofocus: !isEdit,
                   ),
+                  ...webFieldRow(context, [
+AppTextField(
+                    controller: emailController,
+                    label: l10n.email,
+                    required: true,
+                    hint: l10n.hintEmail,
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  AppTextField(
+                    controller: phoneController,
+                    label: l10n.phone,
+                    hint: l10n.hintPhone,
+                    keyboardType: TextInputType.phone,
+                  ),
+]),
+                ],
+              ),
+
+              if (!isEdit) ...[
+                AppFormSection(
+                  title: l10n.password,
+                  children: [
+                    TextField(
+                      controller: passwordController,
+                      obscureText: obscurePassword,
+                      style: AppTheme.font(size: 15),
+                      // Same filled field as the rest of the form.
+                      decoration:
+                          appFieldDecoration(
+                            hint: l10n.hintPasswordMin,
+                          ).copyWith(
+                            // Explains the rule as soon as it's broken, not on save.
+                            errorText:
+                                password.isNotEmpty && password.length < 8
+                                ? l10n.passwordTooShort
+                                : null,
+                            suffixIcon: IconButton(
+                              tooltip: obscurePassword
+                                  ? l10n.showPassword
+                                  : l10n.hidePassword,
+                              icon: Icon(
+                                obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () => setState(
+                                () => obscurePassword = !obscurePassword,
+                              ),
+                            ),
+                          ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
-
-          const SizedBox(height: 24),
-          AppFormSection(
-            title: l10n.role,
-            spacing: 8,
-            children: [for (final r in roleKeys) _roleOption(r, l10n)],
-          ),
-
-          const SizedBox(height: 24),
-          AppFormSection(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: isActive,
-                title: Text(l10n.userActive, style: AppTheme.font(size: 15)),
-                onChanged: (v) => setState(() => isActive = v),
+              AppFormSection(
+                title: l10n.role,
+                spacing: 8,
+                children: [
+                  for (final r in roleKeys) _roleOption(r, l10n),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isActive,
+                    title: Text(
+                      l10n.userActive,
+                      style: AppTheme.font(size: 16),
+                    ),
+                    onChanged: (v) => setState(() => isActive = v),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomActionBar(
-        child: FilledButton(
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
         ),
+      ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }

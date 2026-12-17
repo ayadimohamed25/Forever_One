@@ -4,8 +4,8 @@ import '../entities/product_entity.dart';
 import '../entities/stock_movement_history_entity.dart';
 
 typedef ProductDetail = ({
-ProductEntity product,
-List<StockMovementHistoryEntity> history
+  ProductEntity product,
+  List<StockMovementHistoryEntity> history,
 });
 
 /// All the editable product fields in one object — passing 18 named

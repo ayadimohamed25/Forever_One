@@ -43,3 +43,12 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Stitch design exports (reference only, never committed)
+docs/design_export/
+
+# Screen checks and reports (step_N folders already committed stay tracked)
+docs/screens_check/
+
+# Demo data read from the local database for the web screenshots.
+test/fixtures/web/

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/app_data_table.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../../customers/domain/entities/customer_score_entity.dart';
 import '../../../customers/presentation/pages/customer_detail_page.dart';
@@ -13,6 +16,7 @@ import '../../../stock/domain/entities/dormant_product_entity.dart';
 import '../../../stock/domain/entities/stock_forecast_entity.dart';
 import '../../../stock/presentation/pages/product_detail_page.dart';
 import '../providers/prediction_provider.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
@@ -22,6 +26,10 @@ class InsightsPage extends ConsumerStatefulWidget {
 }
 
 class _InsightsPageState extends ConsumerState<InsightsPage> {
+  /// Phones: the tab chosen with the chips (0 stock, 1 dormant, 2 follow-ups).
+  int phoneTab = 0;
+
+  bool get _phone => !isDesktopLayout(context);
   @override
   void initState() {
     super.initState();
@@ -29,33 +37,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   void _openProduct(String id) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ProductDetailPage(productId: id)),
+    openScreen(
+      context,
+      '/products/$id',
+      (_) => ProductDetailPage(productId: id),
     );
   }
 
   void _openCustomer(String id) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => CustomerDetailPage(customerId: id)),
+    openScreen(
+      context,
+      '/customers/$id',
+      (_) => CustomerDetailPage(customerId: id),
     );
-  }
-
-  // ── Stock rules: same colours as the Products list ──
-
-  BadgeTone _stockTone(StockForecastEntity f) {
-    if (f.currentStock <= 0) return BadgeTone.danger;
-    if (f.urgency != 'ok' || f.currentStock <= f.minThreshold) {
-      return BadgeTone.warning;
-    }
-    return BadgeTone.success;
-  }
-
-  String _stockLabel(StockForecastEntity f, AppLocalizations l10n) {
-    if (f.currentStock <= 0) return l10n.rupture;
-    if (f.urgency != 'ok' || f.currentStock <= f.minThreshold) {
-      return l10n.soon;
-    }
-    return l10n.ok;
   }
 
   /// The follow-up reason, phrased from ARB strings in the app language.
@@ -72,20 +66,19 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   }
 
   PreferredSizeWidget _header(PredictionState state, AppLocalizations l10n) {
-    final outOfStock =
-        state.stockForecast.where((f) => f.currentStock <= 0).length;
+    final outOfStock = state.stockForecast
+        .where((f) => f.currentStock <= 0)
+        .length;
 
     return PreferredSize(
-      preferredSize: const Size.fromHeight(76 + 64),
+      preferredSize: const Size.fromHeight(64 + 48),
       child: Column(
         children: [
           AppPageHeader(
             title: l10n.insightsAndForecasts,
-            subtitle: outOfStock > 0
-                ? '$outOfStock · ${l10n.rupture.toLowerCase()}'
-                : null,
+            subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
             icon: Icons.insights_outlined,
-            color: AppColors.accent,
+            color: AppColors.primary,
             actions: [
               AppHeaderAction(
                 icon: Icons.refresh,
@@ -94,35 +87,34 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
               ),
             ],
           ),
-          // Pill segmented control: selected tab in dark ink, white text.
+          // Plain underline tabs on white, like the rest of the app.
           Container(
-            color: AppColors.canvas,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Container(
-              height: 48,
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.fill,
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: TabBar(
-                dividerColor: Colors.transparent,
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicator: BoxDecoration(
-                  color: AppColors.black,
-                  borderRadius: BorderRadius.circular(100),
+            height: 48,
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            // Tabs side by side on the left, aligned with the table below.
+            child: AppContentFrame(
+              maxWidth: 1280,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: isDesktopLayout(context)
+                      // The label's own 16px makes up the content's 24.
+                      ? 8
+                      : 0,
+                  right: isDesktopLayout(context) ? 24 : 0,
                 ),
-                labelColor: Colors.white,
-                unselectedLabelColor: AppColors.textSecondary,
-                labelStyle: AppTheme.font(size: 13, weight: FontWeight.w600),
-                unselectedLabelStyle:
-                AppTheme.font(size: 13, weight: FontWeight.w500),
-                overlayColor: WidgetStateProperty.all(Colors.transparent),
-                tabs: [
-                  Tab(height: 40, text: l10n.stock),
-                  Tab(height: 40, text: l10n.dormant),
-                  Tab(height: 40, text: l10n.followUps),
-                ],
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  dividerColor: Colors.transparent,
+                  tabs: [
+                    Tab(text: l10n.stock),
+                    Tab(text: l10n.dormant),
+                    Tab(text: l10n.followUps),
+                  ],
+                ),
               ),
             ),
           ),
@@ -135,23 +127,284 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(predictionProvider);
     final l10n = AppLocalizations.of(context)!;
+    Future<void> reload() => ref.read(predictionProvider.notifier).loadAll();
 
+    if (_phone) return _phoneScaffold(state, l10n, reload);
+
+    final desktop = isDesktopLayout(context);
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         backgroundColor: AppColors.canvas,
-        drawer: const AppDrawer(currentRoute: '/insights'),
-        appBar: _header(state, l10n),
-        body: state.isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : TabBarView(
-          children: [
-            _stockTab(state.stockForecast, l10n),
-            _dormantTab(state.dormantProducts, l10n),
-            _followUpTab(state.customerScores, l10n),
-          ],
+        appBar: desktop ? _webHeader(state, l10n) : _header(state, l10n),
+        body: _withTabs(
+          desktop,
+          l10n,
+          state.isLoading
+              ? AppSkeletonList(semanticLabel: l10n.loading)
+              : state.error != null &&
+                    state.stockForecast.isEmpty &&
+                    state.dormantProducts.isEmpty &&
+                    state.customerScores.isEmpty
+              ? AppErrorState(
+                  title: l10n.loadFailedTitle,
+                  message: l10n.serverUnreachable,
+                  retryLabel: l10n.retry,
+                  onRetry: reload,
+                )
+              : TabBarView(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _stockTab(state.stockForecast, l10n),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _dormantTab(state.dormantProducts, l10n),
+                    ),
+                    RefreshIndicator(
+                      onRefresh: reload,
+                      child: _followUpTab(state.customerScores, l10n),
+                    ),
+                  ],
+                ),
         ),
       ),
+    );
+  }
+
+  PreferredSizeWidget _webHeader(PredictionState state, AppLocalizations l10n) {
+    final outOfStock = state.stockForecast
+        .where((f) => f.currentStock <= 0)
+        .length;
+    return AppPageHeader(
+      title: l10n.insightsAndForecasts,
+      subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+      icon: Icons.insights_outlined,
+      color: AppColors.primary,
+      actions: [
+        AppHeaderAction(
+          icon: Icons.refresh,
+          tooltip: l10n.refresh,
+          onTap: () => ref.read(predictionProvider.notifier).loadAll(),
+        ),
+      ],
+    );
+  }
+
+  /// Web: the tabs sit on the page, above the table, in the table's own
+  /// frame (same width, centred, same left edge).
+  Widget _withTabs(bool desktop, AppLocalizations l10n, Widget body) => !desktop
+      ? body
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppContentFrame(
+              maxWidth: 1280,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                alignment: Alignment.centerLeft,
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
+                ),
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  dividerColor: Colors.transparent,
+                  // No padding before the first label: it starts on the edge.
+                  labelPadding: const EdgeInsets.only(right: 32),
+                  tabs: [
+                    Tab(text: l10n.stock),
+                    Tab(text: l10n.dormant),
+                    Tab(text: l10n.followUps),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: body),
+          ],
+        );
+
+  Widget _phoneScaffold(
+    PredictionState state,
+    AppLocalizations l10n,
+    Future<void> Function() reload,
+  ) {
+    final outOfStock = state.stockForecast
+        .where((f) => f.currentStock <= 0)
+        .length;
+    final failed =
+        state.error != null &&
+        state.stockForecast.isEmpty &&
+        state.dormantProducts.isEmpty &&
+        state.customerScores.isEmpty;
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      appBar: AppDetailTopBar(
+        title: l10n.insightsAndForecasts,
+        subtitle: outOfStock > 0 ? l10n.alertsOutOfStock(outOfStock) : null,
+      ),
+      body: state.isLoading
+          ? AppSkeletonList(semanticLabel: l10n.loading)
+          : failed
+          ? AppErrorState(
+              title: l10n.loadFailedTitle,
+              message: l10n.serverUnreachable,
+              retryLabel: l10n.retry,
+              onRetry: reload,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 12),
+                AppFilterChips<int>(
+                  options: [
+                    AppChipOption(value: 0, label: l10n.stock),
+                    AppChipOption(value: 1, label: l10n.dormant),
+                    AppChipOption(value: 2, label: l10n.followUps),
+                  ],
+                  selected: phoneTab,
+                  onSelected: (t) => setState(() => phoneTab = t),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: reload,
+                    child: switch (phoneTab) {
+                      0 => _stockCards(state.stockForecast, l10n),
+                      1 => _dormantTab(state.dormantProducts, l10n),
+                      _ => _followUpTab(state.customerScores, l10n),
+                    },
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  int _rank(StockForecastEntity f) => f.currentStock <= 0
+      ? 2
+      : (f.urgency != 'ok' || f.currentStock <= f.minThreshold)
+      ? 1
+      : 0;
+
+  /// Stitch "Insights": name and status, coverage, then stock / min /
+  /// to order as small grey chips. Most urgent first.
+  Widget _stockCards(List<StockForecastEntity> items, AppLocalizations l10n) {
+    if (items.isEmpty) {
+      return AppEmptyState(
+        icon: Icons.inventory_2_outlined,
+        title: l10n.noStockData,
+        subtitle: l10n.addProductsForForecasts,
+      );
+    }
+    final sorted = [...items]
+      ..sort((a, b) {
+        final r = _rank(b).compareTo(_rank(a));
+        if (r != 0) return r;
+        return (a.daysOfCoverage ?? 1 << 30).compareTo(
+          b.daysOfCoverage ?? 1 << 30,
+        );
+      });
+    Widget chip(String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      child: Text(
+        text,
+        style: AppTheme.font(
+          size: 15,
+          color: AppColors.textPrimary,
+          tabularFigures: true,
+        ),
+      ),
+    );
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        8,
+        AppSpacing.page,
+        24,
+      ),
+      itemCount: sorted.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, i) {
+        final f = sorted[i];
+        final status = switch (_rank(f)) {
+          2 => AppStatusPill(AppStatus.outOfStock),
+          1 =>
+            f.currentStock <= f.minThreshold
+                ? const AppStatusPill(AppStatus.lowStock)
+                : AppPillBox(
+                    label: l10n.statusReorderSoon,
+                    tone: AppStatusTone.warning,
+                  ),
+          _ => const AppStatusPill(AppStatus.inStock),
+        };
+        return AppPressable(
+          onTap: () => _openProduct(f.productId),
+          semanticLabel: f.name,
+          borderRadius: BorderRadius.circular(AppRadius.sheet),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(AppRadius.sheet),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        f.name,
+                        style: AppTheme.font(size: 17, weight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    status,
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  f.daysOfCoverage != null
+                      ? l10n.daysOfCoverage(
+                          f.daysOfCoverage!,
+                          f.dailySalesRate.toStringAsFixed(2),
+                        )
+                      : l10n.noRecentSales,
+                  style: AppTheme.font(
+                    size: 15,
+                    color: AppColors.textSecondary,
+                    tabularFigures: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    chip(l10n.chipStock(f.currentStock)),
+                    chip(l10n.chipMin(f.minThreshold)),
+                    if (f.daysOfCoverage != null)
+                      chip(
+                        l10n.chipToOrder(
+                          f.suggestedOrder > 0 ? '+${f.suggestedOrder}' : '—',
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -165,68 +418,131 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         subtitle: l10n.addProductsForForecasts,
       );
     }
+    int rank(StockForecastEntity f) => f.currentStock <= 0
+        ? 2
+        : (f.urgency != 'ok' || f.currentStock <= f.minThreshold)
+        ? 1
+        : 0;
+    // Rank 1 splits in two so the label never contradicts the numbers:
+    // at or below the minimum is "Low stock"; above it, but with short
+    // coverage, it is "Reorder soon".
+    String stockLabel(StockForecastEntity f) => switch (rank(f)) {
+      2 => l10n.statusOutOfStock,
+      1 =>
+        f.currentStock <= f.minThreshold
+            ? l10n.statusLowStock
+            : l10n.statusReorderSoon,
+      _ => l10n.statusInStock,
+    };
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final f = items[index];
-        final tone = _stockTone(f);
-
-        return AppCard(
-          onTap: () => _openProduct(f.productId),
-          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AppLeadingTile.value('${f.currentStock}', tone: tone),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(f.name, style: AppTheme.rowTitle, maxLines: 2),
-                        const SizedBox(height: 4),
-                        Text(
-                          f.daysOfCoverage != null
-                              ? l10n.daysOfCoverage(f.daysOfCoverage!,
-                              f.dailySalesRate.toStringAsFixed(2))
-                              : l10n.noRecentSales,
-                          style: AppTheme.label,
-                          maxLines: 2,
-                        ),
-                        const SizedBox(height: 10),
-                        AppBadge(label: _stockLabel(f, l10n), tone: tone),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right,
-                      size: 22, color: AppColors.textMuted),
-                ],
-              ),
-              if (f.suggestedOrder > 0)
-                AppCardFooter(
-                  color: AppColors.accent,
-                  children: [
-                    const Icon(Icons.lightbulb_outline,
-                        size: 18, color: AppColors.accent),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        l10n.orderUnits(f.suggestedOrder),
-                        style:
-                        AppTheme.font(size: 14, weight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
-                ),
-            ],
+    final web = isDesktopLayout(context);
+    return AppDataTable<StockForecastEntity>(
+      bottomPadding: 24,
+      rows: items,
+      initialSortColumn: web ? 6 : 4,
+      initialAscending: false,
+      onRowTap: (f) => _openProduct(f.productId),
+      searchText: web ? (f) => f.name : null,
+      searchHint: web ? l10n.searchProducts : null,
+      columns: [
+        AppTableColumn(
+          label: l10n.product,
+          sortValue: (f) => f.name.toLowerCase(),
+          cell: (f) => AppCellText(
+            f.name,
+            strong: true,
+            maxLines: 2,
+            sub: web
+                ? null
+                : f.daysOfCoverage != null
+                ? l10n.daysOfCoverage(
+                    f.daysOfCoverage!,
+                    f.dailySalesRate.toStringAsFixed(2),
+                  )
+                : l10n.noRecentSales,
           ),
-        );
-      },
+        ),
+        // Web (Stitch): coverage and the daily rate in their own columns.
+        if (web) ...[
+          AppTableColumn(
+            label: l10n.colCoverage,
+            numeric: true,
+            showFrom: 760,
+            measure: (f) => '${f.daysOfCoverage ?? '—'}',
+            sortValue: (f) => f.daysOfCoverage ?? 1 << 30,
+            cell: (f) =>
+                AppCellText('${f.daysOfCoverage ?? '—'}', numeric: true),
+          ),
+          AppTableColumn(
+            label: l10n.colDailySales,
+            numeric: true,
+            showFrom: 820,
+            measure: (f) =>
+                l10n.perDayRate(f.dailySalesRate.toStringAsFixed(2)),
+            sortValue: (f) => f.dailySalesRate,
+            cell: (f) => AppCellText(
+              l10n.perDayRate(f.dailySalesRate.toStringAsFixed(2)),
+              numeric: true,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        AppTableColumn(
+          label: l10n.stock,
+          numeric: true,
+          measure: (f) => '${f.currentStock}',
+          sortValue: (f) => f.currentStock,
+          cell: (f) => AppCellText(
+            '${f.currentStock}',
+            numeric: true,
+            color: f.currentStock <= 0
+                ? AppColors.dangerText
+                : f.currentStock <= f.minThreshold
+                ? AppColors.warningText
+                : AppColors.textPrimary,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.minimum,
+          numeric: true,
+          measure: (f) => '${f.minThreshold}',
+          showFrom: 600,
+          sortValue: (f) => f.minThreshold,
+          cell: (f) => AppCellText(
+            '${f.minThreshold}',
+            numeric: true,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.suggestedOrder,
+          numeric: true,
+          measure: (f) => f.suggestedOrder > 0 ? '+${f.suggestedOrder}' : '—',
+          showFrom: 600,
+          sortValue: (f) => f.suggestedOrder,
+          cell: (f) => AppCellText(
+            f.suggestedOrder > 0 ? '+${f.suggestedOrder}' : '—',
+            numeric: true,
+            color: f.suggestedOrder > 0
+                ? AppColors.primary
+                : AppColors.textSecondary,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.status,
+          chip: true,
+          measure: stockLabel,
+          sortValue: rank,
+          cell: (f) => AppPillBox(
+            label: stockLabel(f),
+            tone: switch (rank(f)) {
+              2 => AppStatusTone.danger,
+              1 => AppStatusTone.warning,
+              _ => AppStatusTone.success,
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -240,51 +556,66 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         subtitle: l10n.allProductsSelling,
       );
     }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final d = items[index];
-
-        return AppCard(
-          onTap: () => _openProduct(d.id),
-          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const AppLeadingTile.icon(Icons.hourglass_bottom_outlined,
-                  tone: BadgeTone.warning),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(d.name, style: AppTheme.rowTitle, maxLines: 2),
-                    const SizedBox(height: 4),
-                    Text(
-                      d.neverSold
-                          ? l10n.neverSold
-                          : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
-                      style: AppTheme.label,
-                      maxLines: 2,
-                    ),
-                    const SizedBox(height: 10),
-                    AppBadge(label: l10n.dormant, tone: BadgeTone.warning),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(Icons.chevron_right,
-                  size: 22, color: AppColors.textMuted),
-            ],
+    return AppDataTable<DormantProductEntity>(
+      bottomPadding: 24,
+      rows: items,
+      initialSortColumn: 1,
+      initialAscending: false,
+      onRowTap: (d) => _openProduct(d.id),
+      columns: [
+        AppTableColumn(
+          label: l10n.product,
+          sortValue: (d) => d.name.toLowerCase(),
+          // Phones: the last sale under the name (it never fits beside it).
+          cell: (d) => Builder(
+            builder: (context) => AppCellText(
+              d.name,
+              strong: true,
+              maxLines: 2,
+              sub: AppTableWidth.of(context) >= 600
+                  ? null
+                  : d.neverSold
+                  ? l10n.neverSold
+                  : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
+            ),
           ),
-        );
-      },
+        ),
+        AppTableColumn(
+          label: l10n.lastSale,
+          numeric: true,
+          showFrom: 600,
+          maxWidth: 260,
+          measure: (d) => d.neverSold
+              ? l10n.neverSold
+              : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
+          // Never sold sorts as the oldest.
+          sortValue: (d) => d.neverSold ? 1 << 30 : (d.daysSinceSale ?? 0),
+          cell: (d) => AppCellText(
+            d.neverSold
+                ? l10n.neverSold
+                : l10n.lastSaleDaysAgo(d.daysSinceSale ?? 0),
+            numeric: true,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.status,
+          chip: true,
+          measure: (d) => l10n.dormant,
+          cell: (d) =>
+              AppPillBox(label: l10n.dormant, tone: AppStatusTone.warning),
+        ),
+      ],
     );
   }
 
   // ═════════ Follow-ups ═════════
+
+  AppStatus _customerStatus(CustomerScoreEntity c) => c.overdueCount > 0
+      ? AppStatus.overdue
+      : c.balance > 0.009
+      ? AppStatus.unpaid
+      : AppStatus.upToDate;
 
   Widget _followUpTab(List<CustomerScoreEntity> items, AppLocalizations l10n) {
     if (items.isEmpty) {
@@ -294,99 +625,59 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         subtitle: l10n.addCustomersForScores,
       );
     }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        final c = items[index];
-
-        final Widget badge;
-        if (c.overCreditLimit) {
-          badge = AppBadge(
-              label: l10n.creditLimitExceeded, tone: BadgeTone.danger);
-        } else if (c.balance > 0.009) {
-          badge = AppBadge(label: l10n.unpaid, tone: BadgeTone.warning);
-        } else {
-          badge = AppBadge(label: l10n.reasonUpToDate, tone: BadgeTone.success);
-        }
-
-        return AppCard(
-          onTap: () => _openCustomer(c.customerId),
-          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: Column(
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Follow-up score ring, in terracotta.
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: CircularProgressIndicator(
-                            value: (c.score / 100).clamp(0.0, 1.0),
-                            strokeWidth: 4,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: AppColors.accentSoft,
-                            valueColor: const AlwaysStoppedAnimation(
-                                AppColors.accent),
-                          ),
-                        ),
-                        Text(
-                          '${c.score}',
-                          style: AppTheme.font(
-                            size: 13,
-                            weight: FontWeight.w700,
-                            color: AppColors.accent,
-                            tabularFigures: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.name, style: AppTheme.rowTitle, maxLines: 2),
-                        const SizedBox(height: 4),
-                        Text(_reason(c, l10n),
-                            style: AppTheme.label, maxLines: 3),
-                        const SizedBox(height: 10),
-                        badge,
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.chevron_right,
-                      size: 22, color: AppColors.textMuted),
-                ],
-              ),
-              if (c.balance > 0.009)
-                AppCardFooter(
-                  color: AppColors.danger,
-                  children: [
-                    Expanded(
-                      child: Text(l10n.outstandingBalance,
-                          style: AppTheme.label),
-                    ),
-                    Text(
-                      formatDT(c.balance),
-                      style: AppTheme.money.copyWith(color: AppColors.danger),
-                    ),
-                  ],
-                ),
-            ],
+    return AppDataTable<CustomerScoreEntity>(
+      bottomPadding: 24,
+      rows: items,
+      initialSortColumn: 1,
+      initialAscending: false,
+      onRowTap: (c) => _openCustomer(c.customerId),
+      columns: [
+        AppTableColumn(
+          label: l10n.customer,
+          sortValue: (c) => c.name.toLowerCase(),
+          cell: (c) => AppCellText(
+            c.name,
+            strong: true,
+            maxLines: 2,
+            sub: _reason(c, l10n),
           ),
-        );
-      },
+        ),
+        AppTableColumn(
+          label: l10n.score,
+          numeric: true,
+          measure: (c) => '${c.score}',
+          sortValue: (c) => c.score,
+          cell: (c) => AppCellText(
+            '${c.score}',
+            numeric: true,
+            color: c.score >= 70
+                ? AppColors.dangerText
+                : c.score >= 40
+                ? AppColors.warningText
+                : AppColors.textPrimary,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.colBalance,
+          numeric: true,
+          showFrom: 600,
+          measure: (c) => c.balance > 0.009 ? formatDT(c.balance) : '—',
+          sortValue: (c) => c.balance,
+          cell: (c) => AppCellText(
+            c.balance > 0.009 ? formatDT(c.balance) : '—',
+            numeric: true,
+          ),
+        ),
+        AppTableColumn(
+          label: l10n.status,
+          chip: true,
+          // Same rule as Customers: Overdue > Unpaid > Up to date.
+          measure: (c) => _customerStatus(c).label(l10n),
+          sortValue: (c) =>
+              c.overdueCount > 0 ? 2 : (c.balance > 0.009 ? 1 : 0),
+          cell: (c) => AppStatusPill(_customerStatus(c)),
+        ),
+      ],
     );
   }
 }

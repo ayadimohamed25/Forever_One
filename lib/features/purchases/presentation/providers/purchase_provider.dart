@@ -15,6 +15,9 @@ class PurchaseListState {
   final List<PurchaseEntity> purchases;
   final String? error;
   final double? lastTotal;
+
+  /// Number of the document just created (FAC-2026-0072, BC-2026-0012).
+  final String? lastNumber;
   final String searchQuery;
   final bool hasSearched;
 
@@ -23,6 +26,7 @@ class PurchaseListState {
     this.purchases = const [],
     this.error,
     this.lastTotal,
+    this.lastNumber,
     this.searchQuery = '',
     this.hasSearched = false,
   });
@@ -87,6 +91,7 @@ class PurchaseListNotifier extends StateNotifier<PurchaseListState> {
     state = PurchaseListState(
         purchases: state.purchases,
         lastTotal: totals?.total,
+        lastNumber: totals?.number,
         searchQuery: state.searchQuery);
     await load();
   }

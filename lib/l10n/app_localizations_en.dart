@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Forever One';
 
   @override
-  String get appTagline => 'Your business operating system';
+  String get appTagline => 'AI operating system for small businesses';
 
   @override
   String get login => 'Login';
@@ -74,7 +74,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warehouses => 'Warehouses';
 
   @override
-  String get movements => 'Movements';
+  String get movements => 'Stock movements';
 
   @override
   String get customers => 'Customers';
@@ -326,7 +326,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recordPayment => 'Record a payment';
+  String get recordPayment => 'Record payment';
 
   @override
   String get payFullAmount => 'Pay full amount';
@@ -344,7 +344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get check => 'Check';
 
   @override
-  String get recordThePayment => 'Record the payment';
+  String get recordThePayment => 'Record payment';
 
   @override
   String get scanDocument => 'Scan a document';
@@ -408,7 +408,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get askYourQuestion => 'Ask your question...';
 
   @override
-  String get analyzingData => 'Analyzing your data...';
+  String get analyzingData => 'Thinking…';
 
   @override
   String get suggestStockRupture => 'Which products risk running out?';
@@ -420,7 +420,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suggestActivitySummary => 'Give me a summary of my activity';
 
   @override
-  String get insightsAndForecasts => 'Insights & Forecasts';
+  String get insightsAndForecasts => 'Insights & forecasts';
 
   @override
   String get stock => 'Stock';
@@ -455,9 +455,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get soon => 'Soon';
-
-  @override
-  String get ok => 'OK';
 
   @override
   String get noDormantProducts => 'No dormant products';
@@ -555,7 +552,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchProducts => 'Search products...';
 
   @override
-  String get searchCustomers => 'Search customers...';
+  String get searchCustomers => 'Search by name, phone…';
 
   @override
   String get searchSuppliers => 'Search suppliers...';
@@ -682,10 +679,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendEmail => 'Email';
 
   @override
-  String get paid => 'paid';
+  String get paid => 'Paid';
 
   @override
-  String get unpaid => 'unpaid';
+  String get unpaid => 'Unpaid';
 
   @override
   String get taxId => 'Tax ID';
@@ -1348,5 +1345,1148 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String andOtherProducts(int count) {
     return 'and $count other products';
+  }
+
+  @override
+  String get localData => 'Local data';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get openMenu => 'Open menu';
+
+  @override
+  String get loading => 'Loading';
+
+  @override
+  String get collapseSidebar => 'Collapse sidebar';
+
+  @override
+  String get expandSidebar => 'Expand sidebar';
+
+  @override
+  String get serverUnreachable =>
+      'Couldn\'t reach the server. Check your connection and try again.';
+
+  @override
+  String get loadFailedTitle => 'Couldn\'t load this page';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get removeLine => 'Remove line';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get notificationsTooltip => 'Notifications';
+
+  @override
+  String get noNotifications => 'You\'re all caught up';
+
+  @override
+  String get noNotificationsHint =>
+      'Stock, payment and delivery alerts will appear here.';
+
+  @override
+  String get notifOutOfStock => 'Out of stock';
+
+  @override
+  String get notifLowStock => 'Low stock';
+
+  @override
+  String get notifOverduePayments => 'Overdue customer payments';
+
+  @override
+  String get notifCreditExceeded => 'Credit limit exceeded';
+
+  @override
+  String get notifSupplierPaymentsDue => 'Supplier payments due';
+
+  @override
+  String get notifPendingDeliveries => 'Pending deliveries';
+
+  @override
+  String notifStockLeft(String count, String min) {
+    return '$count left · minimum $min';
+  }
+
+  @override
+  String notifDaysOverdue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifDueInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Due in $days days',
+      one: 'Due tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifDueToday => 'Due today';
+
+  @override
+  String notifExpectedInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Expected in $days days',
+      one: 'Expected tomorrow',
+      zero: 'Expected today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifDeliveryLate(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifNoDate => 'No delivery date';
+
+  @override
+  String notifOverLimit(String limit) {
+    return 'Limit $limit';
+  }
+
+  @override
+  String alertsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alerts',
+      one: '1 alert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOutOfStock(int count) {
+    return '$count out of stock';
+  }
+
+  @override
+  String alertsLowStock(int count) {
+    return '$count low stock';
+  }
+
+  @override
+  String alertsOverdue(int count) {
+    return '$count overdue payments';
+  }
+
+  @override
+  String alertsOther(int count) {
+    return '$count other';
+  }
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabCopilot => 'Copilot';
+
+  @override
+  String get addProduct => 'Add product';
+
+  @override
+  String get scanShort => 'Scan';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get revenueThisMonth => 'Revenue this month';
+
+  @override
+  String get downloadPdfReport => 'Download PDF report';
+
+  @override
+  String get colVat => 'VAT';
+
+  @override
+  String get colMargin => 'Margin';
+
+  @override
+  String get colBalance => 'Balance';
+
+  @override
+  String get colProducts => 'Products';
+
+  @override
+  String get colPriceInclVat => 'Price incl. VAT';
+
+  @override
+  String get colTotalInclVat => 'Total incl. VAT';
+
+  @override
+  String get colSku => 'SKU';
+
+  @override
+  String get statusOutOfStock => 'Out of stock';
+
+  @override
+  String get statusLowStock => 'Low stock';
+
+  @override
+  String get statusUpToDate => 'Up to date';
+
+  @override
+  String get statusOverLimit => 'Over limit';
+
+  @override
+  String get statusToPay => 'To pay';
+
+  @override
+  String get statusPendingDelivery => 'Pending delivery';
+
+  @override
+  String get statusNoBalance => 'Settled';
+
+  @override
+  String get statusLateDelivery => 'Late delivery';
+
+  @override
+  String get requiredField => 'Required';
+
+  @override
+  String get lines => 'Lines';
+
+  @override
+  String get qtyShort => 'Qty';
+
+  @override
+  String get removeLineTooltip => 'Remove line';
+
+  @override
+  String get minimum => 'Min.';
+
+  @override
+  String get suggestedOrder => 'To order';
+
+  @override
+  String get lastSale => 'Last sale';
+
+  @override
+  String get score => 'Score';
+
+  @override
+  String get errGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get errNetwork => 'Couldn\'t reach the server. Check your connection.';
+
+  @override
+  String get errLoadFailed => 'Couldn\'t load the data.';
+
+  @override
+  String get errSaveFailed => 'Couldn\'t save the changes.';
+
+  @override
+  String get errDeleteFailed => 'Couldn\'t delete this item.';
+
+  @override
+  String get errInvalidCredentials => 'Incorrect email or password.';
+
+  @override
+  String get errLoginFailed => 'Sign-in failed. Please try again.';
+
+  @override
+  String get errSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get errMissingFields => 'Some required information is missing.';
+
+  @override
+  String errFieldRequired(String field) {
+    return '$field is required.';
+  }
+
+  @override
+  String get errNameRequired => 'A name is required.';
+
+  @override
+  String get errLinesRequired => 'Add at least one line.';
+
+  @override
+  String get errNotFound => 'This item no longer exists.';
+
+  @override
+  String get errInvalidRole => 'This role is not valid.';
+
+  @override
+  String get errInvalidPaymentTarget =>
+      'A payment must be for a sale or a purchase, not both.';
+
+  @override
+  String get errNoImage => 'No image was received.';
+
+  @override
+  String get errUploadFailed => 'The image could not be saved.';
+
+  @override
+  String get purchaseAlreadyReceived =>
+      'This purchase has already been received.';
+
+  @override
+  String get reportReady => 'Report downloaded';
+
+  @override
+  String get reportFailed => 'Couldn\'t generate the report. Please try again.';
+
+  @override
+  String get auditSignedIn => 'Signed in';
+
+  @override
+  String get auditProfileUpdated => 'Profile updated';
+
+  @override
+  String tableResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count results',
+      one: '1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tableRange(int from, int to, int total) {
+    return '$from–$to of $total';
+  }
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get periodThisMonth => 'This month';
+
+  @override
+  String get periodLast30Days => 'Last 30 days';
+
+  @override
+  String get periodAll => 'All time';
+
+  @override
+  String get statusReorderSoon => 'Reorder soon';
+
+  @override
+  String get activeFilter => 'Active';
+
+  @override
+  String get navGroupSales => 'Sales';
+
+  @override
+  String get navGroupPurchasing => 'Purchasing';
+
+  @override
+  String get navGroupInventory => 'Inventory';
+
+  @override
+  String get navGroupIntelligence => 'Intelligence';
+
+  @override
+  String get navGroupAdmin => 'Administration';
+
+  @override
+  String get askAi => 'Ask AI';
+
+  @override
+  String get openProfile => 'Open my profile';
+
+  @override
+  String get statInvoiced => 'Invoiced';
+
+  @override
+  String get statPurchased => 'Purchased';
+
+  @override
+  String get toCollect => 'To collect';
+
+  @override
+  String issuedOn(String date) {
+    return 'Issued $date';
+  }
+
+  @override
+  String get period7d => '7D';
+
+  @override
+  String get period30d => '30D';
+
+  @override
+  String get period90d => '90D';
+
+  @override
+  String get period12m => '12M';
+
+  @override
+  String get chartPeriod => 'Chart period';
+
+  @override
+  String get thisPeriod => 'This period';
+
+  @override
+  String get previousPeriod => 'Previous period';
+
+  @override
+  String get netPosition => 'Net position';
+
+  @override
+  String get needsAttention => 'Needs attention';
+
+  @override
+  String get allClear => 'Nothing needs your attention.';
+
+  @override
+  String get noSalesInPeriod => 'No sales in this period';
+
+  @override
+  String get chartLoadFailed => 'Couldn\'t load this period.';
+
+  @override
+  String overdueInvoices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue invoices',
+      one: '1 overdue invoice',
+      zero: 'No overdue invoice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lowStockProducts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products to reorder',
+      one: '1 product to reorder',
+      zero: 'All products in stock',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String revenueTrendLabel(String amount) {
+    return 'Revenue trend, $amount in this period';
+  }
+
+  @override
+  String greetingWithName(String greeting, String name) {
+    return '$greeting, $name';
+  }
+
+  @override
+  String get cashPosition => 'Cash position';
+
+  @override
+  String get moreShort => 'More';
+
+  @override
+  String get toReorder => 'To reorder';
+
+  @override
+  String get lowOrOutOfStock => 'Low or out of stock';
+
+  @override
+  String get tabStock => 'Stock';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get earlier => 'Earlier';
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get callAction => 'Call';
+
+  @override
+  String get emailAction => 'Email';
+
+  @override
+  String get messageAction => 'Message';
+
+  @override
+  String stockLeft(String count) {
+    return '$count left';
+  }
+
+  @override
+  String get owesYouMost => 'Owe you the most';
+
+  @override
+  String get oldestSupplierBills => 'Oldest supplier bills';
+
+  @override
+  String get suppliersToPayFirst => 'Suppliers to pay first';
+
+  @override
+  String get reportTypeDirector => 'Director report';
+
+  @override
+  String auditEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditEntriesFiltered(int shown, int total) {
+    return '$shown of $total entries';
+  }
+
+  @override
+  String get statusInStock => 'In stock';
+
+  @override
+  String get statusDelivered => 'Delivered';
+
+  @override
+  String get scanCode => 'Scan a code';
+
+  @override
+  String get emailAddress => 'Email address';
+
+  @override
+  String get cityHint => 'e.g. Sfax';
+
+  @override
+  String get phoneHint => 'e.g. 74 123 456';
+
+  @override
+  String get emailHint => 'e.g. name@company.tn';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get copilot => 'Copilot';
+
+  @override
+  String get productsAndCategories => 'Products & categories';
+
+  @override
+  String get notifLateDeliveries => 'Late deliveries';
+
+  @override
+  String get pdfReport => 'PDF report';
+
+  @override
+  String notifExpectedLate(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return 'expected $date, $_temp0';
+  }
+
+  @override
+  String overduePayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue payments',
+      one: '1 overdue payment',
+      zero: 'No overdue payment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortNewestFirst => 'newest first';
+
+  @override
+  String get sortOldestFirst => 'oldest first';
+
+  @override
+  String get sortHighestFirst => 'highest first';
+
+  @override
+  String get sortLowestFirst => 'lowest first';
+
+  @override
+  String get sortAZ => 'A → Z';
+
+  @override
+  String get sortZA => 'Z → A';
+
+  @override
+  String salesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String customersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers',
+      one: '1 customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purchasesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count purchases',
+      one: '1 purchase',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String suppliersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count suppliers',
+      one: '1 supplier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String warehousesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count warehouses',
+      one: '1 warehouse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users',
+      one: '1 user',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Overdue · $days days',
+      one: 'Overdue · 1 day',
+      zero: 'Overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalAmount => 'Total amount';
+
+  @override
+  String get lineItems => 'Line items';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get selectCustomer => 'Select a customer';
+
+  @override
+  String get selectWarehouse => 'Select a warehouse';
+
+  @override
+  String get selectProduct => 'Select a product';
+
+  @override
+  String get addAction => 'Add';
+
+  @override
+  String customerOwes(String amount) {
+    return 'Owes $amount';
+  }
+
+  @override
+  String customerLimit(String amount) {
+    return 'limit $amount';
+  }
+
+  @override
+  String get nothingOwed => 'Nothing owed';
+
+  @override
+  String inStockN(int count) {
+    return '$count in stock';
+  }
+
+  @override
+  String onlyNInStock(int count) {
+    return 'Only $count in stock';
+  }
+
+  @override
+  String get decrease => 'Decrease';
+
+  @override
+  String get increase => 'Increase';
+
+  @override
+  String get chooseAction => 'Choose';
+
+  @override
+  String get searchByNameOrCode => 'Search name or code';
+
+  @override
+  String get productCode => 'Product code';
+
+  @override
+  String minimumN(int count) {
+    return 'Minimum $count';
+  }
+
+  @override
+  String unitsOf(String unit, int count) {
+    return '$unit of $count';
+  }
+
+  @override
+  String get selectWarehouse2 => 'Select a warehouse';
+
+  @override
+  String get enterQuantity => 'Enter quantity';
+
+  @override
+  String get reasonNotes => 'Reason / notes';
+
+  @override
+  String get reasonHint => 'Add any reference numbers or reasons…';
+
+  @override
+  String get hintProductName => 'Product name';
+
+  @override
+  String get hintDescription => 'Optional description';
+
+  @override
+  String get hintSaleUnit => 'e.g. piece, bottle, kg';
+
+  @override
+  String get hintPurchaseUnit => 'e.g. carton, pack, bag';
+
+  @override
+  String get hintUnitsPer => 'e.g. 12';
+
+  @override
+  String get hintShelf => 'e.g. Shelf A3';
+
+  @override
+  String get hintNotes => 'Additional notes…';
+
+  @override
+  String get noSupplier => 'No supplier';
+
+  @override
+  String get hintCategoryName => 'e.g. Canned food';
+
+  @override
+  String get hintWarehouseName => 'e.g. Main store';
+
+  @override
+  String get hintWarehouseCode => 'e.g. WH-02';
+
+  @override
+  String get hintLocation => 'e.g. Sfax, Route de Tunis';
+
+  @override
+  String get hintAddress => 'Street, city';
+
+  @override
+  String get hintManager => 'Manager name';
+
+  @override
+  String get hintPhone => 'e.g. 20 123 456';
+
+  @override
+  String amountOfLimit(String amount, String limit) {
+    return '$amount of $limit';
+  }
+
+  @override
+  String get purchasesPerMonth => 'Purchases per month';
+
+  @override
+  String get recentInvoices => 'Recent invoices';
+
+  @override
+  String get hintBusinessName => 'Business or person name';
+
+  @override
+  String get hintEmail => 'name@company.tn';
+
+  @override
+  String get selectSupplier => 'Select a supplier';
+
+  @override
+  String get delivery => 'Delivery';
+
+  @override
+  String get hintSupplierName => 'Company name';
+
+  @override
+  String get hintContactPerson => 'Contact person';
+
+  @override
+  String chipStock(int count) {
+    return 'stock $count';
+  }
+
+  @override
+  String chipMin(int count) {
+    return 'min $count';
+  }
+
+  @override
+  String chipToOrder(String value) {
+    return 'to order $value';
+  }
+
+  @override
+  String get scanTipFlat => 'Place the invoice on a flat surface';
+
+  @override
+  String get scanTipLight => 'Use good lighting';
+
+  @override
+  String get scanTipTotal => 'Make sure the total is visible';
+
+  @override
+  String get scanAnother => 'Scan another';
+
+  @override
+  String get dateFormatHint => 'dd/mm/yyyy';
+
+  @override
+  String get hintFullName => 'First and last name';
+
+  @override
+  String get hintPasswordMin => '8 characters minimum';
+
+  @override
+  String get sortAndFilter => 'Sort and filter';
+
+  @override
+  String get resetFilters => 'Reset';
+
+  @override
+  String showResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count results',
+      one: 'Show 1 result',
+      zero: 'No results',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanProductTitle => 'Scan a product';
+
+  @override
+  String get scanProductHint => 'Point the camera at the product\'s barcode';
+
+  @override
+  String get cameraDenied =>
+      'Camera access is off. Allow it in the phone settings to scan barcodes.';
+
+  @override
+  String get cameraUnavailable => 'The camera can\'t be opened on this device.';
+
+  @override
+  String get flashlight => 'Flashlight';
+
+  @override
+  String noProductForCode(String code) {
+    return 'No product has the code $code.';
+  }
+
+  @override
+  String revenueLastDays(int days) {
+    return 'Revenue · last $days days';
+  }
+
+  @override
+  String get revenueLast12Months => 'Revenue · last 12 months';
+
+  @override
+  String vsPreviousDays(int days) {
+    return 'vs previous $days days';
+  }
+
+  @override
+  String get vsPrevious12Months => 'vs previous 12 months';
+
+  @override
+  String productSavedWithCode(String code) {
+    return 'Product saved · code $code';
+  }
+
+  @override
+  String get productCodeAutoHint => 'Automatic if left empty';
+
+  @override
+  String get skuTaken =>
+      'This product code is already used by another product.';
+
+  @override
+  String saleCreatedNumber(String number, String total) {
+    return 'Sale $number created · Total $total DT';
+  }
+
+  @override
+  String purchaseRecordedNumber(String number, String total) {
+    return 'Purchase $number recorded · Total $total DT';
+  }
+
+  @override
+  String get inclVatShort => 'incl. VAT';
+
+  @override
+  String get rowActionsHint => 'Press and hold a row for more actions';
+
+  @override
+  String get recentMovements => 'Recent movements';
+
+  @override
+  String get reportPreparing =>
+      'Preparing your PDF report… this can take about 15 seconds';
+
+  @override
+  String get movementFromSale => 'Sale';
+
+  @override
+  String get movementFromPurchase => 'Purchase';
+
+  @override
+  String get logoutConfirmAction => 'Log out';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String notifInvoicesOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invoices overdue',
+      one: '1 invoice overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leavePageTitle => 'Leave this page?';
+
+  @override
+  String get leavePageBody => 'What you typed will be lost.';
+
+  @override
+  String get leavePage => 'Leave';
+
+  @override
+  String get pagePrevious => 'Previous';
+
+  @override
+  String get pageNext => 'Next';
+
+  @override
+  String get openInvoice => 'Open invoice';
+
+  @override
+  String get colType => 'Type';
+
+  @override
+  String get colSource => 'Source';
+
+  @override
+  String get openProduct => 'Open product';
+
+  @override
+  String get purchaseDetails => 'Purchase details';
+
+  @override
+  String get openCustomer => 'Open customer';
+
+  @override
+  String get openSupplier => 'Open supplier';
+
+  @override
+  String get colCoverage => 'Days of coverage';
+
+  @override
+  String get colDailySales => 'Daily sales';
+
+  @override
+  String perDayRate(Object value) {
+    return '$value/day';
+  }
+
+  @override
+  String get colAction => 'Action';
+
+  @override
+  String get colDetails => 'Details';
+
+  @override
+  String get colDateTime => 'Date and time';
+
+  @override
+  String get colInvoice => 'Invoice';
+
+  @override
+  String get colOrder => 'Order';
+
+  @override
+  String alertsOverdueCustomers(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count overdue customers',
+      one: '1 overdue customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsLateDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count late deliveries',
+      one: '1 late delivery',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOverLimit(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers over credit limit',
+      one: '1 customer over credit limit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsSupplierBills(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count supplier bills due',
+      one: '1 supplier bill due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsExpectedDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deliveries expected',
+      one: '1 delivery expected',
+    );
+    return '$_temp0';
   }
 }

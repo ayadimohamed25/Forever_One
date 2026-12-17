@@ -15,6 +15,8 @@ class CustomerModel {
   final double totalPaid;
   final int orderCount;
   final DateTime? lastPurchase;
+  final double overdueBalance;
+  final int overdueCount;
 
   CustomerModel({
     required this.id,
@@ -31,6 +33,8 @@ class CustomerModel {
     required this.totalPaid,
     required this.orderCount,
     this.lastPurchase,
+    this.overdueBalance = 0,
+    this.overdueCount = 0,
   });
 
   factory CustomerModel.fromJson(Map<String, dynamic> json) {
@@ -51,6 +55,9 @@ class CustomerModel {
       lastPurchase: json['last_purchase'] != null
           ? DateTime.tryParse(json['last_purchase'].toString())
           : null,
+      overdueBalance:
+          double.tryParse('${json['overdue_balance'] ?? 0}') ?? 0,
+      overdueCount: int.tryParse('${json['overdue_count'] ?? 0}') ?? 0,
     );
   }
 
@@ -71,5 +78,7 @@ class CustomerModel {
     totalPaid: totalPaid,
     orderCount: orderCount,
     lastPurchase: lastPurchase,
+    overdueBalance: overdueBalance,
+    overdueCount: overdueCount,
   );
 }

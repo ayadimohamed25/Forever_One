@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_widgets.dart';
+import '../../../../shared/widgets/app_data_table.dart';
 import '../../domain/entities/category_entity.dart';
 import '../providers/product_provider.dart';
 import 'category_form_page.dart';
+import '../../../../shared/widgets/app_snack.dart';
+import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class CategoriesPage extends ConsumerStatefulWidget {
   const CategoriesPage({super.key});
@@ -17,6 +24,7 @@ class CategoriesPage extends ConsumerStatefulWidget {
 }
 
 class _CategoriesPageState extends ConsumerState<CategoriesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -33,33 +41,30 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.success,
-      ),
-    );
+    AppSnack.show(context, message, error: isError);
   }
 
   Future<void> _openForm({CategoryEntity? existing}) async {
-    final result = await Navigator.of(context).push<CategoryFormResult>(
-      MaterialPageRoute(builder: (_) => CategoryFormPage(existing: existing)),
-    );
+    final result = await openScreen<CategoryFormResult>(context, existing == null ? '/categories/new' : '/categories/${existing.id}/edit', (_) => CategoryFormPage(existing: existing));
     if (result == null) return;
 
     if (existing == null) {
-      await ref.read(categoryListProvider.notifier).add(
-        name: result.name,
-        description: result.description,
-        colorHex: result.colorHex,
-      );
+      await ref
+          .read(categoryListProvider.notifier)
+          .add(
+            name: result.name,
+            description: result.description,
+            colorHex: result.colorHex,
+          );
     } else {
-      await ref.read(categoryListProvider.notifier).update(
-        id: existing.id,
-        name: result.name,
-        description: result.description,
-        colorHex: result.colorHex,
-      );
+      await ref
+          .read(categoryListProvider.notifier)
+          .update(
+            id: existing.id,
+            name: result.name,
+            description: result.description,
+            colorHex: result.colorHex,
+          );
     }
   }
 
@@ -92,65 +97,89 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     } else if (error == 'CATEGORY_IN_USE') {
       _showSnack(l10n.categoryInUse, isError: true);
     } else {
-      _showSnack(error, isError: true);
+      _showSnack(errorText(error, l10n), isError: true);
     }
   }
 
-  Widget _card(CategoryEntity c, AppLocalizations l10n) {
-    final color = c.color;
+  /// Owner's rule: a category opens Stock filtered by it.
+  void _openStock(CategoryEntity c) {
+    ref.read(productListProvider.notifier).filterByCategory(c.id);
+    context.go('/products');
+  }
 
-    return AppCard(
-      onTap: () => _openForm(existing: c),
-      padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  // Category (colour dot + name, description under) | Products | ⋮.
+  List<AppTableColumn<CategoryEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
+    AppTableColumn(
+      label: l10n.category,
+      sortValue: (c) => c.name.toLowerCase(),
+      cell: (c) => Row(
         children: [
-          // The category's own colour: soft background, same colour icon.
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(Icons.label_outline, size: 20, color: color),
-          ),
-          const SizedBox(width: 14),
+          AppColorDot(c.color, size: 10),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(c.name, style: AppTheme.rowTitle, maxLines: 2),
-                if (c.description != null &&
-                    c.description!.trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(c.description!, style: AppTheme.label, maxLines: 2),
-                ],
-                const SizedBox(height: 10),
-                AppBadge(
-                  label: l10n.productCount(c.productCount),
-                  tone: BadgeTone.neutral,
-                ),
-              ],
+            child: AppCellText(
+              c.name,
+              strong: true,
+              maxLines: 2,
+              sub: web || (c.description ?? '').trim().isEmpty
+                  ? null
+                  : c.description,
             ),
           ),
-          AppRowMenu(actions: [
-            AppMenuAction(
-              label: l10n.edit,
-              icon: Icons.edit_outlined,
-              onTap: () => _openForm(existing: c),
-            ),
-            AppMenuAction(
-              label: l10n.delete,
-              icon: Icons.delete_outline,
-              destructive: true,
-              onTap: () => _delete(c, l10n),
-            ),
-          ]),
         ],
       ),
-    );
-  }
+    ),
+    if (web)
+      AppTableColumn(
+        label: l10n.description,
+        measure: (c) => c.description ?? '',
+        maxWidth: 520,
+        sortValue: (c) => (c.description ?? '').toLowerCase(),
+        cell: (c) =>
+            AppCellText(c.description ?? '—', color: AppColors.textSecondary),
+      ),
+    AppTableColumn(
+      label: l10n.colProducts,
+      numeric: true,
+      measure: (c) => '${c.productCount}',
+      phoneMeasure: (c) => l10n.productsCount(c.productCount),
+      sortValue: (c) => c.productCount,
+      // Phones: "4 products" (no column title there).
+      cell: (c) => Builder(
+        builder: (context) => AppTableWidth.isPhone(context)
+            ? Text(
+                l10n.productsCount(c.productCount),
+                maxLines: 1,
+                style: AppTheme.font(
+                  size: 16,
+                  weight: FontWeight.w500,
+                  tabularFigures: true,
+                  color: AppColors.textSecondary,
+                ),
+              )
+            : AppCellText('${c.productCount}', numeric: true),
+      ),
+    ),
+  ];
+
+  Widget _rowMenu(CategoryEntity c, AppLocalizations l10n) => AppRowMenu(
+    actions: [
+      AppMenuAction(
+        label: l10n.edit,
+        icon: Icons.edit_outlined,
+        onTap: () => _openForm(existing: c),
+      ),
+      AppMenuAction(
+        label: l10n.delete,
+        icon: Icons.delete_outline,
+        destructive: true,
+        onTap: () => _delete(c, l10n),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -158,68 +187,87 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     final l10n = AppLocalizations.of(context)!;
 
     ref.listen(categoryListProvider, (previous, next) {
-      if (next.error != null) _showSnack(next.error!, isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: searchVisible
+      appBar: !isDesktopLayout(context)
+          ? AppDetailTopBar(
+              backRoute: '/products',
+              title: l10n.categories,
+              subtitle: state.categories.isEmpty
+                  ? null
+                  : l10n.categoriesCount(state.categories.length),
+            )
+          : searchVisible
           ? AppSearchHeader(
-        controller: searchController,
-        hint: l10n.searchCategories,
-        onChanged: (v) =>
-            ref.read(categoryListProvider.notifier).search(v),
-        onClose: () {
-          setState(() => searchVisible = false);
-          searchController.clear();
-          ref.read(categoryListProvider.notifier).clearSearch();
-        },
-      )
+              controller: searchController,
+              hint: l10n.searchCategories,
+              onChanged: (v) =>
+                  ref.read(categoryListProvider.notifier).search(v),
+              onClose: () {
+                setState(() => searchVisible = false);
+                searchController.clear();
+                ref.read(categoryListProvider.notifier).clearSearch();
+              },
+            )
           : AppPageHeader(
-        title: l10n.categories,
-        subtitle: state.categories.isEmpty
-            ? null
-            : '${state.categories.length} ${l10n.categories.toLowerCase()}',
-        icon: Icons.category_outlined,
-        color: AppColors.accent,
-        showMenuButton: false,
-        actions: [
-          AppHeaderAction(
-            icon: Icons.search,
-            tooltip: l10n.search,
-            onTap: () => setState(() => searchVisible = true),
-          ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
+              title: l10n.categories,
+              subtitle: state.categories.isEmpty
+                  ? null
+                  : '${state.categories.length} ${l10n.categories.toLowerCase()}',
+              icon: Icons.category_outlined,
+              color: AppColors.accent,
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: () => _openForm(),
+                    label: l10n.newCategory,
+                  ),
+              ],
+            ),
+      body: state.isLoading && state.categories.isEmpty
+          ? AppSkeletonList(semanticLabel: l10n.loading)
+          : state.error != null && state.categories.isEmpty
+          ? AppErrorState(
+              title: l10n.loadFailedTitle,
+              message: l10n.serverUnreachable,
+              retryLabel: l10n.retry,
+              onRetry: () => ref.read(categoryListProvider.notifier).load(),
+            )
           : state.categories.isEmpty
           ? AppEmptyState(
-        icon: state.hasSearched
-            ? Icons.search_off
-            : Icons.category_outlined,
-        title:
-        state.hasSearched ? l10n.noResults : l10n.noCategories,
-        subtitle: state.hasSearched
-            ? l10n.tryDifferentSearch
-            : l10n.tapPlusToAdd,
-      )
+              icon: state.hasSearched
+                  ? Icons.search_off
+                  : Icons.category_outlined,
+              title: state.hasSearched ? l10n.noResults : l10n.noCategories,
+              subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
+              actionLabel: state.hasSearched ? null : l10n.category,
+              onAction: () => _openForm(),
+            )
           : RefreshIndicator(
-        color: AppColors.accent,
-        onRefresh: () =>
-            ref.read(categoryListProvider.notifier).load(),
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-          itemCount: state.categories.length,
-          itemBuilder: (context, index) =>
-              _card(state.categories[index], l10n),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
+              color: AppColors.accent,
+              onRefresh: () => ref.read(categoryListProvider.notifier).load(),
+              child: AppDataTable<CategoryEntity>(
+                fabCompact: _fabCompact,
+                columns: _columns(l10n, web: isDesktopLayout(context)),
+                rows: state.categories,
+                initialSortColumn: 0,
+                onRowTap: _openStock,
+                rowMenu: (c) => _rowMenu(c, l10n),
+                searchText: (c) => '${c.name} ${c.description ?? ''}',
+                searchHint: l10n.searchCategories,
+                onAdd: isDesktopLayout(context) ? null : () => _openForm(),
+                addLabel: l10n.category,
+              ),
+            ),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: () => _openForm(),
-        backgroundColor: AppColors.black,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.category),
+        label: l10n.newCategory,
       ),
     );
   }

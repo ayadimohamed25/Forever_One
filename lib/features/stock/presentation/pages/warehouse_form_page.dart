@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/warehouse_entity.dart';
 import '../../domain/repositories/warehouse_repository.dart';
+import '../../../../shared/widgets/web/web_layout.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 
 /// Full-page warehouse form. Pops with a [WarehouseInput] on save.
 class WarehouseFormPage extends StatefulWidget {
@@ -17,7 +19,7 @@ class WarehouseFormPage extends StatefulWidget {
   State<WarehouseFormPage> createState() => _WarehouseFormPageState();
 }
 
-class _WarehouseFormPageState extends State<WarehouseFormPage> {
+class _WarehouseFormPageState extends State<WarehouseFormPage> with UnsavedChanges<WarehouseFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController codeController;
   late final TextEditingController locationController;
@@ -29,6 +31,18 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
 
   bool get isEdit => widget.existing != null;
   bool get canSave => nameController.text.trim().isNotEmpty;
+
+  @override
+  List<Object?> get formValues => [
+    isActive,
+    nameController.text,
+    codeController.text,
+    locationController.text,
+    addressController.text,
+    managerController.text,
+    phoneController.text,
+    notesController.text,
+  ];
 
   @override
   void initState() {
@@ -43,6 +57,7 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
     phoneController = TextEditingController(text: e?.phone ?? '');
     notesController = TextEditingController(text: e?.notes ?? '');
     isActive = e?.isActive ?? true;
+    markClean();
   }
 
   @override
@@ -66,16 +81,18 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
 
   void _save() {
     if (!canSave) return;
-    Navigator.of(context).pop(WarehouseInput(
-      code: _orNull(codeController),
-      name: nameController.text.trim(),
-      location: _orNull(locationController),
-      address: _orNull(addressController),
-      managerName: _orNull(managerController),
-      phone: _orNull(phoneController),
-      isActive: isActive,
-      notes: _orNull(notesController),
-    ));
+    Navigator.of(context).pop(
+      WarehouseInput(
+        code: _orNull(codeController),
+        name: nameController.text.trim(),
+        location: _orNull(locationController),
+        address: _orNull(addressController),
+        managerName: _orNull(managerController),
+        phone: _orNull(phoneController),
+        isActive: isActive,
+        notes: _orNull(notesController),
+      ),
+    );
   }
 
   @override
@@ -84,85 +101,99 @@ class _WarehouseFormPageState extends State<WarehouseFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      appBar: AppPageHeader(
+      appBar: AppDetailTopBar(
         title: isEdit ? l10n.editWarehouse : l10n.newWarehouse,
         subtitle: isEdit ? widget.existing!.name : null,
-        icon: Icons.warehouse_outlined,
-        color: AppColors.stock,
-        showMenuButton: false,
+        close: true,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-        children: [
-          AppFormSection(
-            title: l10n.generalInfo,
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              AppTextField(
-                controller: nameController,
-                label: l10n.name,
-                icon: Icons.label_outline,
-                autofocus: !isEdit,
+              AppFormSection(
+                title: l10n.generalInfo,
+                children: [
+                  AppTextField(
+                    controller: nameController,
+                    label: l10n.name,
+                    required: true,
+                    icon: Icons.label_outline,
+                    hint: l10n.hintWarehouseName,
+                    autofocus: !isEdit,
+                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: codeController,
+                      label: l10n.code,
+                      icon: Icons.tag,
+                      hint: l10n.hintWarehouseCode,
+                    ),
+                    AppTextField(
+                      controller: locationController,
+                      label: l10n.location,
+                      icon: Icons.place_outlined,
+                      hint: l10n.hintLocation,
+                    ),
+                  ]),
+                ],
               ),
-              AppTextField(
-                controller: codeController,
-                label: l10n.code,
-                icon: Icons.tag,
+              AppFormSection(
+                title: l10n.contact,
+                children: [
+                  AppTextField(
+                    controller: addressController,
+                    label: l10n.address,
+                    icon: Icons.map_outlined,
+                    hint: l10n.hintAddress,
+                    maxLines: 2,
+                  ),
+                  ...webFieldRow(context, [
+                    AppTextField(
+                      controller: managerController,
+                      label: l10n.manager,
+                      icon: Icons.person_outline,
+                      hint: l10n.hintManager,
+                    ),
+                    AppTextField(
+                      controller: phoneController,
+                      label: l10n.phone,
+                      icon: Icons.phone_outlined,
+                      hint: l10n.hintPhone,
+                      keyboardType: TextInputType.phone,
+                    ),
+                  ]),
+                ],
               ),
-              AppTextField(
-                controller: locationController,
-                label: l10n.location,
-                icon: Icons.place_outlined,
+              AppFormSection(
+                title: l10n.notes,
+                children: [
+                  AppTextField(
+                    controller: notesController,
+                    label: l10n.notes,
+                    hint: l10n.hintNotes,
+                    maxLines: 3,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isActive,
+                    title: Text(
+                      l10n.warehouseActive,
+                      style: AppTheme.font(size: 16, weight: FontWeight.w500),
+                    ),
+                    onChanged: (v) => setState(() => isActive = v),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          AppFormSection(
-            title: l10n.contact,
-            children: [
-              AppTextField(
-                controller: addressController,
-                label: l10n.address,
-                icon: Icons.map_outlined,
-                maxLines: 2,
-              ),
-              AppTextField(
-                controller: managerController,
-                label: l10n.manager,
-                icon: Icons.person_outline,
-              ),
-              AppTextField(
-                controller: phoneController,
-                label: l10n.phone,
-                icon: Icons.phone_outlined,
-                keyboardType: TextInputType.phone,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          AppFormSection(
-            title: l10n.notes,
-            children: [
-              AppTextField(
-                controller: notesController,
-                label: l10n.notes,
-                maxLines: 3,
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: isActive,
-                title: Text(l10n.warehouseActive,
-                    style: AppTheme.font(size: 15)),
-                onChanged: (v) => setState(() => isActive = v),
-              ),
-            ],
-          ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomActionBar(
-        child: FilledButton(
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
         ),
+      ),
+      bottomNavigationBar: AppFixedActionButton(
+        label: l10n.save,
+        onPressed: canSave ? _save : null,
       ),
     );
   }

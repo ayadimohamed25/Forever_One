@@ -3,5 +3,9 @@ class BalanceEntity {
   final double paid;
   final double balance;
 
-  const BalanceEntity({required this.total, required this.paid, required this.balance});
+  const BalanceEntity({
+    required this.total,
+    required this.paid,
+    required this.balance,
+  });
 }

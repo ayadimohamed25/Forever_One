@@ -1,7 +1,11 @@
 class SaleEntity {
   final String id;
   final String customerName;
+  final String? customerId;
+  final String? warehouseId;
+  final String? notes;
   final String? reference;
+  final String? number;
   final double subtotalHt;
   final double totalVat;
   final double total;
@@ -13,7 +17,11 @@ class SaleEntity {
   const SaleEntity({
     required this.id,
     required this.customerName,
+    this.customerId,
+    this.warehouseId,
+    this.notes,
     this.reference,
+    this.number,
     this.subtotalHt = 0,
     this.totalVat = 0,
     required this.total,
@@ -31,11 +39,17 @@ class SaleEntity {
     if (dueDate == null) return null;
     final today = DateTime.now();
     final due = dueDate!;
-    return DateTime(due.year, due.month, due.day)
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
+    return DateTime(
+      due.year,
+      due.month,
+      due.day,
+    ).difference(DateTime(today.year, today.month, today.day)).inDays;
   }
 
   bool get isOverdue =>
       !isFullyPaid && daysUntilDue != null && daysUntilDue! < 0;
+
+  /// The invoice / order number given by the backend (FAC-2026-0072,
+  /// BC-2026-0012); the typed reference only for very old rows.
+  String? get displayNumber => (number ?? '').isNotEmpty ? number : reference;
 }

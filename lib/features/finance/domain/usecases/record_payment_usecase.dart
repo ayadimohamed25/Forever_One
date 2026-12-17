@@ -13,6 +13,11 @@ class RecordPaymentUseCase {
     required double amount,
     required String method,
   }) {
-    return repository.recordPayment(saleId: saleId, purchaseId: purchaseId, amount: amount, method: method);
+    return repository.recordPayment(
+      saleId: saleId,
+      purchaseId: purchaseId,
+      amount: amount,
+      method: method,
+    );
   }
 }

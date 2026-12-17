@@ -52,8 +52,9 @@ class ProductListState {
       products: products ?? this.products,
       error: error,
       searchQuery: searchQuery ?? this.searchQuery,
-      categoryFilter:
-      clearCategoryFilter ? null : (categoryFilter ?? this.categoryFilter),
+      categoryFilter: clearCategoryFilter
+          ? null
+          : (categoryFilter ?? this.categoryFilter),
       hasSearched: hasSearched ?? this.hasSearched,
     );
   }
@@ -63,9 +64,15 @@ class ProductListNotifier extends StateNotifier<ProductListState> {
   final ProductRepositoryImpl repository;
   ProductListNotifier(this.repository) : super(const ProductListState());
 
-  Future<void> load({String? search, String? categoryId, bool clearCategory = false}) async {
+  Future<void> load({
+    String? search,
+    String? categoryId,
+    bool clearCategory = false,
+  }) async {
     final query = search ?? state.searchQuery;
-    final category = clearCategory ? null : (categoryId ?? state.categoryFilter);
+    final category = clearCategory
+        ? null
+        : (categoryId ?? state.categoryFilter);
 
     state = state.copyWith(
       isLoading: true,
@@ -81,9 +88,10 @@ class ProductListNotifier extends StateNotifier<ProductListState> {
     );
 
     result.fold(
-          (failure) =>
-      state = state.copyWith(isLoading: false, error: failure.message),
-          (products) => state = state.copyWith(isLoading: false, products: products),
+      (failure) =>
+          state = state.copyWith(isLoading: false, error: failure.message),
+      (products) =>
+          state = state.copyWith(isLoading: false, products: products),
     );
   }
 
@@ -92,13 +100,15 @@ class ProductListNotifier extends StateNotifier<ProductListState> {
   Future<void> filterByCategory(String? categoryId) =>
       load(categoryId: categoryId, clearCategory: categoryId == null);
 
-  Future<void> add(ProductInput input) async {
+  /// Returns the saved product (with the code the backend gave it), or null.
+  Future<ProductEntity?> add(ProductInput input) async {
     final result = await repository.createProduct(input);
     if (result.isLeft()) {
       state = state.copyWith(error: result.fold((f) => f.message, (_) => ''));
-      return;
+      return null;
     }
     await load();
+    return result.fold((_) => null, (p) => p);
   }
 
   Future<void> update(String id, ProductInput input) async {
@@ -121,9 +131,9 @@ class ProductListNotifier extends StateNotifier<ProductListState> {
 }
 
 final productListProvider =
-StateNotifierProvider<ProductListNotifier, ProductListState>((ref) {
-  return ProductListNotifier(ref.read(productRepositoryProvider));
-});
+    StateNotifierProvider<ProductListNotifier, ProductListState>((ref) {
+      return ProductListNotifier(ref.read(productRepositoryProvider));
+    });
 
 // ---------- Product detail ----------
 
@@ -145,12 +155,17 @@ class ProductDetailNotifier extends StateNotifier<ProductDetailState> {
   final ProductRepositoryImpl repository;
   ProductDetailNotifier(this.repository) : super(const ProductDetailState());
 
+  /// Latest request wins (fast row switching in the side panel).
+  int _seq = 0;
+
   Future<void> load(String id) async {
+    final seq = ++_seq;
     state = const ProductDetailState(isLoading: true);
     final result = await repository.getProductDetail(id);
+    if (seq != _seq || !mounted) return;
     result.fold(
-          (failure) => state = ProductDetailState(error: failure.message),
-          (detail) => state = ProductDetailState(
+      (failure) => state = ProductDetailState(error: failure.message),
+      (detail) => state = ProductDetailState(
         product: detail.product,
         history: detail.history,
       ),
@@ -159,9 +174,9 @@ class ProductDetailNotifier extends StateNotifier<ProductDetailState> {
 }
 
 final productDetailProvider =
-StateNotifierProvider<ProductDetailNotifier, ProductDetailState>((ref) {
-  return ProductDetailNotifier(ref.read(productRepositoryProvider));
-});
+    StateNotifierProvider<ProductDetailNotifier, ProductDetailState>((ref) {
+      return ProductDetailNotifier(ref.read(productRepositoryProvider));
+    });
 
 // ---------- Categories ----------
 
@@ -196,14 +211,16 @@ class CategoryListNotifier extends StateNotifier<CategoryListState> {
 
     final result = await repository.getCategories(search: query);
     result.fold(
-          (failure) => state = CategoryListState(
-          error: failure.message,
-          searchQuery: query,
-          hasSearched: query.isNotEmpty),
-          (categories) => state = CategoryListState(
-          categories: categories,
-          searchQuery: query,
-          hasSearched: query.isNotEmpty),
+      (failure) => state = CategoryListState(
+        error: failure.message,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
+      (categories) => state = CategoryListState(
+        categories: categories,
+        searchQuery: query,
+        hasSearched: query.isNotEmpty,
+      ),
     );
   }
 
@@ -265,6 +282,6 @@ class CategoryListNotifier extends StateNotifier<CategoryListState> {
 }
 
 final categoryListProvider =
-StateNotifierProvider<CategoryListNotifier, CategoryListState>((ref) {
-  return CategoryListNotifier(ref.read(categoryRepositoryProvider));
-});
+    StateNotifierProvider<CategoryListNotifier, CategoryListState>((ref) {
+      return CategoryListNotifier(ref.read(categoryRepositoryProvider));
+    });

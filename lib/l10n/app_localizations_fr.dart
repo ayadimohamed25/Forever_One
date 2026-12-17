@@ -12,7 +12,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get appTitle => 'Forever One';
 
   @override
-  String get appTagline => 'Le système d\'exploitation de votre entreprise';
+  String get appTagline =>
+      'Le système d\'exploitation IA des petites entreprises';
 
   @override
   String get login => 'Connexion';
@@ -74,7 +75,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get warehouses => 'Dépôts';
 
   @override
-  String get movements => 'Mouvements';
+  String get movements => 'Mouvements de stock';
 
   @override
   String get customers => 'Clients';
@@ -326,7 +327,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get recordPayment => 'Enregistrer un paiement';
+  String get recordPayment => 'Enregistrer le paiement';
 
   @override
   String get payFullAmount => 'Régler la totalité';
@@ -408,7 +409,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get askYourQuestion => 'Posez votre question...';
 
   @override
-  String get analyzingData => 'Analyse de vos données...';
+  String get analyzingData => 'Réflexion en cours…';
 
   @override
   String get suggestStockRupture => 'Quels produits risquent une rupture ?';
@@ -420,7 +421,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get suggestActivitySummary => 'Fais-moi un résumé de mon activité';
 
   @override
-  String get insightsAndForecasts => 'Analyses & Prévisions';
+  String get insightsAndForecasts => 'Analyses & prévisions';
 
   @override
   String get stock => 'Stock';
@@ -456,9 +457,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get soon => 'Bientôt';
-
-  @override
-  String get ok => 'OK';
 
   @override
   String get noDormantProducts => 'Aucun produit dormant';
@@ -557,7 +555,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchProducts => 'Rechercher un produit...';
 
   @override
-  String get searchCustomers => 'Rechercher un client...';
+  String get searchCustomers => 'Nom, téléphone…';
 
   @override
   String get searchSuppliers => 'Rechercher un fournisseur...';
@@ -684,10 +682,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sendEmail => 'Email';
 
   @override
-  String get paid => 'payé';
+  String get paid => 'Payé';
 
   @override
-  String get unpaid => 'impayé';
+  String get unpaid => 'Impayé';
 
   @override
   String get taxId => 'Matricule fiscale';
@@ -1354,5 +1352,1153 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String andOtherProducts(int count) {
     return 'et $count autres produits';
+  }
+
+  @override
+  String get localData => 'Données locales';
+
+  @override
+  String get back => 'Retour';
+
+  @override
+  String get openMenu => 'Ouvrir le menu';
+
+  @override
+  String get loading => 'Chargement';
+
+  @override
+  String get collapseSidebar => 'Réduire le menu';
+
+  @override
+  String get expandSidebar => 'Développer le menu';
+
+  @override
+  String get serverUnreachable =>
+      'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get loadFailedTitle => 'Impossible de charger cette page';
+
+  @override
+  String get clearSearch => 'Effacer la recherche';
+
+  @override
+  String get close => 'Fermer';
+
+  @override
+  String get moreActions => 'Plus d\'actions';
+
+  @override
+  String get send => 'Envoyer';
+
+  @override
+  String get showPassword => 'Afficher le mot de passe';
+
+  @override
+  String get hidePassword => 'Masquer le mot de passe';
+
+  @override
+  String get removeLine => 'Supprimer la ligne';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get notificationsTooltip => 'Notifications';
+
+  @override
+  String get noNotifications => 'Tout est à jour';
+
+  @override
+  String get noNotificationsHint =>
+      'Les alertes de stock, de paiement et de livraison apparaîtront ici.';
+
+  @override
+  String get notifOutOfStock => 'Rupture de stock';
+
+  @override
+  String get notifLowStock => 'Stock faible';
+
+  @override
+  String get notifOverduePayments => 'Paiements clients en retard';
+
+  @override
+  String get notifCreditExceeded => 'Plafond de crédit dépassé';
+
+  @override
+  String get notifSupplierPaymentsDue => 'Paiements fournisseurs à échéance';
+
+  @override
+  String get notifPendingDeliveries => 'Livraisons en attente';
+
+  @override
+  String notifStockLeft(String count, String min) {
+    return 'Reste $count · minimum $min';
+  }
+
+  @override
+  String notifDaysOverdue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifDueInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Échéance dans $days jours',
+      one: 'Échéance demain',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifDueToday => 'Échéance aujourd\'hui';
+
+  @override
+  String notifExpectedInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Attendue dans $days jours',
+      one: 'Attendue demain',
+      zero: 'Attendue aujourd\'hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifDeliveryLate(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifNoDate => 'Sans date de livraison';
+
+  @override
+  String notifOverLimit(String limit) {
+    return 'Plafond $limit';
+  }
+
+  @override
+  String alertsBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count alertes',
+      one: '1 alerte',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOutOfStock(int count) {
+    return '$count en rupture';
+  }
+
+  @override
+  String alertsLowStock(int count) {
+    return '$count stock faible';
+  }
+
+  @override
+  String alertsOverdue(int count) {
+    return '$count paiements en retard';
+  }
+
+  @override
+  String alertsOther(int count) {
+    return '$count autres';
+  }
+
+  @override
+  String get tabHome => 'Accueil';
+
+  @override
+  String get tabCopilot => 'Copilote';
+
+  @override
+  String get addProduct => 'Ajouter un produit';
+
+  @override
+  String get scanShort => 'Scanner';
+
+  @override
+  String get seeAll => 'Voir tout';
+
+  @override
+  String get revenueThisMonth => 'Chiffre d\'affaires du mois';
+
+  @override
+  String get downloadPdfReport => 'Télécharger le rapport PDF';
+
+  @override
+  String get colVat => 'TVA';
+
+  @override
+  String get colMargin => 'Marge';
+
+  @override
+  String get colBalance => 'Solde';
+
+  @override
+  String get colProducts => 'Produits';
+
+  @override
+  String get colPriceInclVat => 'Prix TTC';
+
+  @override
+  String get colTotalInclVat => 'Total TTC';
+
+  @override
+  String get colSku => 'Réf.';
+
+  @override
+  String get statusOutOfStock => 'Rupture';
+
+  @override
+  String get statusLowStock => 'Stock faible';
+
+  @override
+  String get statusUpToDate => 'À jour';
+
+  @override
+  String get statusOverLimit => 'Plafond dépassé';
+
+  @override
+  String get statusToPay => 'À payer';
+
+  @override
+  String get statusPendingDelivery => 'Livraison en attente';
+
+  @override
+  String get statusNoBalance => 'Soldé';
+
+  @override
+  String get statusLateDelivery => 'Livraison en retard';
+
+  @override
+  String get requiredField => 'Obligatoire';
+
+  @override
+  String get lines => 'Lignes';
+
+  @override
+  String get qtyShort => 'Qté';
+
+  @override
+  String get removeLineTooltip => 'Supprimer la ligne';
+
+  @override
+  String get minimum => 'Min.';
+
+  @override
+  String get suggestedOrder => 'À commander';
+
+  @override
+  String get lastSale => 'Dernière vente';
+
+  @override
+  String get score => 'Score';
+
+  @override
+  String get errGeneric => 'Une erreur s\'est produite. Veuillez réessayer.';
+
+  @override
+  String get errNetwork =>
+      'Impossible de joindre le serveur. Vérifiez votre connexion.';
+
+  @override
+  String get errLoadFailed => 'Impossible de charger les données.';
+
+  @override
+  String get errSaveFailed => 'Impossible d\'enregistrer les modifications.';
+
+  @override
+  String get errDeleteFailed => 'Impossible de supprimer cet élément.';
+
+  @override
+  String get errInvalidCredentials => 'E-mail ou mot de passe incorrect.';
+
+  @override
+  String get errLoginFailed => 'La connexion a échoué. Veuillez réessayer.';
+
+  @override
+  String get errSessionExpired =>
+      'Votre session a expiré. Veuillez vous reconnecter.';
+
+  @override
+  String get errMissingFields =>
+      'Des informations obligatoires sont manquantes.';
+
+  @override
+  String errFieldRequired(String field) {
+    return 'Le champ $field est obligatoire.';
+  }
+
+  @override
+  String get errNameRequired => 'Un nom est obligatoire.';
+
+  @override
+  String get errLinesRequired => 'Ajoutez au moins une ligne.';
+
+  @override
+  String get errNotFound => 'Cet élément n\'existe plus.';
+
+  @override
+  String get errInvalidRole => 'Ce rôle n\'est pas valide.';
+
+  @override
+  String get errInvalidPaymentTarget =>
+      'Un paiement concerne une vente ou un achat, pas les deux.';
+
+  @override
+  String get errNoImage => 'Aucune image reçue.';
+
+  @override
+  String get errUploadFailed => 'L\'image n\'a pas pu être enregistrée.';
+
+  @override
+  String get purchaseAlreadyReceived => 'Cet achat a déjà été réceptionné.';
+
+  @override
+  String get reportReady => 'Rapport téléchargé';
+
+  @override
+  String get reportFailed =>
+      'Impossible de générer le rapport. Veuillez réessayer.';
+
+  @override
+  String get auditSignedIn => 'Connexion';
+
+  @override
+  String get auditProfileUpdated => 'Profil modifié';
+
+  @override
+  String tableResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count résultats',
+      one: '1 résultat',
+      zero: 'Aucun résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tableRange(int from, int to, int total) {
+    return '$from–$to sur $total';
+  }
+
+  @override
+  String get previousPage => 'Page précédente';
+
+  @override
+  String get nextPage => 'Page suivante';
+
+  @override
+  String get filterAll => 'Tous';
+
+  @override
+  String get periodThisMonth => 'Ce mois-ci';
+
+  @override
+  String get periodLast30Days => '30 derniers jours';
+
+  @override
+  String get periodAll => 'Toute la période';
+
+  @override
+  String get statusReorderSoon => 'À recommander';
+
+  @override
+  String get activeFilter => 'Actif';
+
+  @override
+  String get navGroupSales => 'Ventes';
+
+  @override
+  String get navGroupPurchasing => 'Achats';
+
+  @override
+  String get navGroupInventory => 'Stock';
+
+  @override
+  String get navGroupIntelligence => 'Intelligence';
+
+  @override
+  String get navGroupAdmin => 'Administration';
+
+  @override
+  String get askAi => 'Demander à l\'IA';
+
+  @override
+  String get openProfile => 'Ouvrir mon profil';
+
+  @override
+  String get statInvoiced => 'Facturé';
+
+  @override
+  String get statPurchased => 'Acheté';
+
+  @override
+  String get toCollect => 'À encaisser';
+
+  @override
+  String issuedOn(String date) {
+    return 'Émise le $date';
+  }
+
+  @override
+  String get period7d => '7 j';
+
+  @override
+  String get period30d => '30 j';
+
+  @override
+  String get period90d => '90 j';
+
+  @override
+  String get period12m => '12 m';
+
+  @override
+  String get chartPeriod => 'Période du graphique';
+
+  @override
+  String get thisPeriod => 'Cette période';
+
+  @override
+  String get previousPeriod => 'Période précédente';
+
+  @override
+  String get netPosition => 'Position nette';
+
+  @override
+  String get needsAttention => 'À traiter';
+
+  @override
+  String get allClear => 'Rien à traiter pour le moment.';
+
+  @override
+  String get noSalesInPeriod => 'Aucune vente sur cette période';
+
+  @override
+  String get chartLoadFailed => 'Impossible de charger cette période.';
+
+  @override
+  String overdueInvoices(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factures en retard',
+      one: '1 facture en retard',
+      zero: 'Aucune facture en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lowStockProducts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count produits à recommander',
+      one: '1 produit à recommander',
+      zero: 'Tout est en stock',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String revenueTrendLabel(String amount) {
+    return 'Évolution du chiffre d\'affaires, $amount sur la période';
+  }
+
+  @override
+  String greetingWithName(String greeting, String name) {
+    return '$greeting, $name';
+  }
+
+  @override
+  String get cashPosition => 'Trésorerie';
+
+  @override
+  String get moreShort => 'Plus';
+
+  @override
+  String get toReorder => 'À recommander';
+
+  @override
+  String get lowOrOutOfStock => 'Faible ou en rupture';
+
+  @override
+  String get tabStock => 'Stock';
+
+  @override
+  String get yesterday => 'Hier';
+
+  @override
+  String get earlier => 'Plus tôt';
+
+  @override
+  String get thisWeek => 'Cette semaine';
+
+  @override
+  String get sortBy => 'Trier par';
+
+  @override
+  String get callAction => 'Appeler';
+
+  @override
+  String get emailAction => 'E-mail';
+
+  @override
+  String get messageAction => 'Message';
+
+  @override
+  String stockLeft(String count) {
+    return '$count restants';
+  }
+
+  @override
+  String get owesYouMost => 'Vous doivent le plus';
+
+  @override
+  String get oldestSupplierBills => 'Factures fournisseurs les plus anciennes';
+
+  @override
+  String get suppliersToPayFirst => 'Fournisseurs à payer en premier';
+
+  @override
+  String get reportTypeDirector => 'Rapport de direction';
+
+  @override
+  String auditEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entrées',
+      one: '1 entrée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String auditEntriesFiltered(int shown, int total) {
+    return '$shown sur $total entrées';
+  }
+
+  @override
+  String get statusInStock => 'En stock';
+
+  @override
+  String get statusDelivered => 'Livré';
+
+  @override
+  String get scanCode => 'Scanner un code';
+
+  @override
+  String get emailAddress => 'Adresse e-mail';
+
+  @override
+  String get cityHint => 'ex. Sfax';
+
+  @override
+  String get phoneHint => 'ex. 74 123 456';
+
+  @override
+  String get emailHint => 'ex. nom@entreprise.tn';
+
+  @override
+  String get viewAll => 'Voir tout';
+
+  @override
+  String get copilot => 'Copilot';
+
+  @override
+  String get productsAndCategories => 'Produits et catégories';
+
+  @override
+  String get notifLateDeliveries => 'Livraisons en retard';
+
+  @override
+  String get pdfReport => 'Rapport PDF';
+
+  @override
+  String notifExpectedLate(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days jours de retard',
+      one: '1 jour de retard',
+    );
+    return 'attendue le $date, $_temp0';
+  }
+
+  @override
+  String overduePayments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paiements en retard',
+      one: '1 paiement en retard',
+      zero: 'Aucun paiement en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortNewestFirst => 'plus récent d\'abord';
+
+  @override
+  String get sortOldestFirst => 'plus ancien d\'abord';
+
+  @override
+  String get sortHighestFirst => 'décroissant';
+
+  @override
+  String get sortLowestFirst => 'croissant';
+
+  @override
+  String get sortAZ => 'A → Z';
+
+  @override
+  String get sortZA => 'Z → A';
+
+  @override
+  String salesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ventes',
+      one: '1 vente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String customersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients',
+      one: '1 client',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String purchasesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count achats',
+      one: '1 achat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String suppliersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fournisseurs',
+      one: '1 fournisseur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String warehousesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dépôts',
+      one: '1 dépôt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count utilisateurs',
+      one: '1 utilisateur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catégories',
+      one: '1 catégorie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String productsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count produits',
+      one: '1 produit',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overdueDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'En retard · $days jours',
+      one: 'En retard · 1 jour',
+      zero: 'En retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get totalAmount => 'Montant total';
+
+  @override
+  String get lineItems => 'Lignes';
+
+  @override
+  String get change => 'Modifier';
+
+  @override
+  String get selectCustomer => 'Choisir un client';
+
+  @override
+  String get selectWarehouse => 'Choisir un dépôt';
+
+  @override
+  String get selectProduct => 'Choisir un produit';
+
+  @override
+  String get addAction => 'Ajouter';
+
+  @override
+  String customerOwes(String amount) {
+    return 'Doit $amount';
+  }
+
+  @override
+  String customerLimit(String amount) {
+    return 'plafond $amount';
+  }
+
+  @override
+  String get nothingOwed => 'Aucun impayé';
+
+  @override
+  String inStockN(int count) {
+    return '$count en stock';
+  }
+
+  @override
+  String onlyNInStock(int count) {
+    return 'Plus que $count en stock';
+  }
+
+  @override
+  String get decrease => 'Diminuer';
+
+  @override
+  String get increase => 'Augmenter';
+
+  @override
+  String get chooseAction => 'Choisir';
+
+  @override
+  String get searchByNameOrCode => 'Nom ou code';
+
+  @override
+  String get productCode => 'Code produit';
+
+  @override
+  String minimumN(int count) {
+    return 'Minimum $count';
+  }
+
+  @override
+  String unitsOf(String unit, int count) {
+    return '$unit de $count';
+  }
+
+  @override
+  String get selectWarehouse2 => 'Choisir un dépôt';
+
+  @override
+  String get enterQuantity => 'Saisir la quantité';
+
+  @override
+  String get reasonNotes => 'Motif / notes';
+
+  @override
+  String get reasonHint => 'Ajoutez une référence ou un motif…';
+
+  @override
+  String get hintProductName => 'Nom du produit';
+
+  @override
+  String get hintDescription => 'Description facultative';
+
+  @override
+  String get hintSaleUnit => 'ex. pièce, bouteille, kg';
+
+  @override
+  String get hintPurchaseUnit => 'ex. carton, pack, sac';
+
+  @override
+  String get hintUnitsPer => 'ex. 12';
+
+  @override
+  String get hintShelf => 'ex. Rayon A3';
+
+  @override
+  String get hintNotes => 'Notes supplémentaires…';
+
+  @override
+  String get noSupplier => 'Aucun fournisseur';
+
+  @override
+  String get hintCategoryName => 'ex. Conserves';
+
+  @override
+  String get hintWarehouseName => 'ex. Magasin principal';
+
+  @override
+  String get hintWarehouseCode => 'ex. WH-02';
+
+  @override
+  String get hintLocation => 'ex. Sfax, Route de Tunis';
+
+  @override
+  String get hintAddress => 'Rue, ville';
+
+  @override
+  String get hintManager => 'Nom du responsable';
+
+  @override
+  String get hintPhone => 'ex. 20 123 456';
+
+  @override
+  String amountOfLimit(String amount, String limit) {
+    return '$amount sur $limit';
+  }
+
+  @override
+  String get purchasesPerMonth => 'Achats par mois';
+
+  @override
+  String get recentInvoices => 'Factures récentes';
+
+  @override
+  String get hintBusinessName => 'Nom de la société ou de la personne';
+
+  @override
+  String get hintEmail => 'nom@societe.tn';
+
+  @override
+  String get selectSupplier => 'Choisir un fournisseur';
+
+  @override
+  String get delivery => 'Livraison';
+
+  @override
+  String get hintSupplierName => 'Nom de la société';
+
+  @override
+  String get hintContactPerson => 'Personne à contacter';
+
+  @override
+  String chipStock(int count) {
+    return 'stock $count';
+  }
+
+  @override
+  String chipMin(int count) {
+    return 'min $count';
+  }
+
+  @override
+  String chipToOrder(String value) {
+    return 'à commander $value';
+  }
+
+  @override
+  String get scanTipFlat => 'Posez la facture sur une surface plane';
+
+  @override
+  String get scanTipLight => 'Utilisez un bon éclairage';
+
+  @override
+  String get scanTipTotal => 'Vérifiez que le total est visible';
+
+  @override
+  String get scanAnother => 'Scanner un autre';
+
+  @override
+  String get dateFormatHint => 'jj/mm/aaaa';
+
+  @override
+  String get hintFullName => 'Prénom et nom';
+
+  @override
+  String get hintPasswordMin => '8 caractères minimum';
+
+  @override
+  String get sortAndFilter => 'Trier et filtrer';
+
+  @override
+  String get resetFilters => 'Réinitialiser';
+
+  @override
+  String showResults(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Afficher $count résultats',
+      one: 'Afficher 1 résultat',
+      zero: 'Aucun résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanProductTitle => 'Scanner un produit';
+
+  @override
+  String get scanProductHint =>
+      'Visez le code-barres du produit avec la caméra';
+
+  @override
+  String get cameraDenied =>
+      'L\'accès à la caméra est désactivé. Autorisez-le dans les réglages du téléphone pour scanner les codes-barres.';
+
+  @override
+  String get cameraUnavailable =>
+      'La caméra ne peut pas être ouverte sur cet appareil.';
+
+  @override
+  String get flashlight => 'Lampe torche';
+
+  @override
+  String noProductForCode(String code) {
+    return 'Aucun produit n\'a le code $code.';
+  }
+
+  @override
+  String revenueLastDays(int days) {
+    return 'Chiffre d\'affaires · $days derniers jours';
+  }
+
+  @override
+  String get revenueLast12Months => 'Chiffre d\'affaires · 12 derniers mois';
+
+  @override
+  String vsPreviousDays(int days) {
+    return 'vs $days jours précédents';
+  }
+
+  @override
+  String get vsPrevious12Months => 'vs 12 mois précédents';
+
+  @override
+  String productSavedWithCode(String code) {
+    return 'Produit enregistré · code $code';
+  }
+
+  @override
+  String get productCodeAutoHint => 'Automatique si laissé vide';
+
+  @override
+  String get skuTaken =>
+      'Ce code produit est déjà utilisé par un autre produit.';
+
+  @override
+  String saleCreatedNumber(String number, String total) {
+    return 'Vente $number créée · Total $total DT';
+  }
+
+  @override
+  String purchaseRecordedNumber(String number, String total) {
+    return 'Achat $number enregistré · Total $total DT';
+  }
+
+  @override
+  String get inclVatShort => 'TTC';
+
+  @override
+  String get rowActionsHint =>
+      'Appuyez longuement sur une ligne pour plus d\'actions';
+
+  @override
+  String get recentMovements => 'Mouvements récents';
+
+  @override
+  String get reportPreparing =>
+      'Préparation du rapport PDF… cela peut prendre environ 15 secondes';
+
+  @override
+  String get movementFromSale => 'Vente';
+
+  @override
+  String get movementFromPurchase => 'Achat';
+
+  @override
+  String get logoutConfirmAction => 'Se déconnecter';
+
+  @override
+  String get editProfile => 'Modifier le profil';
+
+  @override
+  String notifInvoicesOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factures en retard',
+      one: '1 facture en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leavePageTitle => 'Quitter cette page ?';
+
+  @override
+  String get leavePageBody => 'Votre saisie sera perdue.';
+
+  @override
+  String get leavePage => 'Quitter';
+
+  @override
+  String get pagePrevious => 'Précédent';
+
+  @override
+  String get pageNext => 'Suivant';
+
+  @override
+  String get openInvoice => 'Ouvrir la facture';
+
+  @override
+  String get colType => 'Type';
+
+  @override
+  String get colSource => 'Origine';
+
+  @override
+  String get openProduct => 'Ouvrir le produit';
+
+  @override
+  String get purchaseDetails => 'Détails de l\'achat';
+
+  @override
+  String get openCustomer => 'Ouvrir le client';
+
+  @override
+  String get openSupplier => 'Ouvrir le fournisseur';
+
+  @override
+  String get colCoverage => 'Jours de couverture';
+
+  @override
+  String get colDailySales => 'Ventes par jour';
+
+  @override
+  String perDayRate(Object value) {
+    return '$value/jour';
+  }
+
+  @override
+  String get colAction => 'Action';
+
+  @override
+  String get colDetails => 'Détails';
+
+  @override
+  String get colDateTime => 'Date et heure';
+
+  @override
+  String get colInvoice => 'Facture';
+
+  @override
+  String get colOrder => 'Commande';
+
+  @override
+  String alertsOverdueCustomers(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients en retard',
+      one: '1 client en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsLateDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count livraisons en retard',
+      one: '1 livraison en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsOverLimit(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clients au-dessus du plafond',
+      one: '1 client au-dessus du plafond',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsSupplierBills(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count factures fournisseur à payer',
+      one: '1 facture fournisseur à payer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertsExpectedDeliveries(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count livraisons attendues',
+      one: '1 livraison attendue',
+    );
+    return '$_temp0';
   }
 }

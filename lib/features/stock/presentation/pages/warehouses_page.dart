@@ -1,16 +1,21 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../shared/widgets/app_layout.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_drawer.dart';
 import '../../../../shared/widgets/app_page_header.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/warehouse_entity.dart';
 import '../../domain/repositories/warehouse_repository.dart';
 import '../providers/warehouse_provider.dart';
 import 'warehouse_form_page.dart';
+import '../../../../shared/widgets/app_snack.dart';
+import '../../../../shared/widgets/app_data_table.dart';
+import '../../../../core/errors/error_text.dart';
+import '../../../../core/router/screen_routes.dart';
 
 class WarehousesPage extends ConsumerStatefulWidget {
   const WarehousesPage({super.key});
@@ -20,6 +25,7 @@ class WarehousesPage extends ConsumerStatefulWidget {
 }
 
 class _WarehousesPageState extends ConsumerState<WarehousesPage> {
+  final _fabCompact = ValueNotifier<bool>(false);
   final searchController = TextEditingController();
   bool searchVisible = false;
 
@@ -36,28 +42,20 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
   }
 
   void _showSnack(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : AppColors.success,
-      ),
-    );
+    AppSnack.show(context, message, error: isError);
   }
 
-  Future<void> _openForm(AppLocalizations l10n,
-      {WarehouseEntity? existing}) async {
-    final input = await Navigator.of(context).push<WarehouseInput>(
-      MaterialPageRoute(
-          builder: (_) => WarehouseFormPage(existing: existing)),
-    );
+  Future<void> _openForm(
+    AppLocalizations l10n, {
+    WarehouseEntity? existing,
+  }) async {
+    final input = await openScreen<WarehouseInput>(context, existing == null ? '/warehouses/new' : '/warehouses/${existing.id}/edit', (_) => WarehouseFormPage(existing: existing));
     if (input == null) return;
 
     if (existing == null) {
       await ref.read(warehouseListProvider.notifier).add(input);
     } else {
-      await ref
-          .read(warehouseListProvider.notifier)
-          .update(existing.id, input);
+      await ref.read(warehouseListProvider.notifier).update(existing.id, input);
       if (mounted) _showSnack(l10n.warehouseUpdated);
     }
   }
@@ -83,8 +81,7 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     );
     if (confirmed != true) return;
 
-    final error =
-    await ref.read(warehouseListProvider.notifier).remove(w.id);
+    final error = await ref.read(warehouseListProvider.notifier).remove(w.id);
     if (!mounted) return;
 
     if (error == null) {
@@ -92,77 +89,135 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     } else if (error == 'WAREHOUSE_IN_USE') {
       _showSnack(l10n.warehouseInUse, isError: true);
     } else {
-      _showSnack(error, isError: true);
+      _showSnack(errorText(error, l10n), isError: true);
     }
   }
 
-  Widget _card(WarehouseEntity w, AppLocalizations l10n) {
-    final details = [w.code, w.location, w.managerName]
-        .whereType<String>()
-        .where((s) => s.trim().isNotEmpty)
-        .toList();
-
-    return Opacity(
-      opacity: w.isActive ? 1 : 0.6,
-      child: AppCard(
-        onTap: () => _openForm(l10n, existing: w),
-        padding: const EdgeInsets.fromLTRB(16, 16, 4, 16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const AppLeadingTile.icon(Icons.warehouse_outlined),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+  // Order: name, information, amounts, Status, ⋮.
+  List<AppTableColumn<WarehouseEntity>> _columns(
+    AppLocalizations l10n, {
+    bool web = false,
+  }) => [
+    AppTableColumn(
+      label: l10n.warehouse,
+      sortValue: (w) => w.name.toLowerCase(),
+      cell: (w) => Builder(
+        builder: (context) {
+          if (!AppTableWidth.isPhone(context)) {
+            return AppCellText(
+              w.name,
+              strong: true,
+              maxLines: 2,
+              sub: web ? null : w.location,
+            );
+          }
+          // Phones (Stitch "Warehouses"): name, place, then the manager.
+          final grey = AppTheme.font(size: 15, color: AppColors.textSecondary);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                w.name,
+                maxLines: 2,
+                style: AppTheme.font(size: 17, weight: FontWeight.w600),
+              ),
+              if ((w.location ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(w.location!, maxLines: 1, style: grey),
+              ],
+              if ((w.managerName ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${l10n.manager} · ${w.managerName}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: grey,
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    ),
+    if (web)
+      AppTableColumn(
+        label: l10n.location,
+        showFrom: web ? 640 : 0,
+        measure: (w) => w.location ?? '—',
+        sortValue: (w) => (w.location ?? '').toLowerCase(),
+        cell: (w) =>
+            AppCellText(w.location ?? '—', color: AppColors.textSecondary),
+      ),
+    AppTableColumn(
+      label: l10n.manager,
+      showFrom: 760,
+      measure: (w) => w.managerName ?? '—',
+      sortValue: (w) => (w.managerName ?? '').toLowerCase(),
+      cell: (w) =>
+          AppCellText(w.managerName ?? '—', color: AppColors.textSecondary),
+    ),
+    AppTableColumn(
+      label: l10n.colProducts,
+      numeric: true,
+      showFrom: 480,
+      measure: (w) => '${w.productCount}',
+      sortValue: (w) => w.productCount,
+      cell: (w) => AppCellText('${w.productCount}', numeric: true),
+    ),
+    AppTableColumn(
+      label: l10n.stockValue,
+      numeric: true,
+      measure: (w) => formatDT(w.stockValue),
+      sortValue: (w) => w.stockValue,
+      // Phones: the value, then "17 products" under it (the status pill
+      // stacks below).
+      cell: (w) => Builder(
+        builder: (context) => !AppTableWidth.isPhone(context)
+            ? AppCellText(formatDT(w.stockValue), numeric: true)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(w.name, style: AppTheme.rowTitle, maxLines: 2),
-                  if (details.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(details.join(' · '),
-                        style: AppTheme.label, maxLines: 2),
-                  ],
-                  const SizedBox(height: 4),
+                  AppCellText(formatDT(w.stockValue), numeric: true),
+                  const SizedBox(height: 2),
                   Text(
-                    '${l10n.unitsInStock(w.totalUnits)} · ${l10n.productCount(w.productCount)}',
-                    style: AppTheme.label,
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 10),
-                  AppBadge(
-                    label: w.isActive ? l10n.active : l10n.inactive,
-                    tone: w.isActive ? BadgeTone.success : BadgeTone.neutral,
+                    l10n.productsCount(w.productCount),
+                    maxLines: 1,
+                    style: AppTheme.font(
+                      size: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(formatDT(w.stockValue), style: AppTheme.money),
-                const SizedBox(height: 3),
-                Text(l10n.stockValue, style: AppTheme.label),
-              ],
-            ),
-            AppRowMenu(actions: [
-              AppMenuAction(
-                label: l10n.edit,
-                icon: Icons.edit_outlined,
-                onTap: () => _openForm(l10n, existing: w),
-              ),
-              AppMenuAction(
-                label: l10n.delete,
-                icon: Icons.delete_outline,
-                destructive: true,
-                onTap: () => _delete(w, l10n),
-              ),
-            ]),
-          ],
-        ),
       ),
-    );
-  }
+    ),
+    AppTableColumn(
+      label: l10n.status,
+      chip: true,
+      measure: (w) => w.isActive ? l10n.active : l10n.inactive,
+      sortValue: (w) => w.isActive ? 0 : 1,
+      cell: (w) =>
+          AppStatusPill(w.isActive ? AppStatus.active : AppStatus.inactive),
+    ),
+  ];
+
+  Widget _rowMenu(WarehouseEntity w, AppLocalizations l10n) => AppRowMenu(
+    actions: [
+      AppMenuAction(
+        label: l10n.edit,
+        icon: Icons.edit_outlined,
+        onTap: () => _openForm(l10n, existing: w),
+      ),
+      AppMenuAction(
+        label: l10n.delete,
+        icon: Icons.delete_outline,
+        destructive: true,
+        onTap: () => _delete(w, l10n),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -170,73 +225,111 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     final l10n = AppLocalizations.of(context)!;
 
     ref.listen(warehouseListProvider, (previous, next) {
-      if (next.error != null) _showSnack(next.error!, isError: true);
+      if (next.error != null) {
+        _showSnack(errorText(next.error, l10n), isError: true);
+      }
     });
 
-    final totalValue =
-    state.warehouses.fold<double>(0, (sum, w) => sum + w.stockValue);
     final subtitle = state.warehouses.isEmpty
         ? null
-        : '${state.warehouses.length} · ${formatDT(totalValue)}';
+        // A count, like every other list header (the value is in the table).
+        : '${state.warehouses.length} ${l10n.warehouses.toLowerCase()}';
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const AppDrawer(currentRoute: '/warehouses'),
-      appBar: searchVisible
+      appBar: !isDesktopLayout(context)
+          ? AppDetailTopBar(
+              backRoute: '/products',
+              title: l10n.warehouses,
+              subtitle: state.warehouses.isEmpty
+                  ? null
+                  : l10n.warehousesCount(state.warehouses.length),
+            )
+          : searchVisible
           ? AppSearchHeader(
-        controller: searchController,
-        hint: l10n.searchWarehouses,
-        onChanged: (v) =>
-            ref.read(warehouseListProvider.notifier).search(v),
-        onClose: () {
-          setState(() => searchVisible = false);
-          searchController.clear();
-          ref.read(warehouseListProvider.notifier).clearSearch();
-        },
-      )
+              controller: searchController,
+              hint: l10n.searchWarehouses,
+              onChanged: (v) =>
+                  ref.read(warehouseListProvider.notifier).search(v),
+              onClose: () {
+                setState(() => searchVisible = false);
+                searchController.clear();
+                ref.read(warehouseListProvider.notifier).clearSearch();
+              },
+            )
           : AppPageHeader(
-        title: l10n.warehouses,
-        subtitle: subtitle,
-        icon: Icons.warehouse_outlined,
-        color: AppColors.stock,
-        actions: [
-          AppHeaderAction(
-            icon: Icons.search,
-            tooltip: l10n.search,
-            onTap: () => setState(() => searchVisible = true),
-          ),
-        ],
-      ),
-      body: state.isLoading
-          ? const Center(child: CircularProgressIndicator())
+              title: l10n.warehouses,
+              subtitle: subtitle,
+              icon: Icons.warehouse_outlined,
+              color: AppColors.stock,
+              actions: [
+                if (isDesktopLayout(context))
+                  AppHeaderAddButton(
+                    onPressed: () => _openForm(l10n),
+                    label: l10n.newWarehouse,
+                  ),
+              ],
+            ),
+      body: state.isLoading && state.warehouses.isEmpty
+          ? AppSkeletonList(semanticLabel: l10n.loading)
+          : state.error != null && state.warehouses.isEmpty
+          ? AppErrorState(
+              title: l10n.loadFailedTitle,
+              message: l10n.serverUnreachable,
+              retryLabel: l10n.retry,
+              onRetry: () => ref.read(warehouseListProvider.notifier).load(),
+            )
           : state.warehouses.isEmpty
           ? AppEmptyState(
-        icon: state.hasSearched
-            ? Icons.search_off
-            : Icons.warehouse_outlined,
-        title: state.hasSearched
-            ? l10n.noResults
-            : l10n.noWarehouses,
-        subtitle: state.hasSearched
-            ? l10n.tryDifferentSearch
-            : l10n.tapPlusToAdd,
-      )
+              icon: state.hasSearched
+                  ? Icons.search_off
+                  : Icons.warehouse_outlined,
+              title: state.hasSearched ? l10n.noResults : l10n.noWarehouses,
+              subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
+              actionLabel: state.hasSearched ? null : l10n.warehouse,
+              onAction: () => _openForm(l10n),
+            )
           : RefreshIndicator(
-        color: AppColors.accent,
-        onRefresh: () =>
-            ref.read(warehouseListProvider.notifier).load(),
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-          itemCount: state.warehouses.length,
-          itemBuilder: (context, index) =>
-              _card(state.warehouses[index], l10n),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
+              onRefresh: () => ref.read(warehouseListProvider.notifier).load(),
+              child: AppDataTable<WarehouseEntity>(
+                fabCompact: _fabCompact,
+                columns: _columns(l10n, web: isDesktopLayout(context)),
+                rows: state.warehouses,
+                initialSortColumn: 0,
+                phoneLeading: (_) => Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(AppRadius.card),
+                  ),
+                  child: const Icon(
+                    Icons.warehouse_outlined,
+                    color: AppColors.primary,
+                    size: 26,
+                  ),
+                ),
+                onRowTap: (w) => _openForm(l10n, existing: w),
+                rowMenu: (w) => _rowMenu(w, l10n),
+                searchText: (w) =>
+                    '${w.name} ${w.code ?? ''} ${w.location ?? ''} ${w.managerName ?? ''}',
+                searchHint: l10n.searchWarehouses,
+                tabs: AppTableFilter(
+                  label: l10n.status,
+                  options: [
+                    AppFilterOption(l10n.filterAll),
+                    AppFilterOption(l10n.active, (w) => w.isActive),
+                    AppFilterOption(l10n.inactive, (w) => !w.isActive),
+                  ],
+                ),
+                onAdd: isDesktopLayout(context) ? null : () => _openForm(l10n),
+                addLabel: l10n.warehouse,
+              ),
+            ),
+      floatingActionButton: AppAddFab(
+        compact: _fabCompact,
         onPressed: () => _openForm(l10n),
-        backgroundColor: AppColors.black,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.warehouse),
+        label: l10n.newWarehouse,
       ),
     );
   }

@@ -1,7 +1,11 @@
 class PurchaseEntity {
   final String id;
   final String supplierName;
+  final String? supplierId;
+  final String? warehouseId;
+  final String? notes;
   final String? reference;
+  final String? number;
   final double subtotalHt;
   final double totalVat;
   final double total;
@@ -14,7 +18,11 @@ class PurchaseEntity {
   const PurchaseEntity({
     required this.id,
     required this.supplierName,
+    this.supplierId,
+    this.warehouseId,
+    this.notes,
     this.reference,
+    this.number,
     this.subtotalHt = 0,
     this.totalVat = 0,
     required this.total,
@@ -45,4 +53,9 @@ class PurchaseEntity {
         .difference(DateTime(today.year, today.month, today.day))
         .inDays;
   }
+
+  /// The invoice / order number given by the backend (FAC-2026-0072,
+  /// BC-2026-0012); the typed reference only for very old rows.
+  String? get displayNumber =>
+      (number ?? '').isNotEmpty ? number : reference;
 }

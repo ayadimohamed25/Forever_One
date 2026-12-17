@@ -1,12 +1,13 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../../shared/widgets/app_drawer.dart';
+import '../../../../shared/widgets/app_layout.dart';
 import '../../../../shared/widgets/app_page_header.dart';
+import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/app_widgets.dart';
 import '../../domain/entities/ai_message_entity.dart';
 import '../providers/ai_provider.dart';
@@ -14,8 +15,7 @@ import '../providers/ai_provider.dart';
 /// Status tags the model sometimes emits, e.g. [ALERTE RUPTURE].
 /// They are pulled out of the text and drawn as pills, so a raw tag can
 /// never reach the screen.
-final _tagPattern =
-RegExp(r"\[([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ0-9 _'\-]{1,40})\](?!\()");
+final _tagPattern = RegExp(r"\[([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ0-9 _'\-]{1,40})\](?!\()");
 
 ({String text, List<String> tags}) _splitTags(String answer) {
   final tags = <String>[];
@@ -63,6 +63,8 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     ref.read(aiProvider.notifier).ask(question.trim(), locale: locale);
     questionController.clear();
     FocusScope.of(context).unfocus();
+    // The question appears straight away, under the earlier answers.
+    _scrollToEnd();
   }
 
   void _scrollToEnd() {
@@ -116,7 +118,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.dangerSoft,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,7 +132,10 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                 Text(
                   _errorLabel(state.error!, l10n),
                   style: AppTheme.font(
-                      size: 13.5, height: 1.4, color: AppColors.danger),
+                    size: 13.5,
+                    height: 1.4,
+                    color: AppColors.danger,
+                  ),
                 ),
                 if (state.pendingQuestion != null) ...[
                   const SizedBox(height: 8),
@@ -175,8 +180,23 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       h1: AppTheme.font(size: 18, weight: FontWeight.w700),
       h2: AppTheme.font(size: 17, weight: FontWeight.w700),
       h3: AppTheme.font(size: 16, weight: FontWeight.w600),
-      tableHead: AppTheme.font(size: 13, weight: FontWeight.w600),
-      tableBody: AppTheme.font(size: 13),
+      tableHead: AppTheme.font(
+        size: 14,
+        weight: FontWeight.w500,
+        color: AppColors.textSecondary,
+      ),
+      tableBody: AppTheme.font(size: 15, weight: FontWeight.w600),
+      tableBorder: const TableBorder(
+        top: BorderSide(color: AppColors.border),
+        bottom: BorderSide(color: AppColors.border),
+        horizontalInside: BorderSide(color: AppColors.border, width: 0.5),
+      ),
+      tableCellsPadding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+      tableCellsDecoration: const BoxDecoration(color: AppColors.primarySoft),
+      tableColumnWidth: const IntrinsicColumnWidth(flex: 1),
       code: AppTheme.font(size: 13).copyWith(backgroundColor: AppColors.fill),
       blockSpacing: 10,
       listIndent: 22,
@@ -188,12 +208,14 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.8,
+          maxWidth: isDesktopLayout(context)
+              ? 560
+              : MediaQuery.of(context).size.width * 0.8,
         ),
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: const BoxDecoration(
-          color: AppColors.black,
+          color: AppColors.primary,
           borderRadius: BorderRadius.only(
             topLeft: Radius.circular(20),
             topRight: Radius.circular(20),
@@ -209,76 +231,228 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
     );
   }
 
+  /// The answer's first paragraph sits beside the sparkle; tables and
+  /// lists after it use the card's full width.
+  static ({String lead, String rest}) splitLead(String text) {
+    final i = text.indexOf('\n\n');
+    final first = i < 0 ? text : text.substring(0, i);
+    // A list, table, heading or quote; "**6 customers**" is a paragraph.
+    final block = RegExp(r'^\s*([|#>]|[*\-+]\s|\d+\.\s)');
+    if (first.contains('\n') && block.hasMatch(first.split('\n')[1])) {
+      return (lead: '', rest: text);
+    }
+    if (block.hasMatch(first)) return (lead: '', rest: text);
+    return (lead: first, rest: i < 0 ? '' : text.substring(i + 2).trim());
+  }
+
+  static final _kvLine = RegExp(r'^\s*[-*]\s+\*\*(.+?)\*\*\s+[—–-]\s+(.+)$');
+
+  /// The rows of a block made only of "**name** — value" list lines, or
+  /// null when the block is anything else.
+  static List<({String name, String value, String note})>? kvRows(
+    String block,
+  ) {
+    final lines = block.split('\n').where((l) => l.trim().isNotEmpty).toList();
+    if (lines.length < 2) return null;
+    final rows = <({String name, String value, String note})>[];
+    for (final l in lines) {
+      final m = _kvLine.firstMatch(l);
+      if (m == null) return null;
+      final parts = m[2]!.split(' · ');
+      rows.add((
+        name: m[1]!.trim(),
+        value: parts.first.trim(),
+        note: parts.skip(1).join(' · ').trim(),
+      ));
+    }
+    return rows;
+  }
+
+  Widget _kvTable(List<({String name, String value, String note})> rows) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.control),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++)
+            Container(
+              color: i.isOdd ? AppColors.primarySoft : null,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rows[i].name,
+                          style: AppTheme.font(
+                            size: 15,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                        if (rows[i].note.isNotEmpty)
+                          Text(
+                            rows[i].note,
+                            style: AppTheme.font(
+                              size: 13,
+                              color: AppColors.dangerText,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    rows[i].value,
+                    style: AppTheme.font(
+                      size: 15,
+                      weight: FontWeight.w600,
+                      tabularFigures: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Markdown, except name / value lists, which become tables.
+  List<Widget> _body(String text, MarkdownStyleSheet style) {
+    final out = <Widget>[];
+    final pending = <String>[];
+    void flush() {
+      if (pending.isEmpty) return;
+      out.add(MarkdownBody(data: pending.join('\n\n'), styleSheet: style));
+      pending.clear();
+    }
+
+    for (final block in text.split(RegExp(r'\n\s*\n'))) {
+      final rows = kvRows(block);
+      if (rows == null) {
+        pending.add(block);
+        continue;
+      }
+      flush();
+      out.add(_kvTable(rows));
+    }
+    flush();
+    return [
+      for (var i = 0; i < out.length; i++) ...[
+        if (i > 0) const SizedBox(height: 10),
+        out[i],
+      ],
+    ];
+  }
+
   Widget _assistantBubble(AiMessageEntity m, AppLocalizations l10n) {
     final parsed = _splitTags(m.answer);
+    final split = splitLead(parsed.text);
+    final style = _markdownStyle(context);
+    const sparkle = Icon(
+      Icons.auto_awesome,
+      size: 20,
+      color: AppColors.primary,
+    );
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          width: 32,
-          height: 32,
-          margin: const EdgeInsets.only(top: 2),
-          decoration: const BoxDecoration(
-            color: AppColors.accentSoft,
-            shape: BoxShape.circle,
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.sheet),
+            border: Border.all(color: AppColors.border),
           ),
-          child: const Icon(Icons.auto_awesome_outlined,
-              size: 16, color: AppColors.accent),
-        ),
-        const SizedBox(width: 10),
-        Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(6),
-                    topRight: Radius.circular(20),
-                    bottomLeft: Radius.circular(20),
-                    bottomRight: Radius.circular(20),
-                  ),
-                  boxShadow: AppColors.cardShadow,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (m.isLocal) ...[
+                AppPillBox(label: l10n.localData, tone: AppStatusTone.neutral),
+                const SizedBox(height: 10),
+              ],
+              if (parsed.tags.isNotEmpty) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    if (parsed.tags.isNotEmpty) ...[
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final tag in parsed.tags)
-                            AppBadge(
-                              label: _tagLabel(tag, l10n),
-                              tone: BadgeTone.danger,
-                            ),
-                        ],
+                    for (final tag in parsed.tags)
+                      AppPillBox(
+                        label: _tagLabel(tag, l10n),
+                        tone: AppStatusTone.danger,
                       ),
-                      const SizedBox(height: 10),
-                    ],
-                    MarkdownBody(
-                      data: parsed.text,
-                      styleSheet: _markdownStyle(context),
-                    ),
                   ],
                 ),
-              ),
-              if (m.createdAt != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, left: 4),
-                  child: Text(
-                    formatDateTime(m.createdAt!),
-                    style: AppTheme.font(size: 12, color: AppColors.textMuted),
-                  ),
+                const SizedBox(height: 10),
+              ],
+              if (split.lead.isNotEmpty)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1, right: 8),
+                      child: sparkle,
+                    ),
+                    Expanded(
+                      child: MarkdownBody(data: split.lead, styleSheet: style),
+                    ),
+                  ],
+                )
+              else
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: sparkle,
                 ),
+              if (split.rest.isNotEmpty) ...[
+                if (split.lead.isNotEmpty) const SizedBox(height: 10),
+                ..._body(split.rest, style),
+              ],
             ],
           ),
         ),
+        if (m.createdAt != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Text(
+              formatDateTime(m.createdAt!),
+              style: AppTheme.font(size: 12, color: AppColors.textSecondary),
+            ),
+          ),
       ],
+    );
+  }
+
+  /// The suggestions over the input, never cut off: the web wraps them; a
+  /// phone scrolls them, fading out at the edge while there is more.
+  Widget _suggestionRow(List<String> suggestions, bool disabled) {
+    final chips = [
+      for (final s in suggestions)
+        SizedBox(height: 44, child: _suggestionChip(s, disabled)),
+    ];
+    if (isDesktopLayout(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
+        child: Wrap(runSpacing: 8, children: chips),
+      );
+    }
+    return SizedBox(
+      height: 52,
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => LinearGradient(
+          colors: const [Colors.black, Colors.black, Colors.transparent],
+          stops: [0, 1 - 40 / bounds.width, 1],
+        ).createShader(bounds),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          // Room after the last chip, so it ends clear of the fade.
+          padding: const EdgeInsets.fromLTRB(16, 6, 40, 2),
+          children: chips,
+        ),
+      ),
     );
   }
 
@@ -287,21 +461,25 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
       padding: const EdgeInsets.only(right: 8),
       child: Material(
         color: AppColors.surface,
-        shape: const StadiumBorder(side: BorderSide(color: AppColors.track)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          side: const BorderSide(color: AppColors.border),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: disabled ? null : () => _send(text),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.auto_awesome_outlined,
-                    size: 14, color: AppColors.accent),
-                const SizedBox(width: 6),
-                Text(text,
-                    style: AppTheme.font(size: 13, weight: FontWeight.w500)),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                text,
+                style: AppTheme.font(
+                  size: 15,
+                  weight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ),
         ),
@@ -320,10 +498,13 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
               height: 64,
               decoration: BoxDecoration(
                 color: AppColors.accentSoft,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
-              child: const Icon(Icons.auto_awesome_outlined,
-                  size: 30, color: AppColors.accent),
+              child: const Icon(
+                Icons.auto_awesome_outlined,
+                size: 30,
+                color: AppColors.accent,
+              ),
             ),
             const SizedBox(height: 20),
             Text(
@@ -343,7 +524,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => _send(s),
@@ -358,8 +539,11 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                               color: AppColors.accentSoft,
                               borderRadius: BorderRadius.circular(11),
                             ),
-                            child: const Icon(Icons.auto_awesome_outlined,
-                                size: 17, color: AppColors.accent),
+                            child: const Icon(
+                              Icons.auto_awesome_outlined,
+                              size: 17,
+                              color: AppColors.accent,
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -367,11 +551,16 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                               s,
                               maxLines: 2,
                               style: AppTheme.font(
-                                  size: 14, weight: FontWeight.w500),
+                                size: 14,
+                                weight: FontWeight.w500,
+                              ),
                             ),
                           ),
-                          const Icon(Icons.chevron_right,
-                              size: 20, color: AppColors.textMuted),
+                          const Icon(
+                            Icons.chevron_right,
+                            size: 20,
+                            color: AppColors.textMuted,
+                          ),
                         ],
                       ),
                     ),
@@ -404,126 +593,148 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
-      drawer: const AppDrawer(currentRoute: '/ai'),
-      appBar: AppPageHeader(
-        title: l10n.aiCopilot,
-        subtitle: l10n.aiAssistant,
-        icon: Icons.auto_awesome_outlined,
-        color: AppColors.accent,
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: state.messages.isEmpty && !state.isLoading
-                ? _emptyState(suggestions, l10n)
-                : ListView.builder(
-              controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              itemCount: state.messages.length,
-              itemBuilder: (context, index) {
-                final m = state.messages[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _userBubble(m.question),
-                      _assistantBubble(m, l10n),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-
-          if (state.isLoading)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(
-                    width: 15,
-                    height: 15,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: AppColors.accent),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(l10n.analyzingData, style: AppTheme.label),
-                ],
-              ),
-            ),
-
-          if (state.error != null) _errorCard(state, l10n),
-
-          if (state.messages.isNotEmpty)
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                children: [
-                  for (final s in suggestions)
-                    _suggestionChip(s, state.isLoading),
-                ],
-              ),
+      appBar: isDesktopLayout(context)
+          ? AppPageHeader(
+              title: l10n.aiCopilot,
+              subtitle: l10n.aiAssistant,
+              icon: Icons.auto_awesome_outlined,
+              color: AppColors.accent,
+            )
+          : AppDetailTopBar(title: l10n.aiCopilot) as PreferredSizeWidget,
+      body: AppContentFrame(
+        maxWidth: isDesktopLayout(context) ? 842 : 920,
+        child: Column(
+          children: [
+            Expanded(
+              child: state.messages.isEmpty && !state.isLoading
+                  ? _emptyState(suggestions, l10n)
+                  : ListView.builder(
+                      controller: scrollController,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      // While waiting, the question already shows as the
+                      // last bubble, with the "analysing" line under it.
+                      itemCount: state.messages.length +
+                          (state.isLoading && state.pendingQuestion != null
+                              ? 1
+                              : 0),
+                      itemBuilder: (context, index) {
+                        if (index == state.messages.length) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [_userBubble(state.pendingQuestion!)],
+                            ),
+                          );
+                        }
+                        final m = state.messages[index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _userBubble(m.question),
+                              _assistantBubble(m, l10n),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
             ),
 
-          Container(
-            color: AppColors.canvas,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(26),
+            if (state.isLoading)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(
+                      width: 15,
+                      height: 15,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.accent,
                       ),
-                      child: TextField(
-                        controller: questionController,
-                        textInputAction: TextInputAction.send,
-                        minLines: 1,
-                        maxLines: 4,
-                        onSubmitted: _send,
-                        style: AppTheme.font(size: 15),
-                        decoration: InputDecoration(
-                          hintText: l10n.askYourQuestion,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 14),
-                          hintStyle: AppTheme.font(
-                              size: 15, color: AppColors.textMuted),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(l10n.analyzingData, style: AppTheme.label),
+                  ],
+                ),
+              ),
+
+            if (state.error != null) _errorCard(state, l10n),
+
+            if (state.messages.isNotEmpty)
+              _suggestionRow(suggestions, state.isLoading),
+
+            Container(
+              color: AppColors.canvas,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          border: Border.all(color: AppColors.border),
+                          borderRadius: BorderRadius.circular(AppRadius.sheet),
+                        ),
+                        child: TextField(
+                          controller: questionController,
+                          textInputAction: TextInputAction.send,
+                          minLines: 1,
+                          maxLines: 4,
+                          onSubmitted: _send,
+                          style: AppTheme.font(size: 15),
+                          decoration: InputDecoration(
+                            hintText: l10n.askYourQuestion,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            hintStyle: AppTheme.font(
+                              size: 15,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Material(
-                    color: state.isLoading ? AppColors.track : AppColors.black,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: state.isLoading
-                          ? null
-                          : () => _send(questionController.text),
-                      child: const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: Icon(Icons.arrow_upward,
-                            size: 20, color: Colors.white),
+                    const SizedBox(width: 10),
+                    Material(
+                      color: state.isLoading
+                          ? AppColors.track
+                          : AppColors.primary,
+                      borderRadius: BorderRadius.circular(AppRadius.sheet),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: state.isLoading
+                            ? null
+                            : () => _send(questionController.text),
+                        child: SizedBox(
+                          width: 52,
+                          height: 52,
+                          child: Icon(
+                            Icons.arrow_upward,
+                            size: 24,
+                            color: Colors.white,
+                            semanticLabel: l10n.send,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

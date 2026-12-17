@@ -7,13 +7,16 @@ class WarehouseRemoteDatasource {
   Future<List<dynamic>> getWarehouses({String? search}) async {
     final response = await dio.get(
       '/warehouses',
-      queryParameters:
-      search != null && search.isNotEmpty ? {'search': search} : null,
+      queryParameters: search != null && search.isNotEmpty
+          ? {'search': search}
+          : null,
     );
     return response.data;
   }
 
-  Future<Map<String, dynamic>> createWarehouse(Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> createWarehouse(
+    Map<String, dynamic> data,
+  ) async {
     final response = await dio.post('/warehouses', data: data);
     return response.data;
   }

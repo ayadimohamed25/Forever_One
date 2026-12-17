@@ -7,7 +7,11 @@ class SaleModel {
     return SaleEntity(
       id: '${json['id']}',
       customerName: '${json['customer_name'] ?? ''}',
+      customerId: json['customer_id']?.toString(),
+      warehouseId: json['warehouse_id']?.toString(),
+      notes: json['notes']?.toString(),
       reference: json['reference']?.toString(),
+      number: json['number']?.toString(),
       subtotalHt: _d(json['subtotal_ht']),
       totalVat: _d(json['total_vat']),
       total: _d(json['total']),
@@ -16,8 +20,7 @@ class SaleModel {
       dueDate: json['due_date'] != null
           ? DateTime.tryParse('${json['due_date']}')
           : null,
-      createdAt:
-      DateTime.tryParse('${json['created_at']}') ?? DateTime.now(),
+      createdAt: DateTime.tryParse('${json['created_at']}') ?? DateTime.now(),
     );
   }
 }

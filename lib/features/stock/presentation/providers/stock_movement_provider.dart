@@ -13,16 +13,29 @@ final recordStockMovementUseCaseProvider = Provider((ref) {
   return RecordStockMovementUseCase(ref.read(stockMovementRepositoryProvider));
 });
 
+/// Latest movements of every product, for the Stock movement screen.
+final recentMovementsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+      final dio = ref.read(apiClientProvider).dio;
+      final r = await dio.get('/stock/movements');
+      return List<Map<String, dynamic>>.from(r.data['movements'] as List);
+    });
+
 class StockMovementState {
   final bool isLoading;
   final int? lastCurrentStock;
   final String? error;
-  const StockMovementState({this.isLoading = false, this.lastCurrentStock, this.error});
+  const StockMovementState({
+    this.isLoading = false,
+    this.lastCurrentStock,
+    this.error,
+  });
 }
 
 class StockMovementNotifier extends StateNotifier<StockMovementState> {
   final RecordStockMovementUseCase recordMovement;
-  StockMovementNotifier(this.recordMovement) : super(const StockMovementState());
+  StockMovementNotifier(this.recordMovement)
+    : super(const StockMovementState());
 
   Future<void> record({
     required String productId,
@@ -40,13 +53,16 @@ class StockMovementNotifier extends StateNotifier<StockMovementState> {
       note: note,
     );
     result.fold(
-          (failure) => state = StockMovementState(error: failure.message),
-          (currentStock) => state = StockMovementState(lastCurrentStock: currentStock),
+      (failure) => state = StockMovementState(error: failure.message),
+      (currentStock) =>
+          state = StockMovementState(lastCurrentStock: currentStock),
     );
   }
 }
 
 final stockMovementProvider =
-StateNotifierProvider<StockMovementNotifier, StockMovementState>((ref) {
-  return StockMovementNotifier(ref.read(recordStockMovementUseCaseProvider));
-});
+    StateNotifierProvider<StockMovementNotifier, StockMovementState>((ref) {
+      return StockMovementNotifier(
+        ref.read(recordStockMovementUseCaseProvider),
+      );
+    });

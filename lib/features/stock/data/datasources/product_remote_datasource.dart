@@ -16,14 +16,18 @@ class ProductRemoteDatasource {
     }
     if (activeOnly) params['active_only'] = '1';
 
-    final response = await dio.get('/products',
-        queryParameters: params.isEmpty ? null : params);
+    final response = await dio.get(
+      '/products',
+      queryParameters: params.isEmpty ? null : params,
+    );
     return response.data;
   }
 
   Future<Map<String, dynamic>> getProductDetail(String id) async {
-    final response =
-    await dio.get('/products/show', queryParameters: {'id': id});
+    final response = await dio.get(
+      '/products/show',
+      queryParameters: {'id': id},
+    );
     return response.data;
   }
 

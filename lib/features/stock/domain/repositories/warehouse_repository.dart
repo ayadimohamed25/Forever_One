@@ -36,8 +36,15 @@ class WarehouseInput {
 }
 
 abstract class WarehouseRepository {
-  Future<Either<Failure, List<WarehouseEntity>>> getWarehouses({String? search});
-  Future<Either<Failure, WarehouseEntity>> createWarehouse(WarehouseInput input);
-  Future<Either<Failure, void>> updateWarehouse(String id, WarehouseInput input);
+  Future<Either<Failure, List<WarehouseEntity>>> getWarehouses({
+    String? search,
+  });
+  Future<Either<Failure, WarehouseEntity>> createWarehouse(
+    WarehouseInput input,
+  );
+  Future<Either<Failure, void>> updateWarehouse(
+    String id,
+    WarehouseInput input,
+  );
   Future<Either<Failure, void>> deleteWarehouse(String id);
 }

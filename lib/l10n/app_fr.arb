@@ -2,7 +2,7 @@
   "@@locale": "fr",
 
   "appTitle": "Forever One",
-  "appTagline": "Le système d'exploitation de votre entreprise",
+  "appTagline": "Le système d'exploitation IA des petites entreprises",
   "login": "Connexion",
   "loginSubtitle": "Accédez à votre espace de gestion",
   "email": "Email",
@@ -24,7 +24,7 @@
 
   "products": "Produits",
   "warehouses": "Dépôts",
-  "movements": "Mouvements",
+  "movements": "Mouvements de stock",
   "customers": "Clients",
   "suppliers": "Fournisseurs",
   "sales": "Ventes",
@@ -110,7 +110,7 @@
   "alreadyPaid": "Déjà payé",
   "remainingDue": "Reste dû",
   "percentSettled": "{percent} % réglé",
-  "recordPayment": "Enregistrer un paiement",
+  "recordPayment": "Enregistrer le paiement",
   "payFullAmount": "Régler la totalité",
   "paymentMethod": "Mode de paiement",
   "cash": "Espèces",
@@ -138,12 +138,12 @@
   "askYourBusiness": "Interrogez votre entreprise",
   "askQuestionSubtitle": "Posez une question sur vos ventes, votre stock ou vos clients",
   "askYourQuestion": "Posez votre question...",
-  "analyzingData": "Analyse de vos données...",
+  "analyzingData": "Réflexion en cours…",
   "suggestStockRupture": "Quels produits risquent une rupture ?",
   "suggestCustomerDebts": "Quels clients me doivent de l'argent ?",
   "suggestActivitySummary": "Fais-moi un résumé de mon activité",
 
-  "insightsAndForecasts": "Analyses & Prévisions",
+  "insightsAndForecasts": "Analyses & prévisions",
   "stock": "Stock",
   "dormant": "Dormants",
   "followUps": "Relances",
@@ -154,7 +154,6 @@
   "orderUnits": "Commander {units} unités",
   "rupture": "Rupture",
   "soon": "Bientôt",
-  "ok": "OK",
   "noDormantProducts": "Aucun produit dormant",
   "allProductsSelling": "Tous vos produits se vendent régulièrement",
   "neverSold": "Jamais vendu",
@@ -189,7 +188,7 @@
 
      ,"search": "Rechercher",
      "searchProducts": "Rechercher un produit...",
-     "searchCustomers": "Rechercher un client...",
+     "searchCustomers": "Nom, téléphone…",
      "searchSuppliers": "Rechercher un fournisseur...",
      "edit": "Modifier",
      "editProduct": "Modifier le produit",
@@ -230,8 +229,8 @@
        "contact": "Contact",
        "callCustomer": "Appeler",
        "sendEmail": "Email",
-       "paid": "payé",
-       "unpaid": "impayé"
+       "paid": "Payé",
+       "unpaid": "Impayé"
 
          ,"taxId": "Matricule fiscale",
          "contactPerson": "Personne à contacter",
@@ -445,4 +444,306 @@
                                  "aiBlocked": "L'assistant n'a pas pu répondre à cette question.",
                                  "aiUnavailable": "L'assistant IA est momentanément indisponible.",
                                  "andOtherProducts": "et {count} autres produits"
- }
+                                   ,"localData": "Données locales"
+  ,"back": "Retour"
+  ,"openMenu": "Ouvrir le menu"
+  ,"loading": "Chargement"
+  ,"collapseSidebar": "Réduire le menu"
+  ,"expandSidebar": "Développer le menu"
+  ,"serverUnreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+  ,"loadFailedTitle": "Impossible de charger cette page"
+  ,"clearSearch": "Effacer la recherche"
+  ,"close": "Fermer"
+  ,"moreActions": "Plus d'actions"
+  ,"send": "Envoyer"
+  ,"showPassword": "Afficher le mot de passe"
+  ,"hidePassword": "Masquer le mot de passe"
+  ,"removeLine": "Supprimer la ligne"
+  ,"notifications": "Notifications"
+  ,"notificationsTooltip": "Notifications"
+  ,"noNotifications": "Tout est à jour"
+  ,"noNotificationsHint": "Les alertes de stock, de paiement et de livraison apparaîtront ici."
+  ,"notifOutOfStock": "Rupture de stock"
+  ,"notifLowStock": "Stock faible"
+  ,"notifOverduePayments": "Paiements clients en retard"
+  ,"notifCreditExceeded": "Plafond de crédit dépassé"
+  ,"notifSupplierPaymentsDue": "Paiements fournisseurs à échéance"
+  ,"notifPendingDeliveries": "Livraisons en attente"
+  ,"notifStockLeft": "Reste {count} · minimum {min}"
+  ,"@notifStockLeft": {"placeholders":{"count":{"type":"String"},"min":{"type":"String"}}}
+  ,"notifDaysOverdue": "{days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
+  ,"@notifDaysOverdue": {"placeholders":{"days":{"type":"int"}}}
+  ,"notifDueInDays": "{days, plural, =1{Échéance demain} other{Échéance dans {days} jours}}"
+  ,"@notifDueInDays": {"placeholders":{"days":{"type":"int"}}}
+  ,"notifDueToday": "Échéance aujourd'hui"
+  ,"notifExpectedInDays": "{days, plural, =0{Attendue aujourd'hui} =1{Attendue demain} other{Attendue dans {days} jours}}"
+  ,"@notifExpectedInDays": {"placeholders":{"days":{"type":"int"}}}
+  ,"notifDeliveryLate": "{days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
+  ,"@notifDeliveryLate": {"placeholders":{"days":{"type":"int"}}}
+  ,"notifNoDate": "Sans date de livraison"
+  ,"notifOverLimit": "Plafond {limit}"
+  ,"@notifOverLimit": {"placeholders":{"limit":{"type":"String"}}}
+  ,"alertsBanner": "{count, plural, =1{1 alerte} other{{count} alertes}}"
+  ,"@alertsBanner": {"placeholders":{"count":{"type":"int"}}}
+  ,"alertsOutOfStock": "{count} en rupture"
+  ,"@alertsOutOfStock": {"placeholders":{"count":{"type":"int"}}}
+  ,"alertsLowStock": "{count} stock faible"
+  ,"@alertsLowStock": {"placeholders":{"count":{"type":"int"}}}
+  ,"alertsOverdue": "{count} paiements en retard"
+  ,"@alertsOverdue": {"placeholders":{"count":{"type":"int"}}}
+  ,"alertsOther": "{count} autres"
+  ,"@alertsOther": {"placeholders":{"count":{"type":"int"}}}
+  ,"tabHome": "Accueil"
+  ,"tabCopilot": "Copilote"
+  ,"addProduct": "Ajouter un produit"
+  ,"scanShort": "Scanner"
+  ,"seeAll": "Voir tout"
+  ,"revenueThisMonth": "Chiffre d'affaires du mois"
+  ,"downloadPdfReport": "Télécharger le rapport PDF"
+  ,"colVat": "TVA"
+  ,"colMargin": "Marge"
+  ,"colBalance": "Solde"
+  ,"colProducts": "Produits"
+  ,"colPriceInclVat": "Prix TTC"
+  ,"colTotalInclVat": "Total TTC"
+  ,"colSku": "Réf."
+  ,"statusOutOfStock": "Rupture"
+  ,"statusLowStock": "Stock faible"
+  ,"statusUpToDate": "À jour"
+  ,"statusOverLimit": "Plafond dépassé"
+  ,"statusToPay": "À payer"
+  ,"statusPendingDelivery": "Livraison en attente"
+  ,"statusNoBalance": "Soldé"
+  ,"statusLateDelivery": "Livraison en retard"
+  ,"requiredField": "Obligatoire"
+  ,"lines": "Lignes"
+  ,"qtyShort": "Qté"
+  ,"removeLineTooltip": "Supprimer la ligne"
+  ,"minimum": "Min."
+  ,"suggestedOrder": "À commander"
+  ,"lastSale": "Dernière vente"
+  ,"score": "Score"
+  ,"errGeneric": "Une erreur s'est produite. Veuillez réessayer."
+  ,"errNetwork": "Impossible de joindre le serveur. Vérifiez votre connexion."
+  ,"errLoadFailed": "Impossible de charger les données."
+  ,"errSaveFailed": "Impossible d'enregistrer les modifications."
+  ,"errDeleteFailed": "Impossible de supprimer cet élément."
+  ,"errInvalidCredentials": "E-mail ou mot de passe incorrect."
+  ,"errLoginFailed": "La connexion a échoué. Veuillez réessayer."
+  ,"errSessionExpired": "Votre session a expiré. Veuillez vous reconnecter."
+  ,"errMissingFields": "Des informations obligatoires sont manquantes."
+  ,"errFieldRequired": "Le champ {field} est obligatoire."
+  ,"@errFieldRequired": {"placeholders":{"field":{"type":"String"}}}
+  ,"errNameRequired": "Un nom est obligatoire."
+  ,"errLinesRequired": "Ajoutez au moins une ligne."
+  ,"errNotFound": "Cet élément n'existe plus."
+  ,"errInvalidRole": "Ce rôle n'est pas valide."
+  ,"errInvalidPaymentTarget": "Un paiement concerne une vente ou un achat, pas les deux."
+  ,"errNoImage": "Aucune image reçue."
+  ,"errUploadFailed": "L'image n'a pas pu être enregistrée."
+  ,"purchaseAlreadyReceived": "Cet achat a déjà été réceptionné."
+  ,"reportReady": "Rapport téléchargé"
+  ,"reportFailed": "Impossible de générer le rapport. Veuillez réessayer."
+  ,"auditSignedIn": "Connexion"
+  ,"auditProfileUpdated": "Profil modifié"
+  ,"tableResults": "{count, plural, =0{Aucun résultat} =1{1 résultat} other{{count} résultats}}"
+  ,"@tableResults": {"placeholders":{"count":{"type":"int"}}}
+  ,"tableRange": "{from}–{to} sur {total}"
+  ,"@tableRange": {"placeholders":{"from":{"type":"int"},"to":{"type":"int"},"total":{"type":"int"}}}
+  ,"previousPage": "Page précédente"
+  ,"nextPage": "Page suivante"
+  ,"filterAll": "Tous"
+  ,"periodThisMonth": "Ce mois-ci"
+  ,"periodLast30Days": "30 derniers jours"
+  ,"periodAll": "Toute la période"
+  ,"statusReorderSoon": "À recommander"
+  ,"activeFilter": "Actif"
+  ,"navGroupSales": "Ventes"
+  ,"navGroupPurchasing": "Achats"
+  ,"navGroupInventory": "Stock"
+  ,"navGroupIntelligence": "Intelligence"
+  ,"navGroupAdmin": "Administration"
+  ,"askAi": "Demander à l'IA"
+  ,"openProfile": "Ouvrir mon profil"
+  ,"statInvoiced": "Facturé"
+  ,"statPurchased": "Acheté"
+  ,"toCollect": "À encaisser"
+  ,"issuedOn": "Émise le {date}"
+  ,"period7d": "7 j"
+  ,"period30d": "30 j"
+  ,"period90d": "90 j"
+  ,"period12m": "12 m"
+  ,"chartPeriod": "Période du graphique"
+  ,"thisPeriod": "Cette période"
+  ,"previousPeriod": "Période précédente"
+  ,"netPosition": "Position nette"
+  ,"needsAttention": "À traiter"
+  ,"allClear": "Rien à traiter pour le moment."
+  ,"noSalesInPeriod": "Aucune vente sur cette période"
+  ,"chartLoadFailed": "Impossible de charger cette période."
+  ,"overdueInvoices": "{count, plural, =0{Aucune facture en retard} =1{1 facture en retard} other{{count} factures en retard}}"
+  ,"lowStockProducts": "{count, plural, =0{Tout est en stock} =1{1 produit à recommander} other{{count} produits à recommander}}"
+  ,"revenueTrendLabel": "Évolution du chiffre d'affaires, {amount} sur la période"
+  ,"greetingWithName": "{greeting}, {name}"
+  ,"cashPosition": "Trésorerie"
+  ,"moreShort": "Plus"
+  ,"toReorder": "À recommander"
+  ,"lowOrOutOfStock": "Faible ou en rupture"
+  ,"tabStock": "Stock"
+  ,"yesterday": "Hier"
+  ,"earlier": "Plus tôt"
+  ,"thisWeek": "Cette semaine"
+  ,"sortBy": "Trier par"
+  ,"callAction": "Appeler"
+  ,"emailAction": "E-mail"
+  ,"messageAction": "Message"
+  ,"stockLeft": "{count} restants"
+  ,"owesYouMost": "Vous doivent le plus"
+  ,"oldestSupplierBills": "Factures fournisseurs les plus anciennes"
+  ,"suppliersToPayFirst": "Fournisseurs à payer en premier"
+  ,"reportTypeDirector": "Rapport de direction"
+  ,"auditEntries": "{count, plural, =1{1 entrée} other{{count} entrées}}"
+  ,"auditEntriesFiltered": "{shown} sur {total} entrées"
+  ,"statusInStock": "En stock"
+  ,"statusDelivered": "Livré"
+  ,"scanCode": "Scanner un code"
+  ,"emailAddress": "Adresse e-mail"
+  ,"cityHint": "ex. Sfax"
+  ,"phoneHint": "ex. 74 123 456"
+  ,"emailHint": "ex. nom@entreprise.tn"
+  ,"viewAll": "Voir tout"
+  ,"copilot": "Copilot"
+  ,"productsAndCategories": "Produits et catégories"
+  ,"notifLateDeliveries": "Livraisons en retard"
+  ,"pdfReport": "Rapport PDF"
+  ,"notifExpectedLate": "attendue le {date}, {days, plural, =1{1 jour de retard} other{{days} jours de retard}}"
+  ,"overduePayments": "{count, plural, =0{Aucun paiement en retard} =1{1 paiement en retard} other{{count} paiements en retard}}"
+  ,"sortNewestFirst": "plus récent d'abord"
+  ,"sortOldestFirst": "plus ancien d'abord"
+  ,"sortHighestFirst": "décroissant"
+  ,"sortLowestFirst": "croissant"
+  ,"sortAZ": "A → Z"
+  ,"sortZA": "Z → A"
+  ,"salesCount": "{count, plural, =1{1 vente} other{{count} ventes}}"
+  ,"customersCount": "{count, plural, =1{1 client} other{{count} clients}}"
+  ,"purchasesCount": "{count, plural, =1{1 achat} other{{count} achats}}"
+  ,"suppliersCount": "{count, plural, =1{1 fournisseur} other{{count} fournisseurs}}"
+  ,"warehousesCount": "{count, plural, =1{1 dépôt} other{{count} dépôts}}"
+  ,"usersCount": "{count, plural, =1{1 utilisateur} other{{count} utilisateurs}}"
+  ,"categoriesCount": "{count, plural, =1{1 catégorie} other{{count} catégories}}"
+  ,"productsCount": "{count, plural, =1{1 produit} other{{count} produits}}"
+  ,"overdueDays": "{days, plural, =0{En retard} =1{En retard · 1 jour} other{En retard · {days} jours}}"
+  ,"totalAmount": "Montant total"
+  ,"lineItems": "Lignes"
+  ,"change": "Modifier"
+  ,"selectCustomer": "Choisir un client"
+  ,"selectWarehouse": "Choisir un dépôt"
+  ,"selectProduct": "Choisir un produit"
+  ,"addAction": "Ajouter"
+  ,"customerOwes": "Doit {amount}"
+  ,"customerLimit": "plafond {amount}"
+  ,"nothingOwed": "Aucun impayé"
+  ,"inStockN": "{count} en stock"
+  ,"onlyNInStock": "Plus que {count} en stock"
+  ,"decrease": "Diminuer"
+  ,"increase": "Augmenter"
+  ,"chooseAction": "Choisir"
+  ,"searchByNameOrCode": "Nom ou code"
+  ,"productCode": "Code produit"
+  ,"minimumN": "Minimum {count}"
+  ,"unitsOf": "{unit} de {count}"
+  ,"selectWarehouse2": "Choisir un dépôt"
+  ,"enterQuantity": "Saisir la quantité"
+  ,"reasonNotes": "Motif / notes"
+  ,"reasonHint": "Ajoutez une référence ou un motif…"
+  ,"hintProductName": "Nom du produit"
+  ,"hintDescription": "Description facultative"
+  ,"hintSaleUnit": "ex. pièce, bouteille, kg"
+  ,"hintPurchaseUnit": "ex. carton, pack, sac"
+  ,"hintUnitsPer": "ex. 12"
+  ,"hintShelf": "ex. Rayon A3"
+  ,"hintNotes": "Notes supplémentaires…"
+  ,"noSupplier": "Aucun fournisseur"
+  ,"hintCategoryName": "ex. Conserves"
+  ,"hintWarehouseName": "ex. Magasin principal"
+  ,"hintWarehouseCode": "ex. WH-02"
+  ,"hintLocation": "ex. Sfax, Route de Tunis"
+  ,"hintAddress": "Rue, ville"
+  ,"hintManager": "Nom du responsable"
+  ,"hintPhone": "ex. 20 123 456"
+  ,"amountOfLimit": "{amount} sur {limit}"
+  ,"purchasesPerMonth": "Achats par mois"
+  ,"recentInvoices": "Factures récentes"
+  ,"hintBusinessName": "Nom de la société ou de la personne"
+  ,"hintEmail": "nom@societe.tn"
+  ,"selectSupplier": "Choisir un fournisseur"
+  ,"delivery": "Livraison"
+  ,"hintSupplierName": "Nom de la société"
+  ,"hintContactPerson": "Personne à contacter"
+  ,"chipStock": "stock {count}"
+  ,"chipMin": "min {count}"
+  ,"chipToOrder": "à commander {value}"
+  ,"scanTipFlat": "Posez la facture sur une surface plane"
+  ,"scanTipLight": "Utilisez un bon éclairage"
+  ,"scanTipTotal": "Vérifiez que le total est visible"
+  ,"scanAnother": "Scanner un autre"
+  ,"dateFormatHint": "jj/mm/aaaa"
+  ,"hintFullName": "Prénom et nom"
+  ,"hintPasswordMin": "8 caractères minimum"
+  ,"sortAndFilter": "Trier et filtrer"
+  ,"resetFilters": "Réinitialiser"
+  ,"showResults": "{count, plural, =0{Aucun résultat} =1{Afficher 1 résultat} other{Afficher {count} résultats}}"
+  ,"scanProductTitle": "Scanner un produit"
+  ,"scanProductHint": "Visez le code-barres du produit avec la caméra"
+  ,"cameraDenied": "L'accès à la caméra est désactivé. Autorisez-le dans les réglages du téléphone pour scanner les codes-barres."
+  ,"cameraUnavailable": "La caméra ne peut pas être ouverte sur cet appareil."
+  ,"flashlight": "Lampe torche"
+  ,"noProductForCode": "Aucun produit n'a le code {code}."
+  ,"revenueLastDays": "Chiffre d'affaires · {days} derniers jours"
+  ,"revenueLast12Months": "Chiffre d'affaires · 12 derniers mois"
+  ,"vsPreviousDays": "vs {days} jours précédents"
+  ,"vsPrevious12Months": "vs 12 mois précédents"
+  ,"productSavedWithCode": "Produit enregistré · code {code}"
+  ,"@productSavedWithCode": {"placeholders": {"code": {"type": "String"}}}
+  ,"productCodeAutoHint": "Automatique si laissé vide"
+  ,"skuTaken": "Ce code produit est déjà utilisé par un autre produit."
+  ,"saleCreatedNumber": "Vente {number} créée · Total {total} DT"
+  ,"@saleCreatedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"purchaseRecordedNumber": "Achat {number} enregistré · Total {total} DT"
+  ,"@purchaseRecordedNumber": {"placeholders": {"number": {"type": "String"}, "total": {"type": "String"}}}
+  ,"inclVatShort": "TTC"
+  ,"rowActionsHint": "Appuyez longuement sur une ligne pour plus d'actions"
+  ,"recentMovements": "Mouvements récents"
+  ,"reportPreparing": "Préparation du rapport PDF… cela peut prendre environ 15 secondes"
+  ,"movementFromSale": "Vente"
+  ,"movementFromPurchase": "Achat"
+  ,"logoutConfirmAction": "Se déconnecter"
+  ,"editProfile": "Modifier le profil"
+  ,"notifInvoicesOverdue": "{count, plural, =1{1 facture en retard} other{{count} factures en retard}}"
+  ,"@notifInvoicesOverdue": {"placeholders":{"count":{"type":"int"}}},
+  "leavePageTitle": "Quitter cette page ?",
+  "leavePageBody": "Votre saisie sera perdue.",
+  "leavePage": "Quitter",
+  "pagePrevious": "Précédent",
+  "pageNext": "Suivant",
+  "openInvoice": "Ouvrir la facture",
+  "colType": "Type",
+  "colSource": "Origine",
+  "openProduct": "Ouvrir le produit",
+  "purchaseDetails": "Détails de l'achat",
+  "openCustomer": "Ouvrir le client",
+  "openSupplier": "Ouvrir le fournisseur",
+  "colCoverage": "Jours de couverture",
+  "colDailySales": "Ventes par jour",
+  "perDayRate": "{value}/jour",
+  "colAction": "Action",
+  "colDetails": "Détails",
+  "colDateTime": "Date et heure",
+  "colInvoice": "Facture",
+  "colOrder": "Commande",
+  "alertsOverdueCustomers": "{count, plural, =1{1 client en retard} other{{count} clients en retard}}",
+  "alertsLateDeliveries": "{count, plural, =1{1 livraison en retard} other{{count} livraisons en retard}}",
+  "alertsOverLimit": "{count, plural, =1{1 client au-dessus du plafond} other{{count} clients au-dessus du plafond}}",
+  "alertsSupplierBills": "{count, plural, =1{1 facture fournisseur à payer} other{{count} factures fournisseur à payer}}",
+  "alertsExpectedDeliveries": "{count, plural, =1{1 livraison attendue} other{{count} livraisons attendues}}"
+}

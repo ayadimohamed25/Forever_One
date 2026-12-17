@@ -72,18 +72,53 @@ class ActivityItem {
   final double amount;
   final DateTime createdAt;
 
+  /// Sales only: 'paid', 'partially_paid', 'unpaid' or 'overdue' (the rule
+  /// of the Sales list, computed by the API). Null for purchases.
+  final String? paymentStatus;
+
+  /// Purchases only: 'draft', 'received' or 'cancelled', what was paid and
+  /// the expected delivery, for the Purchases list's status rule.
+  final String? purchaseStatus;
+  final double paid;
+  final DateTime? expectedDate;
+
   const ActivityItem({
     required this.kind,
     required this.id,
     required this.label,
     required this.amount,
     required this.createdAt,
+    this.paymentStatus,
+    this.purchaseStatus,
+    this.paid = 0,
+    this.expectedDate,
   });
 }
 
 class DashboardSummaryEntity {
   final DashboardKpis kpis;
   final List<SalesTrendPoint> salesTrend;
+
+  /// The window of the same length just before [salesTrend] (dashed line).
+  final List<SalesTrendPoint> salesTrendPrevious;
+
+  /// Revenue over the selected period (last 7, 30, 90 days or 12 months).
+  double get periodRevenue =>
+      salesTrend.fold(0.0, (sum, p) => sum + p.revenue);
+
+  /// Revenue over the period of the same length just before it.
+  double get previousPeriodRevenue =>
+      salesTrendPrevious.fold(0.0, (sum, p) => sum + p.revenue);
+
+  /// Change against the previous period, in %; null when it had no sales.
+  double? get periodGrowthPercent {
+    final prev = previousPeriodRevenue;
+    if (prev <= 0) return null;
+    return (periodRevenue - prev) / prev * 100;
+  }
+
+  /// 7, 30 or 90 (daily points) or 365 (monthly points).
+  final int trendDays;
   final List<TopProduct> topProducts;
   final List<DashboardAlert> alerts;
   final List<ActivityItem> recentActivity;
@@ -91,6 +126,8 @@ class DashboardSummaryEntity {
   const DashboardSummaryEntity({
     required this.kpis,
     required this.salesTrend,
+    this.salesTrendPrevious = const [],
+    this.trendDays = 30,
     required this.topProducts,
     required this.alerts,
     required this.recentActivity,

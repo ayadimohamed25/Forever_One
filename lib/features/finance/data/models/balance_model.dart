@@ -5,7 +5,11 @@ class BalanceModel {
   final double paid;
   final double balance;
 
-  BalanceModel({required this.total, required this.paid, required this.balance});
+  BalanceModel({
+    required this.total,
+    required this.paid,
+    required this.balance,
+  });
 
   factory BalanceModel.fromJson(Map<String, dynamic> json) {
     return BalanceModel(
@@ -15,5 +19,6 @@ class BalanceModel {
     );
   }
 
-  BalanceEntity toEntity() => BalanceEntity(total: total, paid: paid, balance: balance);
+  BalanceEntity toEntity() =>
+      BalanceEntity(total: total, paid: paid, balance: balance);
 }
