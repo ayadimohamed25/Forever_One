@@ -904,4 +904,7 @@
   ,"discardAction": "Discard"
   ,"stampDutySwitchHint": "{amount} · on for companies, off for individuals by default"
   ,"@stampDutySwitchHint": {"placeholders": {"amount": {"type": "String"}}}
+  ,"awaitingDelivery": "Awaiting delivery"
+  ,"awaitingDeliveryLate": "{count} · {late} late"
+  ,"@awaitingDeliveryLate": {"placeholders": {"count": {"type": "int"}, "late": {"type": "int"}}}
 }

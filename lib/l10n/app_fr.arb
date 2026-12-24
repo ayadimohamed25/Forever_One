@@ -830,4 +830,6 @@
   ,"keepEditing": "Continuer la saisie"
   ,"discardAction": "Abandonner"
   ,"stampDutySwitchHint": "{amount} · par défaut pour les sociétés, pas pour les particuliers"
+  ,"awaitingDelivery": "En attente de livraison"
+  ,"awaitingDeliveryLate": "{count} · {late} en retard"
 }

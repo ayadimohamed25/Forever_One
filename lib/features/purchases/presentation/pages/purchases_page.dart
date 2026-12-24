@@ -417,6 +417,29 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     return false;
   }
 
+  /// Every order not received yet (not cancelled), late ones included:
+  /// "2", or "2 · 1 late" in red when some are past their expected date.
+  /// Tapping it shows them: the Late delivery chip when all are late,
+  /// else Pending delivery.
+  AppTableStat _awaitingStat(
+    List<PurchaseEntity> purchases,
+    AppLocalizations l10n,
+  ) {
+    final awaiting = purchases.where((p) => p.isPending).toList();
+    final late = awaiting
+        .where((p) => _status(p) == AppStatus.lateDelivery)
+        .length;
+    return AppTableStat(
+      label: l10n.awaitingDelivery,
+      value: late == 0
+          ? '${awaiting.length}'
+          : l10n.awaitingDeliveryLate(awaiting.length, late),
+      tone: late == 0 ? AppStatusTone.info : AppStatusTone.danger,
+      color: late == 0 ? null : AppColors.dangerText,
+      tab: late > 0 && late == awaiting.length ? 4 : 1,
+    );
+  }
+
   AppStatus? _status(PurchaseEntity p) => purchaseStatusOf(
     status: p.status,
     total: p.total,
@@ -697,13 +720,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                     ),
                     tab: 2,
                   ),
-                  AppTableStat(
-                    label: l10n.statusPendingDelivery,
-                    value:
-                        '${state.purchases.where((p) => _status(p) == AppStatus.pendingDelivery).length}',
-                    tone: AppStatusTone.info,
-                    tab: 1,
-                  ),
+                  _awaitingStat(state.purchases, l10n),
                 ],
                 isSelected: (p) => p.id == selectedId,
                 onSelectionHidden: () => setState(() => selectedId = null),

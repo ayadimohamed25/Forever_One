@@ -2769,4 +2769,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String stampDutySwitchHint(String amount) {
     return '$amount · on for companies, off for individuals by default';
   }
+
+  @override
+  String get awaitingDelivery => 'Awaiting delivery';
+
+  @override
+  String awaitingDeliveryLate(int count, int late) {
+    return '$count · $late late';
+  }
 }

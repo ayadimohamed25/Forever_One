@@ -16,6 +16,7 @@ import 'package:foreverone/core/utils/formatters.dart';
 import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
+import 'package:foreverone/l10n/app_localizations.dart';
 import 'package:foreverone/shared/widgets/app_form_kit.dart';
 import 'package:foreverone/shared/widgets/app_page_header.dart';
 
@@ -928,6 +929,71 @@ void main() {
       expect(find.text('Edit'), findsNothing);
       expect(find.text('Correct'), findsNothing);
       expect(find.text('Edit notes'), findsOneWidget);
+    });
+  });
+
+  group('Purchases: Awaiting delivery counts late orders too (v1.4.3)', () {
+    String day(int offset) => DateTime.now()
+        .add(Duration(days: offset))
+        .toIso8601String()
+        .substring(0, 10);
+    String row(String id, String supplier, String status, {int? expectedIn}) =>
+        '{"id":"$id","supplier_id":"f$id","warehouse_id":"w1","supplier_name":"$supplier",'
+        '"number":"BC-2026-00$id","subtotal_ht":"100","total_vat":"19","total":"119","paid":"0",'
+        '"status":"$status","created_at":"${day(-9)} 10:00:00"'
+        '${expectedIn == null ? '' : ',"expected_date":"${day(expectedIn)}"'}}';
+    Map<String, String> data(List<String> rows) => {
+      '/purchases': '[${rows.join(',')}]',
+      '/purchases/show': '{"purchase":{},"lines":[]}',
+    };
+
+    for (final size in const [Size(412, 915), Size(1920, 1000)]) {
+      final w = size.width.toInt();
+      testWidgets('one late, one on its way, one received: "2 · 1 late" ($w px)',
+          (tester) async {
+        await _open(tester, stockManager, '/purchases', size: size, lists: data([
+          row('11', 'SOTUPRODIS', 'draft', expectedIn: -6),
+          row('12', 'Délice Danone', 'draft', expectedIn: 3),
+          row('13', 'Sotupa', 'received'),
+        ]));
+        expect(find.text('Awaiting delivery'), findsOneWidget);
+        expect(find.text('2 · 1 late'), findsOneWidget);
+        // The filter chips stay as they were.
+        expect(find.text('Pending delivery'), findsWidgets);
+        expect(find.text('Late delivery'), findsWidgets);
+      });
+
+      testWidgets('only the late order: "1 · 1 late", not 0 ($w px)', (tester) async {
+        await _open(tester, admin, '/purchases', size: size, lists: data([
+          row('11', 'SOTUPRODIS', 'draft', expectedIn: -6),
+          row('13', 'Sotupa', 'received'),
+        ]));
+        expect(find.text('1 · 1 late'), findsOneWidget);
+      });
+    }
+
+    testWidgets('none late: just the count; cancelled and received not counted',
+        (tester) async {
+      await _open(tester, admin, '/purchases', size: const Size(1920, 1000), lists: data([
+        row('12', 'Délice Danone', 'draft', expectedIn: 3),
+        row('14', 'Sotupa', 'draft'),
+        row('13', 'Emballages', 'received'),
+        row('15', 'Café Bon', 'cancelled', expectedIn: -6),
+      ]));
+      final card = find.ancestor(
+        of: find.text('Awaiting delivery'),
+        matching: find.byWidgetPredicate((w) => w is Semantics || w is Column),
+      ).first;
+      expect(find.descendant(of: card, matching: find.text('2')), findsOneWidget);
+      expect(find.textContaining('late'), findsNothing);
+    });
+
+    testWidgets('French: "En attente de livraison" and "1 · 1 en retard"', (tester) async {
+      final fr = lookupAppLocalizations(const Locale('fr'));
+      expect(fr.awaitingDelivery, 'En attente de livraison');
+      expect(fr.awaitingDeliveryLate(1, 1), '1 · 1 en retard');
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(en.awaitingDeliveryLate(2, 1), '2 · 1 late');
     });
   });
 

@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.4.2` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.2` | `main` |
+| Flutter app | `D:\foreverone` | `v1.4.3` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.3` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -17,6 +17,8 @@ v1.4: an invoice PDF for every issued sale (open, download, share from the sale,
 v1.4.1: leaving a phone form with changes asks first (× / ←, Android Back and the back gesture), with "Discard this sale?" on New sale. The timbre fiscal is a switch on New sale (phone and web): on for company customers, off for individuals, and the user can change it. Each sale stores 1.000 or 0.
 
 v1.4.2: Stock movement asks "Discard this movement?" from everywhere: as the stock manager's bottom-bar tab, as a menu page, and when switching bottom-bar tabs, opening a menu item or pressing Back with unsaved changes. App only (the backend tag points at the v1.4.1 code).
+
+v1.4.3: the Purchases card **Awaiting delivery** counts every order not received yet, late ones included ("2", or "2 · 1 late" in red; FR "En attente de livraison", "2 · 1 en retard"), phone and web. The filter chips are unchanged. `seed_demo.php` is deterministic: the same data on every run, dates still ending today (`tests/seed_check.php` proves it).
 
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
@@ -35,6 +37,7 @@ v1.4.2: Stock movement asks "Discard this movement?" from everywhere: as the sto
 - The Follow-ups score only sorts. The cards show the owed and overdue amounts.
 - **Leaving a form with changes asks first.** Each form tracks its changes with the `UnsavedChanges` mixin (`formValues`, `markClean`) and wraps its page in `guardLeave`. The × / ← in the top bar (`AppDetailTopBar` now uses `maybePop`), Android Back and the back gesture then ask "Discard this sale?" (New sale, Correct), "Discard this purchase?", "Discard this payment?", "Discard this movement?" or "Discard your changes?" (customer, supplier, product, category, warehouse, user, profile, company), with **Keep editing** / **Discard**. Nothing changed: no question. Saving leaves without asking. The web sidebar asks the same question (`UnsavedChanges.confirmLeaveAny`). Stock movement is also a section of its own (the stock manager's bottom-bar tab, a menu page for others), with nothing to pop: there the shell asks through `confirmLeaveAny` before a bottom-bar tab switch (`AppTabsScaffold`), a menu item or the profile in the drawer (`AppNavList`), Back going home (`AppShell`) and the top bar's ← going to its parent. On Discard, `discardChanges()` empties the form, since the bottom-bar tab keeps its page in memory and would otherwise come back with the old values.
 - Owner UI requests apply to both phone and web.
+- **Purchases summary cards:** Purchased (not cancelled), Amount owed, and **Awaiting delivery**: every purchase still `draft` (ordered, not received), whether its expected date has passed or not. When some are late the card reads "N · M late" in red; tapping it opens the Late delivery chip when all are late, else Pending delivery.
 
 ## What each role can do
 The backend (`src/Core/Permissions.php`) decides. The app hides what a role can't use (`ref.can('perm')`).
@@ -56,11 +59,12 @@ Tests never touch the demo database. They build their own `forever_one_test` dat
 cd C:\xampp\htdocs\forever-one-backend
 php tests/roles_check.php        # roles, cancel flow, locked sales and purchases, Correct, credit note and invoice PDFs, timbre fiscal per sale (company / individual / switched), company settings, numbering, revenue excl. VAT
 php tests/follow_ups_check.php   # follow-up score, cancelled sales excluded
+php tests/seed_check.php         # the seed gives the same data twice, and on another day and hour
 
 # App
 cd D:\foreverone
 flutter analyze
-flutter test                     # 274 tests
+flutter test                     # 280 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 
@@ -70,7 +74,9 @@ cd C:\xampp\htdocs\forever-one-backend
 php database/migrate.php     # idempotent, brings the schema up to date
 php database/seed_demo.php   # resets the demo data and counters
 ```
-It creates the company "Épicerie El Baraka" (with its address, phone, matricule fiscal and RC), 71 sales (FAC-2026-0001 to 0071; the 60 to companies carry the 1.000 DT timbre fiscal in their total and payments, the 11 to individuals (Mongi Sassi, Leïla Kacem) carry none; one sale is cancelled with credit note AV-2026-0001), the purchases and the demo users (`admin@`, `stock@`, `ventes@elbaraka.tn`). The demo password is `DEMO_PASSWORD` in `database/seed_demo.php`. Do not copy it into docs or commits. The script never prints it (safe to run while recording the screen).
+It creates the company "Épicerie El Baraka" (with its address, phone, matricule fiscal and RC), 69 sales (FAC-2026-0001 to 0069; the 57 to companies carry the 1.000 DT timbre fiscal in their total and payments, the 12 to individuals (Mongi Sassi, Leïla Kacem) carry none; one sale is cancelled with credit note AV-2026-0001), 11 purchases (one from SOTUPRODIS ordered 9 days ago, expected 6 days ago and not received: late), the purchases and the demo users (`admin@`, `stock@`, `ventes@elbaraka.tn`). The demo password is `DEMO_PASSWORD` in `database/seed_demo.php`. Do not copy it into docs or commits. The script never prints it (safe to run while recording the screen).
+
+**Same data every run.** The random generator has a fixed seed (`mt_srand(20261111)`), and the story is written in "days ago" only: it never reads the real weekday, hour or day of the month, because any of those changes how many random numbers are drawn and shifts everything after it (that is why Semoule's rate used to change between runs). The shop is closed every 7th day counted back from today (3, 10, 17… days ago), and today always has two sales, 95 and 40 minutes before the seed runs. All dates end today. The "this month vs last month" tuning was removed (it depended on the day of the month): Revenue this month and its trend now follow the calendar. Only ids (UUIDs), password hashes and today's two sale times differ between runs. `SEED_NOW="YYYY-MM-DD HH:MM"` seeds as if it were that moment (used by `tests/seed_check.php`).
 
 ## Build and install
 - Phone (Pixel 9 emulator): `flutter build apk --release`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-release.apk`. This leaves no background `flutter run` behind. `flutter run -d emulator-5554 --release` also works (about 4 minutes).

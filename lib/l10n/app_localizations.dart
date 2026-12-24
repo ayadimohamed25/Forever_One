@@ -4759,6 +4759,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} · on for companies, off for individuals by default'**
   String stampDutySwitchHint(String amount);
+
+  /// No description provided for @awaitingDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting delivery'**
+  String get awaitingDelivery;
+
+  /// No description provided for @awaitingDeliveryLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} · {late} late'**
+  String awaitingDeliveryLate(int count, int late);
 }
 
 class _AppLocalizationsDelegate
