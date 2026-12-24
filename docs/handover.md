@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.4.4` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.4` | `main` |
+| Flutter app | `D:\foreverone` | `v1.4.5` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.5` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -21,6 +21,8 @@ v1.4.2: Stock movement asks "Discard this movement?" from everywhere: as the sto
 v1.4.3: the Purchases card **Awaiting delivery** counts every order not received yet, late ones included ("2", or "2 · 1 late" in red; FR "En attente de livraison", "2 · 1 en retard"), phone and web. The filter chips are unchanged. `seed_demo.php` is deterministic: the same data on every run, dates still ending today (`tests/seed_check.php` proves it).
 
 v1.4.4: no calendar-month comparison anywhere. Home, the Copilot (the AI context, its rules and the built-in answer) and the director report all compare the last 30 days with the 30 days before, labelled that way, and give the same revenue and % change (`tests/revenue_check.php` checks it as if today were 3 March).
+
+v1.4.5: device check as the sales rep on the Pixel 9 passed (screenshots in `docs/screens_check/v1_4_4_sales_rep/`). One server bug fixed: `manage_payments` let the sales rep read a purchase's balance and record a supplier payment through the API (the app never showed it). A payment, or a balance, now also needs `view_sales` or `view_purchases` for the document it is on. Admin and finance are unchanged; the stock manager was already blocked. Backend only (the app tag points at the v1.4.4 code plus this handover).
 
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
@@ -50,7 +52,7 @@ The backend (`src/Core/Permissions.php`) decides. The app hides what a role can'
 | **admin** | Everything, including users, the company details (Settings > Company), cancelling sales and purchases. |
 | **finance** | Dashboard, reports, audit, customers and suppliers (read and edit), sales (create, notes, **cancel, Correct**), purchases (create, notes, **cancel, Correct**), payments, products and warehouses (read, including stock per warehouse), Copilot, insights. |
 | **stock** (stock manager) | Dashboard, products, warehouses (create, edit, stock per warehouse), stock movements, suppliers (read), purchases (create, edit while pending, notes, not cancel or Correct), document scan, Copilot, insights. No customers, sales, payments or revenue. |
-| **commercial** (sales rep) | Dashboard, customers (read and edit), sales (create, notes, not cancel or Correct), payments, products and stock (read), warehouse names only (for New sale), Copilot, insights. No suppliers, purchases, stock value or per-warehouse stock. |
+| **commercial** (sales rep) | Dashboard, customers (read and edit), sales (create, notes, not cancel or Correct), customer payments only (never a supplier's), products and stock (read), warehouse names only (for New sale), Copilot, insights. No suppliers, purchases, stock value or per-warehouse stock. |
 | **employee** | Read-only: dashboard, products, stock, customers, sales. Can scan documents. |
 | **auditor** | Read-only on almost everything, plus audit log and reports. Changes nothing. |
 
