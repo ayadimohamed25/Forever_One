@@ -14,6 +14,7 @@ import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../stock/presentation/providers/product_provider.dart';
 import '../../../stock/presentation/providers/warehouse_provider.dart';
+import '../../domain/entities/sale_entity.dart' show saleStampDuty;
 import '../../domain/entities/sale_line_entity.dart';
 import '../providers/sale_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
@@ -131,7 +132,9 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
 
   double get subtotalHt => lines.fold(0, (sum, l) => sum + l.lineTotal);
   double get totalVat => lines.fold(0, (sum, l) => sum + l.vatAmount);
-  double get totalTtc => subtotalHt + totalVat;
+  /// The timbre fiscal the invoice will carry (none until there is a line).
+  double get stampDuty => lines.isEmpty ? 0 : saleStampDuty;
+  double get totalTtc => subtotalHt + totalVat + stampDuty;
 
   int get _qty => int.tryParse(qtyController.text.trim()) ?? 0;
 
@@ -555,6 +558,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
             WebTotalsCard(
               subtotal: subtotalHt,
               vat: totalVat,
+              stampDuty: stampDuty,
               total: totalTtc,
               buttonLabel: l10n.confirmSale,
               loading: saleState.isLoading,
@@ -651,6 +655,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
       bottomNavigationBar: AppTotalsBar(
         subtotal: subtotalHt,
         vat: totalVat,
+        stampDuty: stampDuty,
         total: totalTtc,
         buttonLabel: l10n.confirmSale,
         loading: saleState.isLoading,

@@ -32,7 +32,7 @@ const salesRepPermissions = [
 
 /// Everything the admin wildcard expands to.
 const allPermissions = [
-  'view_dashboard', 'view_reports', 'view_audit', 'manage_users',
+  'view_dashboard', 'view_reports', 'view_audit', 'manage_users', 'manage_company',
   'view_customers', 'manage_customers', 'view_suppliers', 'manage_suppliers',
   'view_sales', 'manage_sales', 'cancel_sales', 'view_purchases',
   'manage_purchases', 'cancel_purchases',

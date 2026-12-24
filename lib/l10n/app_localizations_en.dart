@@ -2666,4 +2666,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get purchaseLocked =>
       'A received purchase can\'t be changed. Use Correct to cancel it and enter a new one.';
+
+  @override
+  String get stampDuty => 'Stamp duty (timbre fiscal)';
+
+  @override
+  String get docOpen => 'Open';
+
+  @override
+  String get docDownload => 'Download';
+
+  @override
+  String get docShare => 'Share';
+
+  @override
+  String get invoiceDocument => 'Invoice';
+
+  @override
+  String get invoicePdf => 'Invoice (PDF)';
+
+  @override
+  String get invoicePreparing => 'Preparing the invoice…';
+
+  @override
+  String get invoiceReady => 'Invoice ready';
+
+  @override
+  String get invoiceFailed => 'The invoice couldn\'t be downloaded. Try again.';
+
+  @override
+  String documentSaved(String filename) {
+    return '$filename saved';
+  }
+
+  @override
+  String shareInvoiceText(String number) {
+    return 'Invoice $number';
+  }
+
+  @override
+  String shareCreditNoteText(String number, String invoice) {
+    return 'Credit note $number for invoice $invoice';
+  }
+
+  @override
+  String get companySettings => 'Company';
+
+  @override
+  String get companySubtitle => 'Printed on your invoices';
+
+  @override
+  String get companyHelp =>
+      'These details are printed at the top of every invoice and credit note.';
+
+  @override
+  String get companyIdentity => 'Name and contact';
+
+  @override
+  String get companyLegal => 'Legal identifiers';
+
+  @override
+  String get companyNameRequired => 'Enter the company name';
+
+  @override
+  String get taxIdMf => 'Tax ID (matricule fiscal)';
+
+  @override
+  String get tradeRegister => 'Trade register (RC)';
+
+  @override
+  String get companySaved => 'Company details saved';
 }

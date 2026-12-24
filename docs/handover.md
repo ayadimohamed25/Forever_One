@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.3` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.3` | `main` |
+| Flutter app | `D:\foreverone` | `v1.4` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -12,14 +12,20 @@ v1.2: sales and purchases are cancelled, never deleted. Revenue is shown excl. V
 
 v1.3: confirmed sales and received purchases are locked (only their notes change). Admin and finance fix them with **Correct** (cancel, then a new document pre-filled with the same lines). A cancelled sale has a printable credit note (PDF).
 
+v1.4: an invoice PDF for every issued sale (open, download, share from the sale, phone and web). New sales carry the timbre fiscal (1.000 DT). The seller's details (address, phone, matricule fiscal, RC) are in Settings > Company (admin only) and head both the invoice and the credit note. `seed_demo.php` no longer prints the demo password.
+
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
 - Cancelled documents do not count in revenue, To collect, overdue, follow-ups, alerts, notifications or the Copilot.
 - **Revenue is excl. VAT** (FR: CA HT). Invoiced, To collect and payables stay incl. VAT (FR: TTC).
 - **A confirmed sale is locked.** Lines, quantities, prices, customer, warehouse and dates can't change, through the API (`POST /sales/update` answers 409 `SALE_LOCKED`) or the app (no Edit button anywhere, phone or web). Only the notes change (`POST /sales/notes`). Only drafts are editable, and the app never creates drafts today.
-- **Correct** (admin and finance, `cancel_sales`): asks for the reason, cancels the sale (credit note, stock back), then opens New sale pre-filled with the same customer, warehouse and lines, with a note "Corrects FAC-…". Confirming gives the next FAC number. If the user leaves New sale without confirming, the old sale stays cancelled with no replacement (the form asks before leaving). Hidden on a sale with payments, which can't be cancelled.
+- **Correct** (admin and finance, `cancel_sales`): asks for the reason, cancels the sale (credit note, stock back), then opens New sale pre-filled with the same customer, warehouse and lines, with a note "Corrects FAC-…". Confirming gives the next FAC number. If the user leaves New sale without confirming, the old sale stays cancelled with no replacement. The web asks before leaving through the sidebar; the phone's close button does not ask (see Open ideas). Hidden on a sale with payments, which can't be cancelled.
 - **Received purchases follow the same rule:** `POST /purchases/update` answers 409 `PURCHASE_LOCKED` once received, notes via `POST /purchases/notes`, and Correct for admin and finance (`cancel_purchases`). A purchase still waiting for delivery moved no stock and stays editable.
-- **Credit note PDF:** `GET /sales/credit-note?id=…&lang=fr|en` (`view_sales`) on a cancelled sale. It shows the AV number, the original FAC number and date, the customer, the reason, who cancelled it, the lines and the credited amounts excl. VAT, VAT and incl. VAT. Same style as the director report (`CreditNoteService`, dompdf, Inter). In the app: "Credit note (PDF)" on the cancelled sale (phone button, web panel, row menu). There is no invoice PDF for confirmed sales yet.
+- **Invoice PDF:** `GET /sales/invoice?id=…&lang=fr|en` (`view_sales`) on any issued sale (409 `NOT_ISSUED` on a draft). It shows the seller (name, address, phone, matricule fiscal, RC), the customer (name, address, matricule fiscal only when `customer_type` is `company`), FAC number, invoice and due dates, the lines (product, qty, unit price excl. VAT, VAT rate, amount excl. VAT), total excl. VAT, VAT per rate, timbre fiscal, total incl. VAT, amount paid and balance. A cancelled invoice still prints, with a red "cancelled by credit note AV-…" banner and no balance (`InvoiceService`).
+- **Credit note PDF:** `GET /sales/credit-note?id=…&lang=fr|en` (`view_sales`) on a cancelled sale. It shows the AV number, the original FAC number and date, the customer, the reason, who cancelled it, the lines and the credited amounts excl. VAT, VAT, timbre fiscal and incl. VAT (`CreditNoteService`).
+- Both PDFs extend `DocumentPdf` (seller header, director-report style, dompdf, Inter) and follow the app's language. In the app, the sale's **Documents** section lists the invoice (and the credit note once cancelled), each with **Open** (system PDF viewer / new browser tab), **Download** (system Save picker on Android, browser download on web) and **Share** (Android share sheet: WhatsApp, Gmail, Drive…; Web Share where the browser has it, else a download). Phones show it under the buttons, the web after the panel's buttons. The row menu has "Invoice (PDF)" and, on a cancelled sale, "Credit note (PDF)".
+- **Timbre fiscal:** `sales.stamp_duty` (`decimal(10,3)`), 1.000 DT on every new sale (`SaleRepository::STAMP_DUTY`), already inside `sales.total`. So it is in Invoiced, To collect, overdue, the sale balance, payments, follow-ups and the Copilot's receivables, and never in revenue excl. VAT (`subtotal_ht`). Sales created before v1.4 keep 0, so their totals did not move. Cancelling credits the whole total, timbre included. New sale shows it as its own line once the first product is added.
+- **Company (seller):** `tenants.address`, `phone`, `tax_id` (matricule fiscal), `trade_register` (RC). `GET`/`POST /company`, permission `manage_company` (admin only, like `manage_users`). App: Administration > Company (drawer, web sidebar, phone More).
 - Invoice, credit note and purchase numbers have no gaps.
 - A new sale stores and returns its totals rounded to 2 decimals (the columns are `decimal(10,2)`), so the "Sale FAC-… created" message and the list show the same amount.
 - The Follow-ups score only sorts. The cards show the owed and overdue amounts.
@@ -30,7 +36,7 @@ The backend (`src/Core/Permissions.php`) decides. The app hides what a role can'
 
 | Role | Can |
 |---|---|
-| **admin** | Everything, including users, cancelling sales and purchases. |
+| **admin** | Everything, including users, the company details (Settings > Company), cancelling sales and purchases. |
 | **finance** | Dashboard, reports, audit, customers and suppliers (read and edit), sales (create, notes, **cancel, Correct**), purchases (create, notes, **cancel, Correct**), payments, products and warehouses (read, including stock per warehouse), Copilot, insights. |
 | **stock** (stock manager) | Dashboard, products, warehouses (create, edit, stock per warehouse), stock movements, suppliers (read), purchases (create, edit while pending, notes, not cancel or Correct), document scan, Copilot, insights. No customers, sales, payments or revenue. |
 | **commercial** (sales rep) | Dashboard, customers (read and edit), sales (create, notes, not cancel or Correct), payments, products and stock (read), warehouse names only (for New sale), Copilot, insights. No suppliers, purchases, stock value or per-warehouse stock. |
@@ -43,13 +49,13 @@ Tests never touch the demo database. They build their own `forever_one_test` dat
 ```bash
 # Backend
 cd C:\xampp\htdocs\forever-one-backend
-php tests/roles_check.php        # roles, cancel flow, locked sales and purchases, Correct, credit note PDF, numbering, revenue excl. VAT
+php tests/roles_check.php        # roles, cancel flow, locked sales and purchases, Correct, credit note and invoice PDFs, timbre fiscal, company settings, numbering, revenue excl. VAT
 php tests/follow_ups_check.php   # follow-up score, cancelled sales excluded
 
 # App
 cd D:\foreverone
 flutter analyze
-flutter test                     # 250 tests
+flutter test                     # 258 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 
@@ -59,22 +65,26 @@ cd C:\xampp\htdocs\forever-one-backend
 php database/migrate.php     # idempotent, brings the schema up to date
 php database/seed_demo.php   # resets the demo data and counters
 ```
-It creates the company "Épicerie El Baraka", 71 sales (FAC-2026-0001 to 0071, one of them cancelled with credit note AV-2026-0001), the purchases and the demo users (`admin@`, `stock@`, `ventes@elbaraka.tn`). The demo password is `DEMO_PASSWORD` in `database/seed_demo.php`. Do not copy it into docs or commits.
+It creates the company "Épicerie El Baraka" (with its address, phone, matricule fiscal and RC), 71 sales (FAC-2026-0001 to 0071, each with the 1.000 DT timbre fiscal in its total and payments, one of them cancelled with credit note AV-2026-0001), the purchases and the demo users (`admin@`, `stock@`, `ventes@elbaraka.tn`). The demo password is `DEMO_PASSWORD` in `database/seed_demo.php`. Do not copy it into docs or commits. The script never prints it (safe to run while recording the screen).
 
 ## Build and install
 - Phone (Pixel 9 emulator): `flutter build apk --release`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-release.apk`. This leaves no background `flutter run` behind. `flutter run -d emulator-5554 --release` also works (about 4 minutes).
 - Web: `cd D:/foreverone && MSYS_NO_PATHCONV=1 flutter build web --release --base-href /foreverone-app/`, then copy `build/web/.` into `C:\xampp\htdocs\foreverone-app\`. Check the build's exit status.
 - Screenshots for review go in `docs/screens_check/` (gitignored).
-- Web screenshots without signing in: `MSYS_NO_PATHCONV=1 flutter test tool/web_screens_test.dart --dart-define=ONLY=04c_sale_confirmed_locked,04d_sale_cancelled_credit_note,18d_purchase_received_locked,18e_purchase_pending_editable`. Run one shot per command: several in one run report failures even though every PNG is written. Its data cache `test/fixtures/web/` goes stale (an old `profile.json` hides the cancel and Correct buttons). Delete the folder to refetch from the demo database.
+- Web screenshots without signing in: `MSYS_NO_PATHCONV=1 flutter test tool/web_screens_test.dart --dart-define=ONLY=04e_sale_invoice_documents` (v1.4 shots: `04e_sale_invoice_documents`, `04f_sale_cancelled_documents`, `25c_company`; v1.3: `04c`, `04d`, `18d`, `18e`; add `--dart-define=LANG=fr` for French). Run one shot per command: several in one run report failures even though every PNG is written. Its data cache `test/fixtures/web/` goes stale (an old `profile.json` hides the cancel and Correct buttons). Delete the folder to refetch from the demo database.
 
 ## Open ideas, not done
 - **Refunds:** cancelling (or correcting) a sale that has payments needs a refund / reversal flow: record the money going back, then cancel. It is refused for now (`SALE_HAS_PAYMENTS`), and Correct is hidden on such sales.
 - **Purchase debit notes:** a cancelled purchase has no number of its own (no "avoir fournisseur" / debit note) and no PDF. Only the cancelled status, the reason and the stock movement.
-- Invoice PDF for confirmed sales (FAC-…). The credit note PDF's layout (`CreditNoteService`) is ready to reuse.
+- **E-invoicing through TTN (El Fatoora):** required in Tunisia since 2026. Invoices must be sent as signed electronic invoices (TEIF XML) through Tunisie TradeNet, with the seller's electronic signature (certificate from the ANCE / TunTrust), the TTN reference and a QR code printed on the PDF. Today's PDF is a plain printout: it has no signature, no QR code and is not sent to TTN. Needs: a TEIF export of the invoice, signing, the TTN API, storing the TTN reference and QR on the sale, then printing them on `InvoiceService`.
+- The timbre fiscal is shown with 2 decimals (1.00 DT) like every amount in the app. Millimes (3 decimals) would need the money columns and formatting changed everywhere.
+- Purchases have no timbre fiscal field (supplier invoices). Add one if purchase totals must match supplier invoices to the millime.
+- The phone's form close button (New sale, Correct, other forms) leaves without asking even when something was typed; only the web sidebar checks `UnsavedChanges.any`.
+- `file_picker` is pinned to 10.x: 11.x skips the Kotlin plugin on AGP 9 and needs `android.builtInKotlin=true`, which this project's template turns off. Both `file_picker` and `share_plus` show Flutter's "plugins that apply Kotlin Gradle Plugin" warning; revisit when they move to built-in Kotlin.
 - Correct is two steps (cancel, then a new sale). An atomic "replace" endpoint would avoid a cancelled sale with no replacement when the user leaves New sale.
 - The older web shot `04b_sales_overdue` taps an "Overdue 3" filter that no longer matches the demo data, so it fails.
 - In widget tests at 1440 px with the test font, the web sales/purchases table overflows its name cell when the side panel opens. The v1.3 web tests use 1920 px.
 - Re-enable a cancelled document is not possible by design. Nothing "uncancels".
 - Revenue excl. VAT is not split by VAT rate anywhere.
-- App tests cover Sales and Follow-ups cancel UI, the locked sale (no Edit, Edit notes, Correct, credit note) and the locked purchase (Correct vs Edit). The purchases Cancel dialog itself has backend tests only.
+- App tests cover Sales and Follow-ups cancel UI, the locked sale (no Edit, Edit notes, Correct, credit note), the locked purchase (Correct vs Edit) and v1.4 (Documents with Open / Download / Share, timbre rows, New sale total, Company admin-only and saving). The purchases Cancel dialog itself has backend tests only.
 - Stop leftover background `flutter run` processes if any are still around.

@@ -21,6 +21,7 @@ import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/app_cancel_dialog.dart';
+import '../../../../shared/widgets/app_documents.dart';
 import '../../../../shared/widgets/app_notes_dialog.dart';
 import '../../../../core/di/locale_provider.dart';
 import '../../../../core/utils/file_saver.dart';
@@ -64,14 +65,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       (_) => AppInvoicePage(
         title: row.displayNumber ?? l10n.sale,
         body: _invoice(row, l10n, phone: true),
-        primary: row.isCancelled
-            ? FilledButton.icon(
-                style: FilledButton.styleFrom(shape: shape),
-                onPressed: () => _downloadCreditNote(row, l10n),
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
-                label: Text(l10n.creditNotePdf),
-              )
-            : row.isFullyPaid || !ref.can('manage_payments')
+        documents: _documents(row, l10n),
+        // A cancelled sale's credit note is in the Documents card.
+        primary: row.isCancelled || row.isFullyPaid || !ref.can('manage_payments')
             ? null
             : FilledButton(
                 style: FilledButton.styleFrom(shape: shape),
@@ -184,9 +180,11 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       ].join(' · '),
       subtotal: row.subtotalHt,
       vat: row.totalVat,
+      stampDuty: row.stampDuty,
       total: row.total,
       paid: row.paid,
       phone: phone,
+      documents: _documents(row, l10n),
       onOpen: phone ? null : () => _openInvoice(row, l10n),
       notes: row.notes,
       onEditNotes: !row.isCancelled && ref.can('manage_sales')
@@ -199,14 +197,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       // Phones keep them in the page's bottom area instead.
       actions: phone && !isDesktopLayout(context)
           ? const []
+          // A cancelled sale's credit note is in the Documents section.
           : row.isCancelled
-          ? [
-              FilledButton.icon(
-                onPressed: () => _downloadCreditNote(row, l10n),
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                label: Text(l10n.creditNotePdf),
-              ),
-            ]
+          ? const []
           : [
               if (!row.isFullyPaid && ref.can('manage_payments'))
                 FilledButton.icon(
@@ -382,27 +375,81 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     });
   }
 
-  /// The credit note (AV-…) of a cancelled sale, as a PDF.
-  Future<void> _downloadCreditNote(SaleEntity s, AppLocalizations l10n) async {
-    AppSnack.show(context, l10n.creditNotePreparing);
+  /// The credit note (AV-…) of a cancelled sale, opened as a PDF.
+  Future<void> _downloadCreditNote(SaleEntity s, AppLocalizations l10n) =>
+      _document(s, l10n, creditNote: true, action: _DocAction.open);
+
+  /// The PDFs of an issued invoice: the invoice, then its credit note once
+  /// cancelled. A draft has no number yet, so no document.
+  List<AppDocument> _documents(SaleEntity s, AppLocalizations l10n) => [
+    if ((s.number ?? '').isNotEmpty && !s.isEditable)
+      for (final credit in [false, if ((s.creditNoteNumber ?? '').isNotEmpty) true])
+        AppDocument(
+          label: credit ? l10n.creditNote : l10n.invoiceDocument,
+          number: credit ? s.creditNoteNumber! : s.number!,
+          onOpen: () =>
+              _document(s, l10n, creditNote: credit, action: _DocAction.open),
+          onDownload: () => _document(
+            s,
+            l10n,
+            creditNote: credit,
+            action: _DocAction.download,
+          ),
+          onShare: () =>
+              _document(s, l10n, creditNote: credit, action: _DocAction.share),
+        ),
+  ];
+
+  /// Fetches the invoice or credit note PDF in the app's language, then
+  /// opens, downloads or shares it.
+  Future<void> _document(
+    SaleEntity s,
+    AppLocalizations l10n, {
+    required bool creditNote,
+    required _DocAction action,
+  }) async {
+    final number = creditNote ? s.creditNoteNumber : s.number;
+    final filename = '${number ?? (creditNote ? 'credit-note' : 'invoice')}.pdf';
+    AppSnack.show(
+      context,
+      creditNote ? l10n.creditNotePreparing : l10n.invoicePreparing,
+    );
     try {
-      final bytes = await ref
-          .read(saleRepositoryProvider)
-          .remote
-          .downloadCreditNote(
-            s.id,
-            lang: ref.read(localeProvider).languageCode,
-          );
-      if (bytes.isEmpty) throw StateError('empty credit note');
-      await saveAndOpenFile(
-        bytes,
-        '${s.creditNoteNumber ?? 'credit-note'}.pdf',
-        'application/pdf',
-      );
-      if (mounted) AppSnack.success(context, l10n.creditNoteReady);
+      final remote = ref.read(saleRepositoryProvider).remote;
+      final lang = ref.read(localeProvider).languageCode;
+      final bytes = creditNote
+          ? await remote.downloadCreditNote(s.id, lang: lang)
+          : await remote.downloadInvoice(s.id, lang: lang);
+      if (bytes.isEmpty) throw StateError('empty $filename');
+      const pdf = 'application/pdf';
+      switch (action) {
+        case _DocAction.open:
+          await openFile(bytes, filename, pdf);
+          if (mounted) {
+            AppSnack.success(
+              context,
+              creditNote ? l10n.creditNoteReady : l10n.invoiceReady,
+            );
+          }
+        case _DocAction.download:
+          final saved = await downloadFile(bytes, filename, pdf);
+          if (saved && mounted) {
+            AppSnack.success(context, l10n.documentSaved(filename));
+          }
+        case _DocAction.share:
+          final title = creditNote
+              ? l10n.shareCreditNoteText(number ?? '', s.number ?? '')
+              : l10n.shareInvoiceText(number ?? '');
+          await shareFile(bytes, filename, pdf, subject: title, text: title);
+      }
     } catch (e) {
-      debugPrint('[credit note] failed: $e');
-      if (mounted) AppSnack.error(context, l10n.creditNoteFailed);
+      debugPrint('[$filename] failed: $e');
+      if (mounted) {
+        AppSnack.error(
+          context,
+          creditNote ? l10n.creditNoteFailed : l10n.invoiceFailed,
+        );
+      }
     }
   }
 
@@ -567,6 +614,13 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           label: l10n.editNotes,
           icon: Icons.edit_note_outlined,
           onTap: () => _editNotes(s, l10n),
+        ),
+      if ((s.number ?? '').isNotEmpty && !s.isEditable)
+        AppMenuAction(
+          label: l10n.invoicePdf,
+          icon: Icons.description_outlined,
+          onTap: () =>
+              _document(s, l10n, creditNote: false, action: _DocAction.open),
         ),
       if (s.isCancelled)
         AppMenuAction(
@@ -799,3 +853,6 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     );
   }
 }
+
+/// What the user does with an invoice or credit note PDF.
+enum _DocAction { open, download, share }

@@ -438,6 +438,16 @@ final _shots = <_Shot>[
       then: (t) => _tap(t, _label('BC-2026-0011'))),
   _Shot('18e_purchase_pending_editable', '/purchases',
       then: (t) => _tap(t, _label('BC-2026-0009'))),
+  // ── v1.4: the timbre fiscal in the totals, the invoice PDF (and the credit
+  // note once cancelled) with Open, Download and Share; Settings > Company.
+  _Shot('04e_sale_invoice_documents', '/sales', height: 1500,
+      then: (t) async {
+        await _tap(t, _label('Partially paid 3'));
+        await _tap(t, _label('FAC-2026-0029'));
+      }),
+  _Shot('04f_sale_cancelled_documents', '/sales', height: 1500,
+      then: (t) => _tap(t, _label('FAC-2026-0068'))),
+  _Shot('25c_company', '/company', height: 1000),
   _Shot('19b_supplier_panel', '/suppliers',
       then: (t) => _tap(t, _label('SOTUPRODIS Sfax'))),
   _Shot(

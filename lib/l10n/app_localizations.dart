@@ -4573,6 +4573,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A received purchase can\'t be changed. Use Correct to cancel it and enter a new one.'**
   String get purchaseLocked;
+
+  /// No description provided for @stampDuty.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp duty (timbre fiscal)'**
+  String get stampDuty;
+
+  /// No description provided for @docOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get docOpen;
+
+  /// No description provided for @docDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get docDownload;
+
+  /// No description provided for @docShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get docShare;
+
+  /// No description provided for @invoiceDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoiceDocument;
+
+  /// No description provided for @invoicePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice (PDF)'**
+  String get invoicePdf;
+
+  /// No description provided for @invoicePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the invoice…'**
+  String get invoicePreparing;
+
+  /// No description provided for @invoiceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice ready'**
+  String get invoiceReady;
+
+  /// No description provided for @invoiceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The invoice couldn\'t be downloaded. Try again.'**
+  String get invoiceFailed;
+
+  /// No description provided for @documentSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{filename} saved'**
+  String documentSaved(String filename);
+
+  /// No description provided for @shareInvoiceText.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice {number}'**
+  String shareInvoiceText(String number);
+
+  /// No description provided for @shareCreditNoteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note {number} for invoice {invoice}'**
+  String shareCreditNoteText(String number, String invoice);
+
+  /// No description provided for @companySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get companySettings;
+
+  /// No description provided for @companySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Printed on your invoices'**
+  String get companySubtitle;
+
+  /// No description provided for @companyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These details are printed at the top of every invoice and credit note.'**
+  String get companyHelp;
+
+  /// No description provided for @companyIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and contact'**
+  String get companyIdentity;
+
+  /// No description provided for @companyLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal identifiers'**
+  String get companyLegal;
+
+  /// No description provided for @companyNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the company name'**
+  String get companyNameRequired;
+
+  /// No description provided for @taxIdMf.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax ID (matricule fiscal)'**
+  String get taxIdMf;
+
+  /// No description provided for @tradeRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade register (RC)'**
+  String get tradeRegister;
+
+  /// No description provided for @companySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Company details saved'**
+  String get companySaved;
 }
 
 class _AppLocalizationsDelegate

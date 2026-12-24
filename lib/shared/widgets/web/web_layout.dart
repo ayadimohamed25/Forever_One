@@ -294,6 +294,7 @@ class WebTotalsCard extends StatelessWidget {
     super.key,
     required this.subtotal,
     required this.vat,
+    this.stampDuty = 0,
     required this.total,
     required this.buttonLabel,
     required this.onPressed,
@@ -302,6 +303,9 @@ class WebTotalsCard extends StatelessWidget {
 
   final double subtotal;
   final double vat;
+
+  /// Timbre fiscal (sales), already inside [total]; 0 hides the row.
+  final double stampDuty;
   final double total;
   final String buttonLabel;
   final VoidCallback? onPressed;
@@ -316,6 +320,8 @@ class WebTotalsCard extends StatelessWidget {
         children: [
           WebAmountRow(l10n.subtotalHt, formatDT(subtotal)),
           WebAmountRow(l10n.totalVat, formatDT(vat)),
+          if (stampDuty > 0.0005)
+            WebAmountRow(l10n.stampDuty, formatDT(stampDuty)),
           const Divider(height: 24),
           WebAmountRow(l10n.colTotalInclVat, formatDT(total), strong: true),
           const SizedBox(height: 16),

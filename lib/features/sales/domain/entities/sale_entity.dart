@@ -1,3 +1,7 @@
+/// Timbre fiscal the server adds to every new invoice (Tunisia): 1.000 DT,
+/// inside the total incl. VAT and the balance, outside revenue excl. VAT.
+const saleStampDuty = 1.0;
+
 class SaleEntity {
   final String id;
   final String customerName;
@@ -8,6 +12,9 @@ class SaleEntity {
   final String? number;
   final double subtotalHt;
   final double totalVat;
+
+  /// Timbre fiscal (1.000 DT on invoices since v1.4), already in [total].
+  final double stampDuty;
   final double total;
   final double paid;
   final String status;
@@ -28,6 +35,7 @@ class SaleEntity {
     this.number,
     this.subtotalHt = 0,
     this.totalVat = 0,
+    this.stampDuty = 0,
     required this.total,
     this.paid = 0,
     required this.status,

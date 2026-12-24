@@ -47,6 +47,16 @@ class SaleRemoteDatasource {
     return Uint8List.fromList(r.data ?? const []);
   }
 
+  /// The invoice (FAC-…) as a PDF, in the app's language.
+  Future<Uint8List> downloadInvoice(String id, {required String lang}) async {
+    final r = await dio.get<List<int>>(
+      '/sales/invoice',
+      queryParameters: {'id': id, 'lang': lang},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(r.data ?? const []);
+  }
+
   /// Cancels the sale; returns its credit note number.
   Future<String> cancelSale(String id, String reason) async {
     final r = await dio.post(

@@ -165,6 +165,15 @@ final List<AppDestination> appDestinations = [
     group: NavGroup.admin,
     navOrder: 1,
   ),
+  // The seller printed on invoices and credit notes (admin only).
+  AppDestination(
+    route: '/company',
+    icon: Icons.storefront_outlined,
+    label: (l) => l.companySettings,
+    permission: 'manage_company',
+    group: NavGroup.admin,
+    navOrder: 2,
+  ),
   AppDestination(
     route: '/profile',
     icon: Icons.person_outline,

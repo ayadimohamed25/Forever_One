@@ -39,6 +39,20 @@ class UserEntity {
 
   bool get isAdmin => role == 'admin';
 
+  /// The same user after the admin renamed the company (Settings > Company).
+  UserEntity withCompanyName(String name) => UserEntity(
+    id: id,
+    email: email,
+    fullName: fullName,
+    phone: phone,
+    role: role,
+    tenantId: tenantId,
+    companyName: name,
+    isActive: isActive,
+    lastLoginAt: lastLoginAt,
+    permissions: permissions,
+  );
+
   /// The UI hides what the role cannot use, rather than letting the
   /// user hit a 403 wall.
   bool can(String permission) => permissions.contains(permission);

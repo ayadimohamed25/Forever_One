@@ -446,13 +446,142 @@ void main() {
       await _open(tester, salesRep, '/sales', lists: data, size: const Size(1920, 1000));
       await tester.tap(find.text('FAC-2026-0072'));
       await _settle(tester);
-      expect(find.textContaining('AV-2026-0001'), findsOneWidget);
+      expect(find.textContaining('Credit note: AV-2026-0001'), findsOneWidget);
       _sent.clear();
-      await tester.tap(find.text('Credit note (PDF)'));
+      await tester.ensureVisible(find.byKey(const ValueKey('doc-open-AV-2026-0001')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('doc-open-AV-2026-0001')));
       await _settle(tester);
       final call = _sent.where((r) => r.path.endsWith('/sales/credit-note')).single;
       expect(call.queryParameters, {'id': 's2', 'lang': 'en'});
       expect(find.text('Edit notes'), findsNothing);
+    });
+  });
+
+  group('Invoice PDF, timbre fiscal and company (v1.4)', () {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final sale =
+        '{"id":"s1","customer_id":"c1","warehouse_id":"w1","customer_name":"Café Majestic","number":"FAC-2026-0071","subtotal_ht":"20","total_vat":"3.8","stamp_duty":"1.000","total":"24.8","paid":"0","status":"confirmed","due_date":"2099-01-01","created_at":"$today 10:00:00"}';
+    final data = {
+      '/sales': '[$sale,'
+          '{"id":"s2","customer_id":"c2","customer_name":"Snack Chez Ali","number":"FAC-2026-0072","subtotal_ht":"420","total_vat":"80","stamp_duty":"1.000","total":"501","paid":"0","status":"cancelled","credit_note_number":"AV-2026-0001","cancel_reason":"Doublon","due_date":"2099-01-01","created_at":"$today 09:00:00"},'
+          '{"id":"s3","customer_id":"c3","customer_name":"Hôtel Ancien","number":"FAC-2025-0400","subtotal_ht":"100","total_vat":"19","stamp_duty":"0","total":"119","paid":"119","status":"confirmed","created_at":"2025-06-01 09:00:00"}'
+          ']',
+      '/sales/show': '{"sale":$sale,"lines":[{"product_id":"p1","product_name":"Huile","quantity":"2","unit_price":"10","vat_rate":"19"}]}',
+      '/sales/cancel': '{"status":"cancelled","credit_note_number":"AV-2026-0002"}',
+      '/warehouses': '[{"id":"w1","name":"Dépôt Principal","is_active":1}]',
+      '/customers': '[{"id":"c1","name":"Café Majestic"}]',
+      '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"19","is_active":1,"current_stock":50}]',
+      '/company': '{"id":"t1","name":"Épicerie El Baraka","address":"27 Rue Habib Thameur, 3000 Sfax","phone":"74 401 220","tax_id":"1487523/K/A/M/000","trade_register":"B01238452019"}',
+    };
+
+    testWidgets('phone: the invoice shows the timbre fiscal and its PDF with Open, Download, Share',
+        (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(412, 1800));
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      expect(find.text('Stamp duty (timbre fiscal)'), findsOneWidget);
+      expect(find.text(formatDT(1)), findsOneWidget);
+      expect(find.text(formatDT(24.8)), findsWidgets);
+      expect(find.text('FAC-2026-0071.pdf'), findsOneWidget);
+      // Record payment stays above the documents.
+      expect(tester.getTopLeft(find.text('Record payment')).dy,
+          lessThan(tester.getTopLeft(find.text('FAC-2026-0071.pdf')).dy));
+      for (final action in ['open', 'download', 'share']) {
+        _sent.clear();
+        await tester.tap(find.byKey(ValueKey('doc-$action-FAC-2026-0071')));
+        await _settle(tester);
+        final call = _sent.where((r) => r.path.endsWith('/sales/invoice')).single;
+        expect(call.queryParameters, {'id': 's1', 'lang': 'en'}, reason: action);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('web: a cancelled sale lists the invoice and its credit note', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.text('FAC-2026-0072'));
+      await _settle(tester);
+      expect(find.text('FAC-2026-0072.pdf'), findsOneWidget);
+      expect(find.text('AV-2026-0001.pdf'), findsOneWidget);
+      _sent.clear();
+      await tester.ensureVisible(find.byKey(const ValueKey('doc-download-AV-2026-0001')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('doc-download-AV-2026-0001')));
+      await _settle(tester);
+      expect(_sent.where((r) => r.path.endsWith('/sales/credit-note')).single.queryParameters,
+          {'id': 's2', 'lang': 'en'});
+    });
+
+    testWidgets('an older invoice without timbre shows no timbre row', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.text('FAC-2025-0400'));
+      await _settle(tester);
+      expect(find.text('Stamp duty (timbre fiscal)'), findsNothing);
+      expect(find.text('FAC-2025-0400.pdf'), findsOneWidget);
+    });
+
+    testWidgets('the row menu opens the invoice PDF', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await _settle(tester);
+      _sent.clear();
+      await tester.tap(find.text('Invoice (PDF)'));
+      await _settle(tester);
+      expect(_sent.where((r) => r.path.endsWith('/sales/invoice')), hasLength(1));
+    });
+
+    testWidgets('New sale counts the timbre fiscal in the total', (tester) async {
+      await _open(tester, admin, '/sales', lists: data, size: const Size(412, 1400));
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      await tester.tap(find.text('Correct'));
+      await _settle(tester);
+      await tester.enterText(
+          find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), 'Erreur');
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Correct')));
+      await _settle(tester);
+      // 2 × 10 excl. VAT + 19 % VAT + 1.000 timbre.
+      expect(find.text('Stamp duty (timbre fiscal)'), findsOneWidget);
+      expect(find.text(formatDT(24.8)), findsOneWidget);
+    });
+
+    test('only the admin may open Company', () {
+      expect(navItems(NavGroup.admin, admin).map((d) => d.route), contains('/company'));
+      final finance = userWith('finance',
+          allPermissions.where((p) => p != 'manage_users' && p != 'manage_company').toList());
+      for (final u in [salesRep, stockManager, finance]) {
+        expect(navItems(NavGroup.admin, u).map((d) => d.route), isNot(contains('/company')), reason: u.role);
+        expect(
+            computeRedirect(status: AuthStatus.authenticated, user: u, location: Uri.parse('/company')),
+            noAccessRoute,
+            reason: u.role);
+      }
+    });
+
+    testWidgets('admin edits the company details printed on invoices', (tester) async {
+      await _open(tester, admin, '/company', lists: data, size: const Size(412, 1000));
+      expect(find.text('Épicerie El Baraka'), findsOneWidget);
+      expect(find.text('1487523/K/A/M/000'), findsOneWidget);
+      expect(find.text('B01238452019'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, '74 401 220'), '74 000 000');
+      await tester.pump();
+      _sent.clear();
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final call = _sent.where((r) => r.method == 'POST' && r.path.endsWith('/company')).single;
+      expect(call.data, {
+        'name': 'Épicerie El Baraka',
+        'address': '27 Rue Habib Thameur, 3000 Sfax',
+        'phone': '74 000 000',
+        'tax_id': '1487523/K/A/M/000',
+        'trade_register': 'B01238452019',
+      });
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('admin finds Company under Administration in More', (tester) async {
+      await _open(tester, admin, moreRoute, size: const Size(412, 1600));
+      expect(find.text('Company'), findsOneWidget);
     });
   });
 

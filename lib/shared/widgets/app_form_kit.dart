@@ -239,6 +239,7 @@ class AppTotalsBar extends StatelessWidget {
     super.key,
     required this.subtotal,
     required this.vat,
+    this.stampDuty = 0,
     required this.total,
     required this.buttonLabel,
     required this.onPressed,
@@ -247,6 +248,9 @@ class AppTotalsBar extends StatelessWidget {
 
   final double subtotal;
   final double vat;
+
+  /// Timbre fiscal (sales), already inside [total]; 0 hides the row.
+  final double stampDuty;
   final double total;
   final String buttonLabel;
   final VoidCallback? onPressed;
@@ -286,6 +290,10 @@ class AppTotalsBar extends StatelessWidget {
               small(l10n.subtotalHt, subtotal),
               const SizedBox(height: 4),
               small(l10n.totalVat, vat),
+              if (stampDuty > 0.0005) ...[
+                const SizedBox(height: 4),
+                small(l10n.stampDuty, stampDuty),
+              ],
               const SizedBox(height: 8),
               Row(children: [
                 Text(l10n.colTotalInclVat, style: AppTheme.heading(size: 19)),

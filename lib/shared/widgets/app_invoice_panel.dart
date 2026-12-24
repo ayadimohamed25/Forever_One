@@ -3,6 +3,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../l10n/app_localizations.dart';
+import 'app_documents.dart';
 import 'app_motion.dart';
 import 'app_layout.dart';
 import 'app_side_panel.dart';
@@ -27,6 +28,9 @@ class AppInvoicePanel extends StatelessWidget {
   final String dates;
   final double subtotal;
   final double vat;
+
+  /// Timbre fiscal, already inside [total] (sales only; 0 hides the row).
+  final double stampDuty;
   final double total;
   final double paid;
   final List<AppInvoiceLine> lines;
@@ -50,6 +54,12 @@ class AppInvoicePanel extends StatelessWidget {
   final String? notes;
   final VoidCallback? onEditNotes;
 
+  /// The PDFs of this invoice (the invoice, and its credit note once
+  /// cancelled), each with Open, Download and Share, under the buttons on
+  /// web. Phones show them through [AppInvoicePage.documents] instead, under
+  /// the page's buttons. Empty: no section.
+  final List<AppDocument> documents;
+
   const AppInvoicePanel({
     super.key,
     required this.party,
@@ -58,6 +68,7 @@ class AppInvoicePanel extends StatelessWidget {
     required this.dates,
     required this.subtotal,
     required this.vat,
+    this.stampDuty = 0,
     required this.total,
     required this.paid,
     required this.lines,
@@ -68,7 +79,10 @@ class AppInvoicePanel extends StatelessWidget {
     this.onOpen,
     this.notes,
     this.onEditNotes,
+    this.documents = const [],
   });
+
+  bool get _hasStamp => stampDuty > 0.0005;
 
   bool get _hasNotes => (notes ?? '').trim().isNotEmpty;
   bool get _showNotes => _hasNotes || onEditNotes != null;
@@ -269,6 +283,7 @@ class AppInvoicePanel extends StatelessWidget {
       card([
         sum(l10n.subtotalHt, formatDT(subtotal)),
         sum(l10n.totalVat, formatDT(vat)),
+        if (_hasStamp) sum(l10n.stampDuty, formatDT(stampDuty)),
         sum(l10n.colTotalInclVat, formatDT(total), dark: true),
         sum(l10n.paid, formatDT(paid)),
         const Divider(height: 20),
@@ -327,6 +342,7 @@ class AppInvoicePanel extends StatelessWidget {
     return [
       WebAmountRow(l10n.subtotalHt, formatDT(subtotal)),
       WebAmountRow(l10n.totalVat, formatDT(vat)),
+      if (_hasStamp) WebAmountRow(l10n.stampDuty, formatDT(stampDuty)),
       const Divider(height: 16),
       WebAmountRow(l10n.colTotalInclVat, formatDT(total), strong: true),
       WebAmountRow(l10n.paid, formatDT(paid)),
@@ -417,6 +433,12 @@ class AppInvoicePanel extends StatelessWidget {
           child: _notesText(l10n, size: 14),
         ),
       if (actions.isNotEmpty) ...[const SizedBox(height: 18), _actionRow()],
+      // After the buttons, so Record payment stays where it was.
+      if (documents.isNotEmpty)
+        AppPanelSection(
+          title: l10n.documents,
+          child: AppDocumentList(documents: documents),
+        ),
     ],
   );
 
@@ -561,6 +583,13 @@ class AppInvoicePanel extends StatelessWidget {
           ),
         ),
         if (actions.isNotEmpty) ...[const SizedBox(height: 20), _actionRow()],
+        if (documents.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          WebCard(
+            title: l10n.documents,
+            child: AppDocumentList(documents: documents),
+          ),
+        ],
       ],
     );
     return WebPage.columns(context, main: head, side: side);
@@ -588,6 +617,9 @@ class AppInvoicePage extends StatelessWidget {
   /// A last, quiet action (Cancel the sale).
   final Widget? tertiary;
 
+  /// The invoice's PDFs, in a card under the buttons (phones).
+  final List<AppDocument> documents;
+
   const AppInvoicePage({
     super.key,
     required this.title,
@@ -595,6 +627,7 @@ class AppInvoicePage extends StatelessWidget {
     this.primary,
     this.secondary,
     this.tertiary,
+    this.documents = const [],
   });
 
   @override
@@ -625,6 +658,23 @@ class AppInvoicePage extends StatelessWidget {
                 if (tertiary != null) ...[
                   const SizedBox(height: AppSpacing.gap),
                   SizedBox(height: 56, child: tertiary),
+                ],
+                if (documents.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.gap),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+                    decoration: AppInvoicePanel._card,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!.documents.toUpperCase(),
+                          style: AppTheme.labelSm.copyWith(fontSize: 13),
+                        ),
+                        AppDocumentList(documents: documents, phone: true),
+                      ],
+                    ),
+                  ),
                 ],
               ],
             ),

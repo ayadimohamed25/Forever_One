@@ -2678,4 +2678,75 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get purchaseLocked =>
       'Un achat reçu ne se modifie pas. Utilisez Corriger pour l\'annuler et en saisir un nouveau.';
+
+  @override
+  String get stampDuty => 'Timbre fiscal';
+
+  @override
+  String get docOpen => 'Ouvrir';
+
+  @override
+  String get docDownload => 'Télécharger';
+
+  @override
+  String get docShare => 'Partager';
+
+  @override
+  String get invoiceDocument => 'Facture';
+
+  @override
+  String get invoicePdf => 'Facture (PDF)';
+
+  @override
+  String get invoicePreparing => 'Préparation de la facture…';
+
+  @override
+  String get invoiceReady => 'Facture prête';
+
+  @override
+  String get invoiceFailed =>
+      'La facture n\'a pas pu être téléchargée. Réessayez.';
+
+  @override
+  String documentSaved(String filename) {
+    return '$filename enregistré';
+  }
+
+  @override
+  String shareInvoiceText(String number) {
+    return 'Facture $number';
+  }
+
+  @override
+  String shareCreditNoteText(String number, String invoice) {
+    return 'Avoir $number sur la facture $invoice';
+  }
+
+  @override
+  String get companySettings => 'Entreprise';
+
+  @override
+  String get companySubtitle => 'Imprimée sur vos factures';
+
+  @override
+  String get companyHelp =>
+      'Ces informations sont imprimées en haut de chaque facture et de chaque avoir.';
+
+  @override
+  String get companyIdentity => 'Nom et contact';
+
+  @override
+  String get companyLegal => 'Identifiants légaux';
+
+  @override
+  String get companyNameRequired => 'Saisissez le nom de l\'entreprise';
+
+  @override
+  String get taxIdMf => 'Matricule fiscal';
+
+  @override
+  String get tradeRegister => 'Registre de commerce (RC)';
+
+  @override
+  String get companySaved => 'Informations de l\'entreprise enregistrées';
 }

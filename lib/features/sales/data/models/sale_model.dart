@@ -14,6 +14,7 @@ class SaleModel {
       number: json['number']?.toString(),
       subtotalHt: _d(json['subtotal_ht']),
       totalVat: _d(json['total_vat']),
+      stampDuty: _d(json['stamp_duty']),
       total: _d(json['total']),
       paid: _d(json['paid']),
       status: '${json['status'] ?? ''}',

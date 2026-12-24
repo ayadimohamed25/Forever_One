@@ -19,6 +19,7 @@ import '../../features/dashboard/presentation/pages/insights_page.dart';
 import '../../features/dashboard/presentation/pages/audit_page.dart';
 import '../../features/users/presentation/pages/profile_page.dart';
 import '../../features/users/presentation/pages/users_page.dart';
+import '../../features/company/presentation/pages/company_page.dart';
 import '../../shared/widgets/app_more_page.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../shared/widgets/app_tabs_scaffold.dart';
@@ -135,6 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           _page('/insights', const InsightsPage()),
           _page('/audit', const AuditPage()),
           _page('/users', const UsersPage()),
+          _page('/company', const CompanyPage()),
           _page('/profile', const ProfilePage()),
           _page(noAccessRoute, const NoAccessPage()),
           // Detail pages and forms, over any section.

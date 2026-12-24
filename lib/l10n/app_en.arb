@@ -869,4 +869,28 @@
   ,"creditNoteFailed": "The credit note couldn't be downloaded. Try again."
   ,"saleLocked": "A confirmed invoice can't be changed. Use Correct to cancel it and issue a new one."
   ,"purchaseLocked": "A received purchase can't be changed. Use Correct to cancel it and enter a new one."
+  ,"stampDuty": "Stamp duty (timbre fiscal)"
+  ,"docOpen": "Open"
+  ,"docDownload": "Download"
+  ,"docShare": "Share"
+  ,"invoiceDocument": "Invoice"
+  ,"invoicePdf": "Invoice (PDF)"
+  ,"invoicePreparing": "Preparing the invoice…"
+  ,"invoiceReady": "Invoice ready"
+  ,"invoiceFailed": "The invoice couldn't be downloaded. Try again."
+  ,"documentSaved": "{filename} saved"
+  ,"@documentSaved": {"placeholders": {"filename": {"type": "String"}}}
+  ,"shareInvoiceText": "Invoice {number}"
+  ,"@shareInvoiceText": {"placeholders": {"number": {"type": "String"}}}
+  ,"shareCreditNoteText": "Credit note {number} for invoice {invoice}"
+  ,"@shareCreditNoteText": {"placeholders": {"number": {"type": "String"}, "invoice": {"type": "String"}}}
+  ,"companySettings": "Company"
+  ,"companySubtitle": "Printed on your invoices"
+  ,"companyHelp": "These details are printed at the top of every invoice and credit note."
+  ,"companyIdentity": "Name and contact"
+  ,"companyLegal": "Legal identifiers"
+  ,"companyNameRequired": "Enter the company name"
+  ,"taxIdMf": "Tax ID (matricule fiscal)"
+  ,"tradeRegister": "Trade register (RC)"
+  ,"companySaved": "Company details saved"
 }

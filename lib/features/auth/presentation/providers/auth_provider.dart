@@ -75,6 +75,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
   }
 
+  /// Shows the new company name at once (account card, drawer) after the
+  /// admin saved it, without signing in again.
+  void companyRenamed(String name) {
+    final user = state.user;
+    if (user == null) return;
+    state = AuthState(status: state.status, user: user.withCompanyName(name));
+  }
+
   Future<void> login(String email, String password) async {
     state = const AuthState(
         status: AuthStatus.unauthenticated, isLoading: true);
