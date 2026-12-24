@@ -21,6 +21,7 @@ import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/app_cancel_dialog.dart';
+import '../../../../shared/widgets/app_notes_dialog.dart';
 
 class PurchasesPage extends ConsumerStatefulWidget {
   const PurchasesPage({super.key, this.initialSelectedId});
@@ -55,7 +56,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(14),
     );
-    final canPay = !row.isFullyPaid &&
+    final canPay =
+        !row.isFullyPaid &&
         row.status != 'cancelled' &&
         ref.can('manage_payments');
     final cancelled = row.status == 'cancelled';
@@ -82,9 +84,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 ),
               )
             : null,
-        secondary: !canManage
-            ? null
-            : OutlinedButton.icon(
+        // A received purchase has no Edit: admin and finance Correct it.
+        secondary: canManage && row.isEditable
+            ? OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 50),
                   shape: shape,
@@ -95,7 +97,21 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 },
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: Text(l10n.edit),
-              ),
+              )
+            : _canCorrect(row)
+            ? OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: shape,
+                ),
+                onPressed: () {
+                  nav.pop();
+                  _correct(row, l10n);
+                },
+                icon: const Icon(Icons.edit_document, size: 18),
+                label: Text(l10n.correctAction),
+              )
+            : null,
         tertiary: cancelled || !ref.can('cancel_purchases')
             ? null
             : TextButton.icon(
@@ -132,56 +148,80 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
       load: (id) => ref.read(purchaseRepositoryProvider).getPurchaseDetail(id),
       errorMessage: (code) => errorText(code, l10n),
       retryLabel: l10n.retry,
-      builder: (d) => AppInvoicePanel(
-        party: row.supplierName,
-        reference: row.displayNumber,
-        status: PurchaseStatusPill(_status(row)),
-        dates: [
-          l10n.issuedOn(formatDate(row.createdAt)),
-          if (row.isPending && row.expectedDate != null)
-            l10n.expectedOn(formatDate(row.expectedDate!)),
-          // The optional reference typed in by the user, if any.
-          if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-            '${l10n.reference}: ${row.reference}',
-        ].join(' · '),
-        subtotal: row.subtotalHt,
-        vat: row.totalVat,
-        total: row.total,
-        paid: row.paid,
-        phone: phone,
-        lines: [
-          for (final l in d.lines)
-            AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitCost),
-        ],
-        onOpen: phone ? null : () => _openInvoice(row, l10n),
-        // Phones keep them in the page's bottom area instead.
-        actions: phone && !isDesktopLayout(context)
-            ? const []
-            : row.status == 'cancelled'
-            ? const []
-            : [
-                if (row.isPending && ref.can('manage_purchases'))
-                  FilledButton.icon(
-                    onPressed: () {
-                      if (phone) screenNavigator(context).pop();
-                      _receive(row, l10n);
-                    },
-                    icon: const Icon(Icons.inventory_outlined, size: 18),
-                    label: Text(l10n.markAsReceived),
-                  ),
-                if (!row.isFullyPaid &&
-                    row.status != 'cancelled' &&
-                    ref.can('manage_payments'))
-                  (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
-                    onPressed: () {
-                      if (phone) screenNavigator(context).pop();
-                      _openPayment(row, l10n);
-                    },
-                    icon: const Icon(Icons.payments_outlined, size: 18),
-                    label: Text(l10n.recordThePayment),
-                  ),
-                if (ref.can('manage_purchases'))
-                  OutlinedButton.icon(
+      builder: (d) => Consumer(
+        builder: (context, ref, _) {
+          // The notes change in place: show the list's latest copy.
+          final live = ref
+              .watch(purchaseListProvider)
+              .purchases
+              .where((p) => p.id == row.id)
+              .firstOrNull;
+          return _invoicePanel(live ?? row, d, l10n, phone: phone);
+        },
+      ),
+    );
+  }
+
+  Widget _invoicePanel(
+    PurchaseEntity row,
+    PurchaseDetail d,
+    AppLocalizations l10n, {
+    required bool phone,
+  }) {
+    return AppInvoicePanel(
+      party: row.supplierName,
+      reference: row.displayNumber,
+      status: PurchaseStatusPill(_status(row)),
+      dates: [
+        l10n.issuedOn(formatDate(row.createdAt)),
+        if (row.isPending && row.expectedDate != null)
+          l10n.expectedOn(formatDate(row.expectedDate!)),
+        // The optional reference typed in by the user, if any.
+        if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+          '${l10n.reference}: ${row.reference}',
+      ].join(' · '),
+      subtotal: row.subtotalHt,
+      vat: row.totalVat,
+      total: row.total,
+      paid: row.paid,
+      phone: phone,
+      lines: [
+        for (final l in d.lines)
+          AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitCost),
+      ],
+      onOpen: phone ? null : () => _openInvoice(row, l10n),
+      notes: row.notes,
+      onEditNotes: !row.isCancelled && ref.can('manage_purchases')
+          ? () => _editNotes(row, l10n)
+          : null,
+      // Phones keep them in the page's bottom area instead.
+      actions: phone && !isDesktopLayout(context)
+          ? const []
+          : row.status == 'cancelled'
+          ? const []
+          : [
+              if (row.isPending && ref.can('manage_purchases'))
+                FilledButton.icon(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _receive(row, l10n);
+                  },
+                  icon: const Icon(Icons.inventory_outlined, size: 18),
+                  label: Text(l10n.markAsReceived),
+                ),
+              if (!row.isFullyPaid &&
+                  row.status != 'cancelled' &&
+                  ref.can('manage_payments'))
+                (row.isPending ? OutlinedButton.icon : FilledButton.icon)(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _openPayment(row, l10n);
+                  },
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(l10n.recordThePayment),
+                ),
+              if (row.isEditable && ref.can('manage_purchases'))
+                OutlinedButton.icon(
                   onPressed: () {
                     if (phone) screenNavigator(context).pop();
                     _edit(row, l10n);
@@ -189,22 +229,30 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(l10n.edit),
                 ),
-                if (ref.can('cancel_purchases'))
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                    ),
-                    onPressed: () async {
-                      final done = await _cancel(row, l10n);
-                      if (done && phone && mounted) {
-                        screenNavigator(context).pop();
-                      }
-                    },
-                    icon: const Icon(Icons.block_outlined, size: 18),
-                    label: Text(l10n.cancelPurchase),
+              if (_canCorrect(row))
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _correct(row, l10n);
+                  },
+                  icon: const Icon(Icons.edit_document, size: 18),
+                  label: Text(l10n.correctAction),
+                ),
+              if (ref.can('cancel_purchases'))
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
                   ),
-              ],
-      ),
+                  onPressed: () async {
+                    final done = await _cancel(row, l10n);
+                    if (done && phone && mounted) {
+                      screenNavigator(context).pop();
+                    }
+                  },
+                  icon: const Icon(Icons.block_outlined, size: 18),
+                  label: Text(l10n.cancelPurchase),
+                ),
+            ],
     );
   }
 
@@ -272,6 +320,80 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     }
   }
 
+  /// Correct: admin and finance, on a received purchase with no payment.
+  bool _canCorrect(PurchaseEntity p) =>
+      p.isReceived && p.paid <= 0.009 && ref.can('cancel_purchases');
+
+  /// Cancels the purchase (reason required, its stock leaves again), then
+  /// opens New purchase with the same supplier, warehouse and lines.
+  Future<void> _correct(PurchaseEntity p, AppLocalizations l10n) async {
+    final number = p.displayNumber ?? p.supplierName;
+    final reason = await showCancelDialog(
+      context,
+      title: l10n.correctPurchaseTitle(number),
+      message: l10n.correctPurchaseMessage,
+      confirmLabel: l10n.correctAction,
+      keepLabel: l10n.keepPurchase,
+    );
+    if (reason == null || !mounted) return;
+
+    final detail = await ref
+        .read(purchaseRepositoryProvider)
+        .getPurchaseDetail(p.id);
+    if (!mounted) return;
+    final d = detail.fold((f) {
+      _showSnack(errorText(f.message, l10n), isError: true);
+      return null;
+    }, (d) => d);
+    if (d == null) return;
+
+    final error = await ref
+        .read(purchaseListProvider.notifier)
+        .cancel(p.id, reason);
+    if (!mounted) return;
+    if (error != null) {
+      _showSnack(errorText(error, l10n), isError: true);
+      return;
+    }
+    _showSnack(l10n.purchaseCancelled);
+
+    final oldNotes = (d.purchase.notes ?? '').trim();
+    await openScreen(
+      context,
+      '/purchases/new',
+      (_) => CreatePurchasePage(
+        prefill: PurchasePrefill(
+          supplierId: d.purchase.supplierId ?? p.supplierId,
+          warehouseId: d.purchase.warehouseId ?? p.warehouseId,
+          lines: d.lines,
+          correcting: number,
+          notes: [
+            l10n.correctsNote(number),
+            if (oldNotes.isNotEmpty) oldNotes,
+          ].join('\n'),
+        ),
+      ),
+      fullscreen: true,
+    );
+    if (mounted) ref.read(purchaseListProvider.notifier).load();
+  }
+
+  /// The notes are the one thing a received purchase still lets you change.
+  Future<void> _editNotes(PurchaseEntity p, AppLocalizations l10n) async {
+    final text = await showNotesDialog(context, initial: p.notes);
+    if (text == null || !mounted) return;
+    final result = await ref
+        .read(purchaseRepositoryProvider)
+        .updatePurchaseNotes(p.id, text.isEmpty ? null : text);
+    if (!mounted) return;
+    result.fold((f) => _showSnack(errorText(f.message, l10n), isError: true), (
+      _,
+    ) {
+      _showSnack(l10n.notesSaved);
+      ref.read(purchaseListProvider.notifier).load();
+    });
+  }
+
   /// Asks for the reason, then cancels the purchase (admin and finance only).
   Future<bool> _cancel(PurchaseEntity p, AppLocalizations l10n) async {
     final reason = await showCancelDialog(
@@ -283,8 +405,9 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
     );
     if (reason == null || !mounted) return false;
 
-    final error =
-        await ref.read(purchaseListProvider.notifier).cancel(p.id, reason);
+    final error = await ref
+        .read(purchaseListProvider.notifier)
+        .cancel(p.id, reason);
     if (!mounted) return false;
     if (error == null) {
       _showSnack(l10n.purchaseCancelled);
@@ -405,11 +528,23 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           icon: Icons.payments_outlined,
           onTap: () => _openPayment(p, l10n),
         ),
-      if (p.status != 'cancelled' && ref.can('manage_purchases'))
+      if (p.isEditable && ref.can('manage_purchases'))
         AppMenuAction(
           label: l10n.edit,
           icon: Icons.edit_outlined,
           onTap: () => _edit(p, l10n),
+        ),
+      if (_canCorrect(p))
+        AppMenuAction(
+          label: l10n.correctAction,
+          icon: Icons.edit_document,
+          onTap: () => _correct(p, l10n),
+        ),
+      if (!p.isCancelled && ref.can('manage_purchases'))
+        AppMenuAction(
+          label: l10n.editNotes,
+          icon: Icons.edit_note_outlined,
+          onTap: () => _editNotes(p, l10n),
         ),
       if (p.status != 'cancelled' && ref.can('cancel_purchases'))
         AppMenuAction(
@@ -502,7 +637,8 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                 phoneLeading: (p) =>
                     AppAvatar(p.supplierName, size: 38, square: true),
                 onRowTap: (p) => _open(p, l10n),
-                rowMenu: ref.can('manage_purchases') ||
+                rowMenu:
+                    ref.can('manage_purchases') ||
                         ref.can('manage_payments') ||
                         ref.can('cancel_purchases')
                     ? (p) => _rowMenu(p, l10n)

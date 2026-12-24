@@ -21,6 +21,9 @@ import '../../../../core/errors/error_text.dart';
 import '../../../../core/router/screen_routes.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/app_cancel_dialog.dart';
+import '../../../../shared/widgets/app_notes_dialog.dart';
+import '../../../../core/di/locale_provider.dart';
+import '../../../../core/utils/file_saver.dart';
 
 class SalesPage extends ConsumerStatefulWidget {
   const SalesPage({super.key, this.initialSelectedId});
@@ -61,7 +64,14 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       (_) => AppInvoicePage(
         title: row.displayNumber ?? l10n.sale,
         body: _invoice(row, l10n, phone: true),
-        primary: row.isCancelled || row.isFullyPaid || !ref.can('manage_payments')
+        primary: row.isCancelled
+            ? FilledButton.icon(
+                style: FilledButton.styleFrom(shape: shape),
+                onPressed: () => _downloadCreditNote(row, l10n),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+                label: Text(l10n.creditNotePdf),
+              )
+            : row.isFullyPaid || !ref.can('manage_payments')
             ? null
             : FilledButton(
                 style: FilledButton.styleFrom(shape: shape),
@@ -71,10 +81,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 },
                 child: Text(l10n.recordThePayment),
               ),
-        // Same outlined button with a pencil as the purchase page.
-        secondary: row.isCancelled || !ref.can('manage_sales')
-            ? null
-            : OutlinedButton.icon(
+        // A confirmed invoice has no Edit: admin and finance Correct it.
+        secondary: row.isEditable && ref.can('manage_sales')
+            ? OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 50),
                   shape: shape,
@@ -85,7 +94,21 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 },
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 label: Text(l10n.edit),
-              ),
+              )
+            : _canCorrect(row)
+            ? OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: shape,
+                ),
+                onPressed: () {
+                  nav.pop();
+                  _correct(row, l10n);
+                },
+                icon: const Icon(Icons.edit_document, size: 18),
+                label: Text(l10n.correctAction),
+              )
+            : null,
         tertiary: row.isCancelled || !ref.can('cancel_sales')
             ? null
             : TextButton.icon(
@@ -119,54 +142,84 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       load: (id) => ref.read(saleRepositoryProvider).getSaleDetail(id),
       errorMessage: (code) => errorText(code, l10n),
       retryLabel: l10n.retry,
-      builder: (d) => AppInvoicePanel(
-        party: row.customerName,
-        reference: row.displayNumber,
-        status: AppStatusPill(_status(row)),
-        cancelled: row.isCancelled,
-        notice: row.isCancelled
-            ? [
-                if ((row.creditNoteNumber ?? '').isNotEmpty)
-                  '${l10n.creditNote}: ${row.creditNoteNumber}',
-                if ((row.cancelReason ?? '').isNotEmpty)
-                  '${l10n.cancelReason}: ${row.cancelReason}',
-              ].join('\n')
-            : null,
-        dates: [
-          l10n.issuedOn(formatDate(row.createdAt)),
-          if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
-          // The optional reference typed in by the user, if any.
-          if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-            '${l10n.reference}: ${row.reference}',
-        ].join(' · '),
-        subtotal: row.subtotalHt,
-        vat: row.totalVat,
-        total: row.total,
-        paid: row.paid,
-        phone: phone,
-        onOpen: phone ? null : () => _openInvoice(row, l10n),
-        lines: [
-          for (final l in d.lines)
-            AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitPrice),
-        ],
-        // Phones keep them in the page's bottom area instead.
-        actions: phone && !isDesktopLayout(context)
-            ? const []
-            : row.isCancelled
-            ? const []
-            : [
-                if (!row.isFullyPaid && ref.can('manage_payments'))
-                  FilledButton.icon(
-                    onPressed: () {
-                      // The web invoice page closes first, as the phone's does.
-                      if (phone) screenNavigator(context).pop();
-                      _openPayment(row, l10n);
-                    },
-                    icon: const Icon(Icons.payments_outlined, size: 18),
-                    label: Text(l10n.recordThePayment),
-                  ),
-                if (ref.can('manage_sales'))
-                  OutlinedButton.icon(
+      builder: (d) => Consumer(
+        builder: (context, ref, _) {
+          // The notes change in place: show the list's latest copy.
+          final live = ref
+              .watch(saleListProvider)
+              .sales
+              .where((s) => s.id == row.id)
+              .firstOrNull;
+          return _invoicePanel(live ?? row, d, l10n, phone: phone);
+        },
+      ),
+    );
+  }
+
+  Widget _invoicePanel(
+    SaleEntity row,
+    SaleDetail d,
+    AppLocalizations l10n, {
+    required bool phone,
+  }) {
+    return AppInvoicePanel(
+      party: row.customerName,
+      reference: row.displayNumber,
+      status: AppStatusPill(_status(row)),
+      cancelled: row.isCancelled,
+      notice: row.isCancelled
+          ? [
+              if ((row.creditNoteNumber ?? '').isNotEmpty)
+                '${l10n.creditNote}: ${row.creditNoteNumber}',
+              if ((row.cancelReason ?? '').isNotEmpty)
+                '${l10n.cancelReason}: ${row.cancelReason}',
+            ].join('\n')
+          : null,
+      dates: [
+        l10n.issuedOn(formatDate(row.createdAt)),
+        if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
+        // The optional reference typed in by the user, if any.
+        if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
+          '${l10n.reference}: ${row.reference}',
+      ].join(' · '),
+      subtotal: row.subtotalHt,
+      vat: row.totalVat,
+      total: row.total,
+      paid: row.paid,
+      phone: phone,
+      onOpen: phone ? null : () => _openInvoice(row, l10n),
+      notes: row.notes,
+      onEditNotes: !row.isCancelled && ref.can('manage_sales')
+          ? () => _editNotes(row, l10n)
+          : null,
+      lines: [
+        for (final l in d.lines)
+          AppInvoiceLine(l.productName, l.quantity, l.quantity * l.unitPrice),
+      ],
+      // Phones keep them in the page's bottom area instead.
+      actions: phone && !isDesktopLayout(context)
+          ? const []
+          : row.isCancelled
+          ? [
+              FilledButton.icon(
+                onPressed: () => _downloadCreditNote(row, l10n),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(l10n.creditNotePdf),
+              ),
+            ]
+          : [
+              if (!row.isFullyPaid && ref.can('manage_payments'))
+                FilledButton.icon(
+                  onPressed: () {
+                    // The web invoice page closes first, as the phone's does.
+                    if (phone) screenNavigator(context).pop();
+                    _openPayment(row, l10n);
+                  },
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: Text(l10n.recordThePayment),
+                ),
+              if (row.isEditable && ref.can('manage_sales'))
+                OutlinedButton.icon(
                   onPressed: () {
                     if (phone) screenNavigator(context).pop();
                     _edit(row, l10n);
@@ -174,22 +227,30 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                   icon: const Icon(Icons.edit_outlined, size: 18),
                   label: Text(l10n.edit),
                 ),
-                if (ref.can('cancel_sales'))
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                    ),
-                    onPressed: () async {
-                      final done = await _cancel(row, l10n);
-                      if (done && phone && mounted) {
-                        screenNavigator(context).pop();
-                      }
-                    },
-                    icon: const Icon(Icons.block_outlined, size: 18),
-                    label: Text(l10n.cancelSale),
+              if (_canCorrect(row))
+                OutlinedButton.icon(
+                  onPressed: () {
+                    if (phone) screenNavigator(context).pop();
+                    _correct(row, l10n);
+                  },
+                  icon: const Icon(Icons.edit_document, size: 18),
+                  label: Text(l10n.correctAction),
+                ),
+              if (ref.can('cancel_sales'))
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
                   ),
-              ],
-      ),
+                  onPressed: () async {
+                    final done = await _cancel(row, l10n);
+                    if (done && phone && mounted) {
+                      screenNavigator(context).pop();
+                    }
+                  },
+                  icon: const Icon(Icons.block_outlined, size: 18),
+                  label: Text(l10n.cancelSale),
+                ),
+            ],
     );
   }
 
@@ -245,6 +306,106 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     }
   }
 
+  /// Correct: admin and finance, on a confirmed invoice with no payment
+  /// (one with payments can't be cancelled).
+  bool _canCorrect(SaleEntity s) =>
+      s.isConfirmed && s.paid <= 0.009 && ref.can('cancel_sales');
+
+  /// Cancels the invoice (reason required, credit note, stock back), then
+  /// opens New sale with the same customer, warehouse and lines, to fix and
+  /// confirm under the next FAC number.
+  Future<void> _correct(SaleEntity s, AppLocalizations l10n) async {
+    final number = s.displayNumber ?? s.customerName;
+    final reason = await showCancelDialog(
+      context,
+      title: l10n.correctSaleTitle(number),
+      message: l10n.correctSaleMessage,
+      confirmLabel: l10n.correctAction,
+      keepLabel: l10n.keepSale,
+    );
+    if (reason == null || !mounted) return;
+
+    // The lines first: if they can't be read, nothing is cancelled.
+    final detail = await ref.read(saleRepositoryProvider).getSaleDetail(s.id);
+    if (!mounted) return;
+    final d = detail.fold((f) {
+      _showSnack(errorText(f.message, l10n), isError: true);
+      return null;
+    }, (d) => d);
+    if (d == null) return;
+
+    final (error, creditNote) = await ref
+        .read(saleListProvider.notifier)
+        .cancel(s.id, reason);
+    if (!mounted) return;
+    if (error != null) {
+      _showSnack(errorText(error, l10n), isError: true);
+      return;
+    }
+    _showSnack(l10n.saleCancelled(creditNote ?? ''));
+
+    final oldNotes = (d.sale.notes ?? '').trim();
+    await openScreen(
+      context,
+      '/sales/new',
+      (_) => CreateSalePage(
+        prefill: SalePrefill(
+          customerId: d.sale.customerId ?? s.customerId,
+          warehouseId: d.sale.warehouseId ?? s.warehouseId,
+          lines: d.lines,
+          correcting: number,
+          creditNote: creditNote ?? '',
+          notes: [
+            l10n.correctsNote(number),
+            if (oldNotes.isNotEmpty) oldNotes,
+          ].join('\n'),
+        ),
+      ),
+      fullscreen: true,
+    );
+    if (mounted) ref.read(saleListProvider.notifier).load();
+  }
+
+  /// The notes are the one thing a confirmed invoice still lets you change.
+  Future<void> _editNotes(SaleEntity s, AppLocalizations l10n) async {
+    final text = await showNotesDialog(context, initial: s.notes);
+    if (text == null || !mounted) return;
+    final result = await ref
+        .read(saleRepositoryProvider)
+        .updateSaleNotes(s.id, text.isEmpty ? null : text);
+    if (!mounted) return;
+    result.fold((f) => _showSnack(errorText(f.message, l10n), isError: true), (
+      _,
+    ) {
+      _showSnack(l10n.notesSaved);
+      ref.read(saleListProvider.notifier).load();
+    });
+  }
+
+  /// The credit note (AV-…) of a cancelled sale, as a PDF.
+  Future<void> _downloadCreditNote(SaleEntity s, AppLocalizations l10n) async {
+    AppSnack.show(context, l10n.creditNotePreparing);
+    try {
+      final bytes = await ref
+          .read(saleRepositoryProvider)
+          .remote
+          .downloadCreditNote(
+            s.id,
+            lang: ref.read(localeProvider).languageCode,
+          );
+      if (bytes.isEmpty) throw StateError('empty credit note');
+      await saveAndOpenFile(
+        bytes,
+        '${s.creditNoteNumber ?? 'credit-note'}.pdf',
+        'application/pdf',
+      );
+      if (mounted) AppSnack.success(context, l10n.creditNoteReady);
+    } catch (e) {
+      debugPrint('[credit note] failed: $e');
+      if (mounted) AppSnack.error(context, l10n.creditNoteFailed);
+    }
+  }
+
   /// Asks for the reason, then cancels the sale (admin and finance only).
   /// Returns whether the sale was cancelled.
   Future<bool> _cancel(SaleEntity s, AppLocalizations l10n) async {
@@ -257,8 +418,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
     );
     if (reason == null || !mounted) return false;
 
-    final (error, creditNote) =
-        await ref.read(saleListProvider.notifier).cancel(s.id, reason);
+    final (error, creditNote) = await ref
+        .read(saleListProvider.notifier)
+        .cancel(s.id, reason);
     if (!mounted) return false;
     if (error == null) {
       _showSnack(l10n.saleCancelled(creditNote ?? ''));
@@ -388,11 +550,29 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           icon: Icons.payments_outlined,
           onTap: () => _openPayment(s, l10n),
         ),
-      if (!s.isCancelled && ref.can('manage_sales'))
+      if (s.isEditable && ref.can('manage_sales'))
         AppMenuAction(
           label: l10n.edit,
           icon: Icons.edit_outlined,
           onTap: () => _edit(s, l10n),
+        ),
+      if (_canCorrect(s))
+        AppMenuAction(
+          label: l10n.correctAction,
+          icon: Icons.edit_document,
+          onTap: () => _correct(s, l10n),
+        ),
+      if (!s.isCancelled && ref.can('manage_sales'))
+        AppMenuAction(
+          label: l10n.editNotes,
+          icon: Icons.edit_note_outlined,
+          onTap: () => _editNotes(s, l10n),
+        ),
+      if (s.isCancelled)
+        AppMenuAction(
+          label: l10n.creditNotePdf,
+          icon: Icons.picture_as_pdf_outlined,
+          onTap: () => _downloadCreditNote(s, l10n),
         ),
       if (!s.isCancelled && ref.can('cancel_sales'))
         AppMenuAction(
@@ -501,11 +681,8 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                 phoneLeading: (s) =>
                     AppAvatar(s.customerName, size: 48, square: true),
                 onRowTap: (s) => _open(s, l10n),
-                rowMenu: ref.can('manage_sales') ||
-                        ref.can('manage_payments') ||
-                        ref.can('cancel_sales')
-                    ? (s) => _rowMenu(s, l10n)
-                    : null,
+                // Every role that sees sales can download a credit note.
+                rowMenu: (s) => _rowMenu(s, l10n),
                 searchText: (s) => '${s.customerName} ${s.displayNumber ?? ''}',
                 searchHint: l10n.searchSales,
                 tabs: AppTableFilter(
@@ -530,10 +707,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
                       l10n.paid,
                       (s) => _status(s) == AppStatus.paid,
                     ),
-                    AppFilterOption(
-                      l10n.cancelled,
-                      (s) => s.isCancelled,
-                    ),
+                    AppFilterOption(l10n.cancelled, (s) => s.isCancelled),
                   ],
                 ),
                 summary: [

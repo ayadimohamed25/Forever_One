@@ -45,6 +45,11 @@ class AppInvoicePanel extends StatelessWidget {
   /// Web side panel: opens the invoice as a full page from its number.
   final VoidCallback? onOpen;
 
+  /// The document's notes: the only thing a confirmed invoice or a received
+  /// purchase still lets you change, through [onEditNotes] (null: read-only).
+  final String? notes;
+  final VoidCallback? onEditNotes;
+
   const AppInvoicePanel({
     super.key,
     required this.party,
@@ -61,7 +66,28 @@ class AppInvoicePanel extends StatelessWidget {
     this.cancelled = false,
     this.phone = false,
     this.onOpen,
+    this.notes,
+    this.onEditNotes,
   });
+
+  bool get _hasNotes => (notes ?? '').trim().isNotEmpty;
+  bool get _showNotes => _hasNotes || onEditNotes != null;
+
+  Widget _notesText(AppLocalizations l10n, {double size = 15}) => Text(
+    _hasNotes ? notes!.trim() : l10n.noNotes,
+    style: AppTheme.font(
+      size: size,
+      color: _hasNotes ? AppColors.textPrimary : AppColors.textSecondary,
+    ),
+  );
+
+  Widget? _notesButton(AppLocalizations l10n) => onEditNotes == null
+      ? null
+      : TextButton.icon(
+          onPressed: onEditNotes,
+          icon: const Icon(Icons.edit_note_outlined, size: 20),
+          label: Text(l10n.editNotes),
+        );
 
   double get _left => cancelled || total - paid <= 0.009 ? 0.0 : total - paid;
 
@@ -248,6 +274,23 @@ class AppInvoicePanel extends StatelessWidget {
         const Divider(height: 20),
         sum(l10n.colBalance, formatDT(left), strong: true),
       ]),
+      if (_showNotes)
+        card([
+          // The label sits on the button's centre line, not above it.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.notes.toUpperCase(),
+                  style: AppTheme.labelSm.copyWith(fontSize: 13),
+                ),
+              ),
+              ?_notesButton(l10n),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _notesText(l10n, size: 16),
+        ]),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -367,6 +410,12 @@ class AppInvoicePanel extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       ..._totalRows(l10n),
+      if (_showNotes)
+        AppPanelSection(
+          title: l10n.notes,
+          trailing: _notesButton(l10n),
+          child: _notesText(l10n, size: 14),
+        ),
       if (actions.isNotEmpty) ...[const SizedBox(height: 18), _actionRow()],
     ],
   );
@@ -393,6 +442,7 @@ class AppInvoicePanel extends StatelessWidget {
               dates,
               style: AppTheme.font(size: 14, color: AppColors.textSecondary),
             ),
+            if (notice != null) ...[const SizedBox(height: 12), _notice()],
           ],
         ),
       ),
@@ -445,6 +495,17 @@ class AppInvoicePanel extends StatelessWidget {
           ],
         ),
       ),
+      if (_showNotes) ...[
+        const SizedBox(height: 20),
+        WebCard(
+          title: l10n.notes,
+          trailing: _notesButton(l10n),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _notesText(l10n, size: 14),
+          ),
+        ),
+      ],
     ];
     final side = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

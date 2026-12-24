@@ -12,22 +12,28 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   PurchaseRepositoryImpl(this.remote);
 
   List<Map<String, dynamic>> _lineJson(List<PurchaseLineEntity> lines) => lines
-      .map((l) => {
-    'product_id': l.productId,
-    'quantity': l.quantity,
-    'unit_cost': l.unitCost,
-    'vat_rate': l.vatRate,
-  })
+      .map(
+        (l) => {
+          'product_id': l.productId,
+          'quantity': l.quantity,
+          'unit_cost': l.unitCost,
+          'vat_rate': l.vatRate,
+        },
+      )
       .toList();
 
   @override
-  Future<Either<Failure, List<PurchaseEntity>>> getPurchases({String? search}) async {
+  Future<Either<Failure, List<PurchaseEntity>>> getPurchases({
+    String? search,
+  }) async {
     try {
       final data = await remote.getPurchases(search: search);
-      return Right(data
-          .whereType<Map>()
-          .map((j) => PurchaseModel.fromJson(Map<String, dynamic>.from(j)))
-          .toList());
+      return Right(
+        data
+            .whereType<Map>()
+            .map((j) => PurchaseModel.fromJson(Map<String, dynamic>.from(j)))
+            .toList(),
+      );
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'LOAD_FAILED')));
     }
@@ -37,17 +43,20 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
   Future<Either<Failure, PurchaseDetail>> getPurchaseDetail(String id) async {
     try {
       final data = await remote.getPurchaseDetail(id);
-      final purchase =
-      PurchaseModel.fromJson(Map<String, dynamic>.from(data['purchase']));
+      final purchase = PurchaseModel.fromJson(
+        Map<String, dynamic>.from(data['purchase']),
+      );
       final lines = ((data['lines'] ?? []) as List)
           .whereType<Map>()
-          .map((l) => PurchaseLineEntity(
-        productId: '${l['product_id']}',
-        productName: '${l['product_name'] ?? ''}',
-        quantity: int.tryParse('${l['quantity'] ?? 0}') ?? 0,
-        unitCost: double.tryParse('${l['unit_cost'] ?? 0}') ?? 0,
-        vatRate: double.tryParse('${l['vat_rate'] ?? 0}') ?? 0,
-      ))
+          .map(
+            (l) => PurchaseLineEntity(
+              productId: '${l['product_id']}',
+              productName: '${l['product_name'] ?? ''}',
+              quantity: int.tryParse('${l['quantity'] ?? 0}') ?? 0,
+              unitCost: double.tryParse('${l['unit_cost'] ?? 0}') ?? 0,
+              vatRate: double.tryParse('${l['vat_rate'] ?? 0}') ?? 0,
+            ),
+          )
           .toList();
       return Right((purchase: purchase, lines: lines));
     } on DioException catch (e) {
@@ -75,10 +84,10 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       });
 
       return Right((
-      subtotalHt: double.tryParse('${data['subtotal_ht'] ?? 0}') ?? 0,
-      totalVat: double.tryParse('${data['total_vat'] ?? 0}') ?? 0,
-      total: double.tryParse('${data['total'] ?? 0}') ?? 0,
-      number: data['number']?.toString(),
+        subtotalHt: double.tryParse('${data['subtotal_ht'] ?? 0}') ?? 0,
+        totalVat: double.tryParse('${data['total_vat'] ?? 0}') ?? 0,
+        total: double.tryParse('${data['total'] ?? 0}') ?? 0,
+        number: data['number']?.toString(),
       ));
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'SAVE_FAILED')));
@@ -119,6 +128,19 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       return const Right(null);
     } on DioException catch (e) {
       return Left(ServerFailure(_err(e, 'CANCEL_FAILED')));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updatePurchaseNotes(
+    String id,
+    String? notes,
+  ) async {
+    try {
+      await remote.updateNotes(id, notes);
+      return const Right(null);
+    } on DioException catch (e) {
+      return Left(ServerFailure(_err(e, 'SAVE_FAILED')));
     }
   }
 

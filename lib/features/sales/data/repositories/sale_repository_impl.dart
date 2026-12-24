@@ -124,6 +124,19 @@ class SaleRepositoryImpl implements SaleRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, void>> updateSaleNotes(
+    String id,
+    String? notes,
+  ) async {
+    try {
+      await remote.updateNotes(id, notes);
+      return const Right(null);
+    } on DioException catch (e) {
+      return Left(ServerFailure(_err(e, 'SAVE_FAILED')));
+    }
+  }
+
   String _err(DioException e, String fallback) {
     return e.response?.data is Map
         ? (e.response?.data['error'] ?? fallback)

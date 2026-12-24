@@ -37,6 +37,12 @@ class PurchaseEntity {
   bool get isFullyPaid => balance <= 0.009;
   bool get isReceived => status == 'received';
   bool get isPending => status == 'draft';
+  bool get isCancelled => status == 'cancelled';
+
+  /// Only a purchase still waiting for delivery changes. A received one is
+  /// locked (its stock came in): it is fixed with Correct; only its notes
+  /// change.
+  bool get isEditable => isPending;
 
   /// True when the goods arrived after the date the supplier promised.
   bool? get wasLate {
@@ -49,13 +55,14 @@ class PurchaseEntity {
     if (expectedDate == null || isReceived) return null;
     final today = DateTime.now();
     final e = expectedDate!;
-    return DateTime(e.year, e.month, e.day)
-        .difference(DateTime(today.year, today.month, today.day))
-        .inDays;
+    return DateTime(
+      e.year,
+      e.month,
+      e.day,
+    ).difference(DateTime(today.year, today.month, today.day)).inDays;
   }
 
   /// The invoice / order number given by the backend (FAC-2026-0072,
   /// BC-2026-0012); the typed reference only for very old rows.
-  String? get displayNumber =>
-      (number ?? '').isNotEmpty ? number : reference;
+  String? get displayNumber => (number ?? '').isNotEmpty ? number : reference;
 }

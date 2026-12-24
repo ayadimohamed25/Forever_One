@@ -29,6 +29,10 @@ abstract class SaleRepository {
     String? notes,
     required List<SaleLineEntity> lines,
   });
+
+  /// The only change a confirmed sale accepts: its notes.
+  Future<Either<Failure, void>> updateSaleNotes(String id, String? notes);
+
   /// Cancels a confirmed sale; the value is its credit note number.
   Future<Either<Failure, String>> cancelSale(String id, String reason);
 }

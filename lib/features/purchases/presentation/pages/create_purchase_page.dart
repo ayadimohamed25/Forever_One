@@ -17,18 +17,44 @@ import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../../../../shared/widgets/unsaved_changes.dart';
+import '../../../../shared/widgets/app_notes_dialog.dart';
+
+/// What Correct hands to New purchase: the cancelled purchase's supplier,
+/// warehouse and lines, to fix and confirm as a new order.
+class PurchasePrefill {
+  final String? supplierId;
+  final String? warehouseId;
+  final String? notes;
+  final List<PurchaseLineEntity> lines;
+
+  /// The cancelled order (BC-…).
+  final String correcting;
+
+  const PurchasePrefill({
+    required this.supplierId,
+    required this.warehouseId,
+    required this.lines,
+    required this.correcting,
+    this.notes,
+  });
+}
 
 class CreatePurchasePage extends ConsumerStatefulWidget {
-  /// When set, the page edits that purchase instead of creating a new one.
+  /// When set, the page edits that purchase instead of creating a new one
+  /// (only while it waits for delivery: a received one is locked).
   final String? existingPurchaseId;
 
-  const CreatePurchasePage({super.key, this.existingPurchaseId});
+  /// Set by Correct: a new purchase that starts as a copy of the cancelled one.
+  final PurchasePrefill? prefill;
+
+  const CreatePurchasePage({super.key, this.existingPurchaseId, this.prefill});
 
   @override
   ConsumerState<CreatePurchasePage> createState() => _CreatePurchasePageState();
 }
 
-class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with UnsavedChanges<CreatePurchasePage> {
+class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage>
+    with UnsavedChanges<CreatePurchasePage> {
   String? supplierId;
   String? warehouseId;
   String status = 'received';
@@ -79,6 +105,14 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with Un
       }
     });
     markClean();
+    // After markClean: leaving a correction unconfirmed asks first.
+    final p = widget.prefill;
+    if (p != null) {
+      supplierId = p.supplierId;
+      warehouseId = p.warehouseId;
+      notesController.text = p.notes ?? '';
+      lines.addAll(p.lines);
+    }
   }
 
   @override
@@ -249,8 +283,17 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with Un
     }
 
     final desktop = isDesktopLayout(context);
+    final banner = widget.prefill == null
+        ? null
+        : AppCorrectionBanner(
+            l10n.correctingPurchaseBanner(widget.prefill!.correcting),
+          );
     final topBar = AppDetailTopBar(
-      title: isEditing ? l10n.editPurchase : l10n.newPurchase,
+      title: isEditing
+          ? l10n.editPurchase
+          : widget.prefill != null
+          ? l10n.correctPurchaseTopTitle
+          : l10n.newPurchase,
       close: !isEditing,
     );
     final supplierRow = AppValueRow(
@@ -304,6 +347,7 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with Un
         appBar: topBar,
         body: WebPage(
           main: [
+            ?banner,
             WebCard(
               title: l10n.purchaseDetails,
               child: Column(
@@ -492,7 +536,12 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage> with Un
                 24,
               ),
               children: [
-                AppSectionLabel(l10n.invoiceDetails, first: true),
+                if (banner != null) ...[
+                  const SizedBox(height: 8),
+                  banner,
+                  const SizedBox(height: 4),
+                ],
+                AppSectionLabel(l10n.invoiceDetails, first: banner == null),
                 AppFormCard(
                   children: [
                     supplierRow,

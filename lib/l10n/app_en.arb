@@ -845,4 +845,28 @@
   "noAccessBody": "Your role doesn't include this page. If you need it, ask an administrator.",
   "backToHome": "Back to Home",
   "tabMovements": "Movements"
+  ,"correctAction": "Correct"
+  ,"correctSaleTitle": "Correct {number}?"
+  ,"@correctSaleTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"correctSaleMessage": "A confirmed invoice can't be changed. Correct cancels it (credit note, stock comes back) and opens a new sale with the same lines. Fix them and confirm: the new invoice gets the next number."
+  ,"correctPurchaseTitle": "Correct {number}?"
+  ,"@correctPurchaseTitle": {"placeholders": {"number": {"type": "String"}}}
+  ,"correctPurchaseMessage": "A received purchase can't be changed. Correct cancels it (its stock leaves again) and opens a new purchase with the same lines. Fix them and confirm: the new order gets the next number."
+  ,"correctingSaleBanner": "{number} is cancelled (credit note {creditNote}). Fix the lines below and confirm the new invoice."
+  ,"@correctingSaleBanner": {"placeholders": {"number": {"type": "String"}, "creditNote": {"type": "String"}}}
+  ,"correctingPurchaseBanner": "{number} is cancelled. Fix the lines below and confirm the new purchase."
+  ,"@correctingPurchaseBanner": {"placeholders": {"number": {"type": "String"}}}
+  ,"correctsNote": "Corrects {number}"
+  ,"@correctsNote": {"placeholders": {"number": {"type": "String"}}}
+  ,"correctSaleTopTitle": "Corrected sale"
+  ,"correctPurchaseTopTitle": "Corrected purchase"
+  ,"editNotes": "Edit notes"
+  ,"noNotes": "No notes"
+  ,"notesSaved": "Notes saved"
+  ,"creditNotePdf": "Credit note (PDF)"
+  ,"creditNotePreparing": "Preparing the credit note…"
+  ,"creditNoteReady": "Credit note ready"
+  ,"creditNoteFailed": "The credit note couldn't be downloaded. Try again."
+  ,"saleLocked": "A confirmed invoice can't be changed. Use Correct to cancel it and issue a new one."
+  ,"purchaseLocked": "A received purchase can't be changed. Use Correct to cancel it and enter a new one."
 }

@@ -427,6 +427,17 @@ final _shots = <_Shot>[
       await _tap(t, _label('Restaurant Le Golfe'));
     },
   ),
+  // ── v1.3: a confirmed sale is locked (Correct, no Edit); a cancelled one
+  // has its credit note PDF; a received purchase is locked, a pending one
+  // keeps Edit. Numbers from the demo seed.
+  _Shot('04c_sale_confirmed_locked', '/sales',
+      then: (t) => _tap(t, _label('FAC-2026-0067'))),
+  _Shot('04d_sale_cancelled_credit_note', '/sales',
+      then: (t) => _tap(t, _label('FAC-2026-0068'))),
+  _Shot('18d_purchase_received_locked', '/purchases',
+      then: (t) => _tap(t, _label('BC-2026-0011'))),
+  _Shot('18e_purchase_pending_editable', '/purchases',
+      then: (t) => _tap(t, _label('BC-2026-0009'))),
   _Shot('19b_supplier_panel', '/suppliers',
       then: (t) => _tap(t, _label('SOTUPRODIS Sfax'))),
   _Shot(

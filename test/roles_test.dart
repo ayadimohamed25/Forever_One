@@ -355,6 +355,141 @@ void main() {
     });
   });
 
+  group('Confirmed sales are locked; Correct reissues them (v1.3)', () {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final sale =
+        '{"id":"s1","customer_id":"c1","warehouse_id":"w1","customer_name":"Café Majestic","number":"FAC-2026-0071","subtotal_ht":"20","total_vat":"3.8","total":"23.8","paid":"0","status":"confirmed","notes":"Livrer le matin","due_date":"2099-01-01","created_at":"$today 10:00:00"}';
+    final data = {
+      '/sales': '[$sale,'
+          '{"id":"s2","customer_id":"c2","customer_name":"Snack Chez Ali","number":"FAC-2026-0072","subtotal_ht":"420","total_vat":"80","total":"500","paid":"0","status":"cancelled","credit_note_number":"AV-2026-0001","cancel_reason":"Doublon","due_date":"2099-01-01","created_at":"$today 09:00:00"}'
+          ']',
+      '/sales/show': '{"sale":$sale,"lines":[{"product_id":"p1","product_name":"Huile","quantity":"2","unit_price":"10","vat_rate":"19"}]}',
+      '/sales/cancel': '{"status":"cancelled","credit_note_number":"AV-2026-0002"}',
+      '/sales/notes': '{"status":"updated"}',
+      '/warehouses': '[{"id":"w1","name":"Dépôt Principal","is_active":1}]',
+      '/customers': '[{"id":"c1","name":"Café Majestic"}]',
+      '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"19","is_active":1,"current_stock":50}]',
+    };
+
+    for (final size in const [Size(412, 1400), Size(1920, 1000)]) {
+      testWidgets('sales rep: a confirmed sale has no Edit and no Correct, only Edit notes (${size.width.toInt()} px)',
+          (tester) async {
+        await _open(tester, salesRep, '/sales', lists: data, size: size);
+        await tester.tap(find.text('Café Majestic'));
+        await _settle(tester);
+        expect(find.text('Edit'), findsNothing);
+        expect(find.text('Correct'), findsNothing);
+        expect(find.text('Edit notes'), findsOneWidget);
+        expect(find.text('Livrer le matin'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the row menu has no Edit either', (tester) async {
+      await _open(tester, admin, '/sales', lists: data, size: const Size(1440, 900));
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await _settle(tester);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Correct'), findsOneWidget);
+    });
+
+    testWidgets('the notes still change', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(412, 1400));
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      _sent.clear();
+      await tester.tap(find.text('Edit notes'));
+      await _settle(tester);
+      await tester.enterText(
+          find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'Livrer avant 9 h');
+      await tester.tap(find.text('Save'));
+      await _settle(tester);
+      final call = _sent.where((r) => r.path.endsWith('/sales/notes')).single;
+      expect(call.data, {'id': 's1', 'notes': 'Livrer avant 9 h'});
+      expect(_sent.where((r) => r.path.endsWith('/sales/update')), isEmpty);
+    });
+
+    testWidgets('admin Corrects: reason, cancel, then New sale with the same lines',
+        (tester) async {
+      await _open(tester, admin, '/sales', lists: data, size: const Size(412, 1400));
+      await tester.tap(find.text('Café Majestic'));
+      await _settle(tester);
+      expect(find.text('Edit'), findsNothing);
+      _sent.clear();
+      await tester.tap(find.text('Correct'));
+      await _settle(tester);
+      final confirm = find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Correct'));
+      await tester.tap(confirm);
+      await _settle(tester);
+      expect(_sent.where((r) => r.path.endsWith('/sales/cancel')), isEmpty,
+          reason: 'no reason, nothing is cancelled');
+      await tester.enterText(
+          find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'Mauvaise quantité');
+      await tester.tap(confirm);
+      await _settle(tester);
+      final call = _sent.where((r) => r.path.endsWith('/sales/cancel')).single;
+      expect(call.data, {'id': 's1', 'reason': 'Mauvaise quantité'});
+      expect(_sent.where((r) => r.path.endsWith('/sales/update')), isEmpty);
+      // New sale, pre-filled.
+      expect(find.text('Corrected sale'), findsOneWidget);
+      expect(find.textContaining('FAC-2026-0071 is cancelled (credit note AV-2026-0002)'), findsOneWidget);
+      expect(find.text('Café Majestic'), findsOneWidget);
+      expect(find.text('Huile'), findsOneWidget);
+      expect(find.text('Confirm sale'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a cancelled sale offers its credit note PDF', (tester) async {
+      await _open(tester, salesRep, '/sales', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.text('FAC-2026-0072'));
+      await _settle(tester);
+      expect(find.textContaining('AV-2026-0001'), findsOneWidget);
+      _sent.clear();
+      await tester.tap(find.text('Credit note (PDF)'));
+      await _settle(tester);
+      final call = _sent.where((r) => r.path.endsWith('/sales/credit-note')).single;
+      expect(call.queryParameters, {'id': 's2', 'lang': 'en'});
+      expect(find.text('Edit notes'), findsNothing);
+    });
+  });
+
+  group('Received purchases are locked too (v1.3)', () {
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final data = {
+      '/purchases': '['
+          '{"id":"p1","supplier_id":"f1","warehouse_id":"w1","supplier_name":"Sotupa","number":"BC-2026-0010","subtotal_ht":"100","total_vat":"19","total":"119","paid":"0","status":"received","created_at":"$today 10:00:00"},'
+          '{"id":"p2","supplier_id":"f2","warehouse_id":"w1","supplier_name":"Délice Danone","number":"BC-2026-0011","subtotal_ht":"50","total_vat":"9.5","total":"59.5","paid":"0","status":"draft","created_at":"$today 09:00:00"}'
+          ']',
+      '/purchases/show': '{"purchase":{},"lines":[]}',
+    };
+
+    testWidgets('a received purchase has Correct, not Edit; a pending one keeps Edit',
+        (tester) async {
+      await _open(tester, admin, '/purchases', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.text('Sotupa'));
+      await _settle(tester);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Correct'), findsOneWidget);
+      expect(find.text('Edit notes'), findsOneWidget);
+      await tester.tap(find.text('Délice Danone'));
+      await _settle(tester);
+      expect(find.text('Edit'), findsOneWidget);
+      expect(find.text('Correct'), findsNothing);
+    });
+
+    testWidgets('the stock manager cannot Correct (no cancel right)', (tester) async {
+      await _open(tester, stockManager, '/purchases', lists: data, size: const Size(1920, 1000));
+      await tester.tap(find.text('Sotupa'));
+      await _settle(tester);
+      expect(find.text('Edit'), findsNothing);
+      expect(find.text('Correct'), findsNothing);
+      expect(find.text('Edit notes'), findsOneWidget);
+    });
+  });
+
   group('Follow-ups cards', () {
     final data = {
       '/predictions/customers': '['

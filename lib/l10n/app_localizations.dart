@@ -4459,6 +4459,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Movements'**
   String get tabMovements;
+
+  /// No description provided for @correctAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get correctAction;
+
+  /// No description provided for @correctSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct {number}?'**
+  String correctSaleTitle(String number);
+
+  /// No description provided for @correctSaleMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A confirmed invoice can\'t be changed. Correct cancels it (credit note, stock comes back) and opens a new sale with the same lines. Fix them and confirm: the new invoice gets the next number.'**
+  String get correctSaleMessage;
+
+  /// No description provided for @correctPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct {number}?'**
+  String correctPurchaseTitle(String number);
+
+  /// No description provided for @correctPurchaseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A received purchase can\'t be changed. Correct cancels it (its stock leaves again) and opens a new purchase with the same lines. Fix them and confirm: the new order gets the next number.'**
+  String get correctPurchaseMessage;
+
+  /// No description provided for @correctingSaleBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} is cancelled (credit note {creditNote}). Fix the lines below and confirm the new invoice.'**
+  String correctingSaleBanner(String number, String creditNote);
+
+  /// No description provided for @correctingPurchaseBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'{number} is cancelled. Fix the lines below and confirm the new purchase.'**
+  String correctingPurchaseBanner(String number);
+
+  /// No description provided for @correctsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrects {number}'**
+  String correctsNote(String number);
+
+  /// No description provided for @correctSaleTopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected sale'**
+  String get correctSaleTopTitle;
+
+  /// No description provided for @correctPurchaseTopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Corrected purchase'**
+  String get correctPurchaseTopTitle;
+
+  /// No description provided for @editNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit notes'**
+  String get editNotes;
+
+  /// No description provided for @noNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes'**
+  String get noNotes;
+
+  /// No description provided for @notesSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes saved'**
+  String get notesSaved;
+
+  /// No description provided for @creditNotePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note (PDF)'**
+  String get creditNotePdf;
+
+  /// No description provided for @creditNotePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the credit note…'**
+  String get creditNotePreparing;
+
+  /// No description provided for @creditNoteReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit note ready'**
+  String get creditNoteReady;
+
+  /// No description provided for @creditNoteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The credit note couldn\'t be downloaded. Try again.'**
+  String get creditNoteFailed;
+
+  /// No description provided for @saleLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A confirmed invoice can\'t be changed. Use Correct to cancel it and issue a new one.'**
+  String get saleLocked;
+
+  /// No description provided for @purchaseLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'A received purchase can\'t be changed. Use Correct to cancel it and enter a new one.'**
+  String get purchaseLocked;
 }
 
 class _AppLocalizationsDelegate

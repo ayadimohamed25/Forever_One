@@ -3,10 +3,15 @@ import '../../../../core/errors/failures.dart';
 import '../entities/purchase_entity.dart';
 import '../entities/purchase_line_entity.dart';
 
-typedef PurchaseTotals = ({double subtotalHt, double totalVat, double total, String? number});
+typedef PurchaseTotals = ({
+  double subtotalHt,
+  double totalVat,
+  double total,
+  String? number,
+});
 typedef PurchaseDetail = ({
-PurchaseEntity purchase,
-List<PurchaseLineEntity> lines
+  PurchaseEntity purchase,
+  List<PurchaseLineEntity> lines,
 });
 
 abstract class PurchaseRepository {
@@ -29,5 +34,8 @@ abstract class PurchaseRepository {
     required List<PurchaseLineEntity> lines,
   });
   Future<Either<Failure, void>> cancelPurchase(String id, String reason);
+
+  /// The only change a received purchase accepts: its notes.
+  Future<Either<Failure, void>> updatePurchaseNotes(String id, String? notes);
   Future<Either<Failure, void>> receivePurchase(String id);
 }

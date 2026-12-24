@@ -780,4 +780,23 @@
   "noAccessBody": "Votre rôle n'inclut pas cette page. Si vous en avez besoin, demandez à un administrateur.",
   "backToHome": "Retour à l'accueil",
   "tabMovements": "Mouvements"
+  ,"correctAction": "Corriger"
+  ,"correctSaleTitle": "Corriger {number} ?"
+  ,"correctSaleMessage": "Une facture confirmée ne se modifie pas. Corriger l'annule (avoir, retour en stock) et ouvre une nouvelle vente avec les mêmes lignes. Corrigez-les et confirmez : la nouvelle facture prend le numéro suivant."
+  ,"correctPurchaseTitle": "Corriger {number} ?"
+  ,"correctPurchaseMessage": "Un achat reçu ne se modifie pas. Corriger l'annule (son stock ressort) et ouvre un nouvel achat avec les mêmes lignes. Corrigez-les et confirmez : la nouvelle commande prend le numéro suivant."
+  ,"correctingSaleBanner": "{number} est annulée (avoir {creditNote}). Corrigez les lignes ci-dessous et confirmez la nouvelle facture."
+  ,"correctingPurchaseBanner": "{number} est annulé. Corrigez les lignes ci-dessous et confirmez le nouvel achat."
+  ,"correctsNote": "Corrige {number}"
+  ,"correctSaleTopTitle": "Vente corrigée"
+  ,"correctPurchaseTopTitle": "Achat corrigé"
+  ,"editNotes": "Modifier les notes"
+  ,"noNotes": "Aucune note"
+  ,"notesSaved": "Notes enregistrées"
+  ,"creditNotePdf": "Avoir (PDF)"
+  ,"creditNotePreparing": "Préparation de l'avoir…"
+  ,"creditNoteReady": "Avoir prêt"
+  ,"creditNoteFailed": "L'avoir n'a pas pu être téléchargé. Réessayez."
+  ,"saleLocked": "Une facture confirmée ne se modifie pas. Utilisez Corriger pour l'annuler et en émettre une nouvelle."
+  ,"purchaseLocked": "Un achat reçu ne se modifie pas. Utilisez Corriger pour l'annuler et en saisir un nouveau."
 }

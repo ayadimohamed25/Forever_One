@@ -2594,4 +2594,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabMovements => 'Movements';
+
+  @override
+  String get correctAction => 'Correct';
+
+  @override
+  String correctSaleTitle(String number) {
+    return 'Correct $number?';
+  }
+
+  @override
+  String get correctSaleMessage =>
+      'A confirmed invoice can\'t be changed. Correct cancels it (credit note, stock comes back) and opens a new sale with the same lines. Fix them and confirm: the new invoice gets the next number.';
+
+  @override
+  String correctPurchaseTitle(String number) {
+    return 'Correct $number?';
+  }
+
+  @override
+  String get correctPurchaseMessage =>
+      'A received purchase can\'t be changed. Correct cancels it (its stock leaves again) and opens a new purchase with the same lines. Fix them and confirm: the new order gets the next number.';
+
+  @override
+  String correctingSaleBanner(String number, String creditNote) {
+    return '$number is cancelled (credit note $creditNote). Fix the lines below and confirm the new invoice.';
+  }
+
+  @override
+  String correctingPurchaseBanner(String number) {
+    return '$number is cancelled. Fix the lines below and confirm the new purchase.';
+  }
+
+  @override
+  String correctsNote(String number) {
+    return 'Corrects $number';
+  }
+
+  @override
+  String get correctSaleTopTitle => 'Corrected sale';
+
+  @override
+  String get correctPurchaseTopTitle => 'Corrected purchase';
+
+  @override
+  String get editNotes => 'Edit notes';
+
+  @override
+  String get noNotes => 'No notes';
+
+  @override
+  String get notesSaved => 'Notes saved';
+
+  @override
+  String get creditNotePdf => 'Credit note (PDF)';
+
+  @override
+  String get creditNotePreparing => 'Preparing the credit note…';
+
+  @override
+  String get creditNoteReady => 'Credit note ready';
+
+  @override
+  String get creditNoteFailed =>
+      'The credit note couldn\'t be downloaded. Try again.';
+
+  @override
+  String get saleLocked =>
+      'A confirmed invoice can\'t be changed. Use Correct to cancel it and issue a new one.';
+
+  @override
+  String get purchaseLocked =>
+      'A received purchase can\'t be changed. Use Correct to cancel it and enter a new one.';
 }

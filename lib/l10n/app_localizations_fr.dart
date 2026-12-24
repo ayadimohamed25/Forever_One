@@ -2606,4 +2606,76 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tabMovements => 'Mouvements';
+
+  @override
+  String get correctAction => 'Corriger';
+
+  @override
+  String correctSaleTitle(String number) {
+    return 'Corriger $number ?';
+  }
+
+  @override
+  String get correctSaleMessage =>
+      'Une facture confirmée ne se modifie pas. Corriger l\'annule (avoir, retour en stock) et ouvre une nouvelle vente avec les mêmes lignes. Corrigez-les et confirmez : la nouvelle facture prend le numéro suivant.';
+
+  @override
+  String correctPurchaseTitle(String number) {
+    return 'Corriger $number ?';
+  }
+
+  @override
+  String get correctPurchaseMessage =>
+      'Un achat reçu ne se modifie pas. Corriger l\'annule (son stock ressort) et ouvre un nouvel achat avec les mêmes lignes. Corrigez-les et confirmez : la nouvelle commande prend le numéro suivant.';
+
+  @override
+  String correctingSaleBanner(String number, String creditNote) {
+    return '$number est annulée (avoir $creditNote). Corrigez les lignes ci-dessous et confirmez la nouvelle facture.';
+  }
+
+  @override
+  String correctingPurchaseBanner(String number) {
+    return '$number est annulé. Corrigez les lignes ci-dessous et confirmez le nouvel achat.';
+  }
+
+  @override
+  String correctsNote(String number) {
+    return 'Corrige $number';
+  }
+
+  @override
+  String get correctSaleTopTitle => 'Vente corrigée';
+
+  @override
+  String get correctPurchaseTopTitle => 'Achat corrigé';
+
+  @override
+  String get editNotes => 'Modifier les notes';
+
+  @override
+  String get noNotes => 'Aucune note';
+
+  @override
+  String get notesSaved => 'Notes enregistrées';
+
+  @override
+  String get creditNotePdf => 'Avoir (PDF)';
+
+  @override
+  String get creditNotePreparing => 'Préparation de l\'avoir…';
+
+  @override
+  String get creditNoteReady => 'Avoir prêt';
+
+  @override
+  String get creditNoteFailed =>
+      'L\'avoir n\'a pas pu être téléchargé. Réessayez.';
+
+  @override
+  String get saleLocked =>
+      'Une facture confirmée ne se modifie pas. Utilisez Corriger pour l\'annuler et en émettre une nouvelle.';
+
+  @override
+  String get purchaseLocked =>
+      'Un achat reçu ne se modifie pas. Utilisez Corriger pour l\'annuler et en saisir un nouveau.';
 }

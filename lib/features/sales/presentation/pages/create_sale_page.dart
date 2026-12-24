@@ -19,18 +19,46 @@ import '../providers/sale_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/unsaved_changes.dart';
+import '../../../../shared/widgets/app_notes_dialog.dart';
+
+/// What Correct hands to New sale: the cancelled invoice's customer,
+/// warehouse and lines, to fix and confirm as a new invoice.
+class SalePrefill {
+  final String? customerId;
+  final String? warehouseId;
+  final String? notes;
+  final List<SaleLineEntity> lines;
+
+  /// The cancelled invoice (FAC-…) and its credit note (AV-…).
+  final String correcting;
+  final String creditNote;
+
+  const SalePrefill({
+    required this.customerId,
+    required this.warehouseId,
+    required this.lines,
+    required this.correcting,
+    required this.creditNote,
+    this.notes,
+  });
+}
 
 class CreateSalePage extends ConsumerStatefulWidget {
-  /// When set, the page edits that sale instead of creating a new one.
+  /// When set, the page edits that sale instead of creating a new one
+  /// (drafts only: a confirmed invoice is locked).
   final String? existingSaleId;
 
-  const CreateSalePage({super.key, this.existingSaleId});
+  /// Set by Correct: a new sale that starts as a copy of the cancelled one.
+  final SalePrefill? prefill;
+
+  const CreateSalePage({super.key, this.existingSaleId, this.prefill});
 
   @override
   ConsumerState<CreateSalePage> createState() => _CreateSalePageState();
 }
 
-class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedChanges<CreateSalePage> {
+class _CreateSalePageState extends ConsumerState<CreateSalePage>
+    with UnsavedChanges<CreateSalePage> {
   String? customerId;
   String? warehouseId;
   String? lineProductId;
@@ -82,6 +110,15 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedCha
       }
     });
     markClean();
+    // After markClean: leaving a correction unconfirmed asks first, since
+    // the cancelled invoice then has no replacement.
+    final p = widget.prefill;
+    if (p != null) {
+      customerId = p.customerId;
+      warehouseId = p.warehouseId;
+      notesController.text = p.notes ?? '';
+      lines.addAll(p.lines);
+    }
   }
 
   @override
@@ -368,8 +405,20 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedCha
       hint: '${l10n.notes} (${l10n.optional})',
       maxLines: 3,
     );
+    final banner = widget.prefill == null
+        ? null
+        : AppCorrectionBanner(
+            l10n.correctingSaleBanner(
+              widget.prefill!.correcting,
+              widget.prefill!.creditNote,
+            ),
+          );
     final topBar = AppDetailTopBar(
-      title: isEditing ? l10n.editSale : l10n.newSale,
+      title: isEditing
+          ? l10n.editSale
+          : widget.prefill != null
+          ? l10n.correctSaleTopTitle
+          : l10n.newSale,
       close: !isEditing,
     );
 
@@ -379,6 +428,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedCha
         appBar: topBar,
         body: WebPage(
           main: [
+            ?banner,
             WebCard(
               title: l10n.invoiceDetails,
               child: Column(
@@ -535,7 +585,12 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage> with UnsavedCha
                 24,
               ),
               children: [
-                AppSectionLabel(l10n.invoiceDetails, first: true),
+                if (banner != null) ...[
+                  const SizedBox(height: 8),
+                  banner,
+                  const SizedBox(height: 4),
+                ],
+                AppSectionLabel(l10n.invoiceDetails, first: banner == null),
                 AppFormCard(
                   children: [
                     customerRow,

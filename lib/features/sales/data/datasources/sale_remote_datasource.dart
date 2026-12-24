@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 class SaleRemoteDatasource {
@@ -28,9 +29,30 @@ class SaleRemoteDatasource {
     await dio.post('/sales/update', data: data);
   }
 
+  /// The only change a confirmed sale accepts.
+  Future<void> updateNotes(String id, String? notes) async {
+    await dio.post('/sales/notes', data: {'id': id, 'notes': notes ?? ''});
+  }
+
+  /// The credit note PDF of a cancelled sale, in the app's language.
+  Future<Uint8List> downloadCreditNote(
+    String id, {
+    required String lang,
+  }) async {
+    final r = await dio.get<List<int>>(
+      '/sales/credit-note',
+      queryParameters: {'id': id, 'lang': lang},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(r.data ?? const []);
+  }
+
   /// Cancels the sale; returns its credit note number.
   Future<String> cancelSale(String id, String reason) async {
-    final r = await dio.post('/sales/cancel', data: {'id': id, 'reason': reason});
+    final r = await dio.post(
+      '/sales/cancel',
+      data: {'id': id, 'reason': reason},
+    );
     return '${r.data['credit_note_number'] ?? ''}';
   }
 }

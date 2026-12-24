@@ -80,6 +80,13 @@ String errorText(String? code, AppLocalizations l10n) {
     case 'PURCHASE_CANCELLED':
     case 'DOCUMENT_CANCELLED':
       return l10n.alreadyCancelled;
+    case 'SALE_LOCKED':
+      return l10n.saleLocked;
+    case 'PURCHASE_LOCKED':
+      return l10n.purchaseLocked;
+    case 'NOT_CANCELLED':
+    case 'CREDIT_NOTE_FAILED':
+      return l10n.creditNoteFailed;
     case 'SALE_HAS_PAYMENTS':
       return l10n.saleHasPayments;
     case 'PURCHASE_HAS_PAYMENTS':

@@ -40,6 +40,11 @@ class SaleEntity {
   /// A cancelled sale keeps its number but owes nothing and counts nowhere.
   bool get isCancelled => status == 'cancelled';
 
+  /// Only a draft changes. A confirmed invoice is locked (its stock moved):
+  /// it is fixed with Correct (cancel + new invoice); only its notes change.
+  bool get isEditable => status == 'draft';
+  bool get isConfirmed => status == 'confirmed';
+
   double get balance => isCancelled ? 0 : total - paid;
   bool get isFullyPaid => balance <= 0.009;
 
@@ -56,8 +61,7 @@ class SaleEntity {
   }
 
   bool get isOverdue =>
-      !isCancelled &&
-      !isFullyPaid && daysUntilDue != null && daysUntilDue! < 0;
+      !isCancelled && !isFullyPaid && daysUntilDue != null && daysUntilDue! < 0;
 
   /// The invoice / order number given by the backend (FAC-2026-0072,
   /// BC-2026-0012); the typed reference only for very old rows.

@@ -7,15 +7,18 @@ class PurchaseRemoteDatasource {
   Future<List<dynamic>> getPurchases({String? search}) async {
     final response = await dio.get(
       '/purchases',
-      queryParameters:
-      search != null && search.isNotEmpty ? {'search': search} : null,
+      queryParameters: search != null && search.isNotEmpty
+          ? {'search': search}
+          : null,
     );
     return response.data;
   }
 
   Future<Map<String, dynamic>> getPurchaseDetail(String id) async {
-    final response =
-    await dio.get('/purchases/show', queryParameters: {'id': id});
+    final response = await dio.get(
+      '/purchases/show',
+      queryParameters: {'id': id},
+    );
     return response.data;
   }
 
@@ -32,8 +35,15 @@ class PurchaseRemoteDatasource {
     await dio.post('/purchases/cancel', data: {'id': id, 'reason': reason});
   }
 
+  /// The only change a received purchase accepts.
+  Future<void> updateNotes(String id, String? notes) async {
+    await dio.post('/purchases/notes', data: {'id': id, 'notes': notes ?? ''});
+  }
+
   Future<void> receivePurchase(String id, {String? receivedDate}) async {
-    await dio.post('/purchases/receive',
-        data: {'id': id, 'received_date': receivedDate});
+    await dio.post(
+      '/purchases/receive',
+      data: {'id': id, 'received_date': receivedDate},
+    );
   }
 }
