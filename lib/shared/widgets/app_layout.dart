@@ -14,6 +14,7 @@ import 'app_pressable.dart';
 import 'app_shell.dart';
 import 'web/web_top_bar.dart';
 import 'app_widgets.dart';
+import 'unsaved_changes.dart';
 
 // The phone layout kit of the approved Stitch design ("Forever One
 // Mobile"). Screens are moved onto these one by one; each widget only draws,
@@ -180,14 +181,20 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: asCross ? l10n.close : l10n.back,
                     color: AppColors.textPrimary,
                     onTap: onBack ??
-                        () {
-                          // A page the drawer opened replaced the route, so
-                          // there is nothing to pop: go to its parent.
+                        () async {
                           // maybePop, so a form with changes asks first.
                           final nav = Navigator.of(context);
                           if (nav.canPop()) {
                             nav.maybePop();
-                          } else {
+                            return;
+                          }
+                          // A page the drawer opened replaced the route, so
+                          // there is nothing to pop: go to its parent, once a
+                          // form with changes (Stock movement) has asked.
+                          if (!await UnsavedChanges.confirmLeaveAny(context)) {
+                            return;
+                          }
+                          if (context.mounted) {
                             GoRouter.maybeOf(context)?.go(backRoute);
                           }
                         },

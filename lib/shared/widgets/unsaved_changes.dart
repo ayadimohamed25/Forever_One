@@ -6,9 +6,11 @@ import '../../l10n/app_localizations.dart';
 /// asks "Discard …?" only then.
 ///
 /// Wrap the page in [guardLeave] (see the forms' build): the × or ← in the
-/// top bar, Android Back and the back gesture then ask first. The web
-/// sidebar asks through [confirmLeaveAny]. Saving pops with
-/// `Navigator.pop`, which does not ask.
+/// top bar, Android Back and the back gesture then ask first. A form that is
+/// a section of its own (Stock movement from the menu or the bottom bar) has
+/// nothing to pop: the shell asks instead, through [confirmLeaveAny], before
+/// Back goes home, a bottom-bar tab or a menu item opens another section, as
+/// the web sidebar does. Saving pops with `Navigator.pop`, which does not ask.
 mixin UnsavedChanges<T extends StatefulWidget> on State<T> {
   static final _open = <UnsavedChanges>{};
 
@@ -16,12 +18,22 @@ mixin UnsavedChanges<T extends StatefulWidget> on State<T> {
   static bool get any => _open.any((form) => form.mounted && form.isDirty);
 
   /// Asks the question of the changed form (the newest one open), if any.
-  /// True when there is nothing to lose or the user chose Discard.
+  /// True when there is nothing to lose or the user chose Discard; the
+  /// changed forms then drop their changes (see [discardChanges]).
   static Future<bool> confirmLeaveAny(BuildContext context) async {
     final dirty = _open.where((f) => f.mounted && f.isDirty).toList();
     if (dirty.isEmpty) return true;
-    return dirty.last._ask(context);
+    if (!await dirty.last._ask(context)) return false;
+    for (final form in dirty) {
+      if (form.mounted) form.discardChanges();
+    }
+    return true;
   }
+
+  /// After Discard, for a form that stays in memory (a bottom-bar tab keeps
+  /// its page when another tab shows): put back the starting values, so
+  /// coming back shows a fresh form. A form that closes needs nothing.
+  void discardChanges() {}
 
   /// Everything the user can change.
   List<Object?> get formValues;

@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import 'app_drawer.dart';
 import 'app_motion.dart';
+import 'unsaved_changes.dart';
 import 'web/web_sidebar.dart';
 
 /// The one layout switch: the phone layout below [desktop], the web layout (the
@@ -140,14 +141,16 @@ class _AppShellState extends ConsumerState<AppShell> {
       // instead of closing the app.
       return PopScope(
         canPop: _onHome,
-        onPopInvokedWithResult: (didPop, _) {
+        onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
           final drawerOpen = _scaffoldKey.currentState?.isDrawerOpen ?? false;
           if (drawerOpen) {
             _scaffoldKey.currentState?.closeDrawer();
             return;
           }
-          context.go(_home);
+          // A section that is a form (Stock movement) asks before going home.
+          if (!await UnsavedChanges.confirmLeaveAny(context)) return;
+          if (context.mounted) context.go(_home);
         },
         child: Scaffold(
           key: _scaffoldKey,

@@ -10,6 +10,7 @@ import '../../features/auth/domain/entities/user_entity.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_pressable.dart';
+import 'unsaved_changes.dart';
 
 String roleLabelFor(String role, AppLocalizations l10n) {
   switch (role) {
@@ -106,7 +107,14 @@ class AppNavList extends ConsumerWidget {
     final user = ref.watch(authNotifierProvider).user;
     final current = destinationFor(location)?.route;
 
-    void go(AppDestination d) {
+    Future<void> go(AppDestination d) async {
+      // Another section: a form with changes (Stock movement) asks first,
+      // over the open menu.
+      if (d.route != current &&
+          !await UnsavedChanges.confirmLeaveAny(context)) {
+        return;
+      }
+      if (!context.mounted) return;
       onNavigated?.call();
       // `go`, not `push`: switching sections replaces the page instead of
       // stacking it, so Back never walks through every screen visited.
@@ -307,7 +315,9 @@ class _DrawerUser extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
       child: AppPressable(
-        onTap: () {
+        onTap: () async {
+          if (!await UnsavedChanges.confirmLeaveAny(context)) return;
+          if (!context.mounted) return;
           onNavigated();
           context.go('/profile');
         },

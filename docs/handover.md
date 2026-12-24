@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.4.1` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.1` | `main` |
+| Flutter app | `D:\foreverone` | `v1.4.2` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.2` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -15,6 +15,8 @@ v1.3: confirmed sales and received purchases are locked (only their notes change
 v1.4: an invoice PDF for every issued sale (open, download, share from the sale, phone and web). New sales carry the timbre fiscal (1.000 DT). The seller's details (address, phone, matricule fiscal, RC) are in Settings > Company (admin only) and head both the invoice and the credit note. `seed_demo.php` no longer prints the demo password.
 
 v1.4.1: leaving a phone form with changes asks first (× / ←, Android Back and the back gesture), with "Discard this sale?" on New sale. The timbre fiscal is a switch on New sale (phone and web): on for company customers, off for individuals, and the user can change it. Each sale stores 1.000 or 0.
+
+v1.4.2: Stock movement asks "Discard this movement?" from everywhere: as the stock manager's bottom-bar tab, as a menu page, and when switching bottom-bar tabs, opening a menu item or pressing Back with unsaved changes. App only (the backend tag points at the v1.4.1 code).
 
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
@@ -31,7 +33,7 @@ v1.4.1: leaving a phone form with changes asks first (× / ←, Android Back and
 - Invoice, credit note and purchase numbers have no gaps.
 - A new sale stores and returns its totals rounded to 2 decimals (the columns are `decimal(10,2)`), so the "Sale FAC-… created" message and the list show the same amount.
 - The Follow-ups score only sorts. The cards show the owed and overdue amounts.
-- **Leaving a form with changes asks first.** Each form tracks its changes with the `UnsavedChanges` mixin (`formValues`, `markClean`) and wraps its page in `guardLeave`. The × / ← in the top bar (`AppDetailTopBar` now uses `maybePop`), Android Back and the back gesture then ask "Discard this sale?" (New sale, Correct), "Discard this purchase?", "Discard this payment?", "Discard this movement?" or "Discard your changes?" (customer, supplier, product, category, warehouse, user, profile, company), with **Keep editing** / **Discard**. Nothing changed: no question. Saving leaves without asking. The web sidebar asks the same question (`UnsavedChanges.confirmLeaveAny`). Only a form opened over another screen asks: Stock movement as the stock manager's bottom-bar tab, or opened from the menu with nothing under it, keeps Back's usual meaning (back home).
+- **Leaving a form with changes asks first.** Each form tracks its changes with the `UnsavedChanges` mixin (`formValues`, `markClean`) and wraps its page in `guardLeave`. The × / ← in the top bar (`AppDetailTopBar` now uses `maybePop`), Android Back and the back gesture then ask "Discard this sale?" (New sale, Correct), "Discard this purchase?", "Discard this payment?", "Discard this movement?" or "Discard your changes?" (customer, supplier, product, category, warehouse, user, profile, company), with **Keep editing** / **Discard**. Nothing changed: no question. Saving leaves without asking. The web sidebar asks the same question (`UnsavedChanges.confirmLeaveAny`). Stock movement is also a section of its own (the stock manager's bottom-bar tab, a menu page for others), with nothing to pop: there the shell asks through `confirmLeaveAny` before a bottom-bar tab switch (`AppTabsScaffold`), a menu item or the profile in the drawer (`AppNavList`), Back going home (`AppShell`) and the top bar's ← going to its parent. On Discard, `discardChanges()` empties the form, since the bottom-bar tab keeps its page in memory and would otherwise come back with the old values.
 - Owner UI requests apply to both phone and web.
 
 ## What each role can do
@@ -58,7 +60,7 @@ php tests/follow_ups_check.php   # follow-up score, cancelled sales excluded
 # App
 cd D:\foreverone
 flutter analyze
-flutter test                     # 270 tests
+flutter test                     # 274 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 
@@ -88,5 +90,5 @@ It creates the company "Épicerie El Baraka" (with its address, phone, matricule
 - In widget tests at 1440 px with the test font, the web sales/purchases table overflows its name cell when the side panel opens. The v1.3 web tests use 1920 px.
 - Re-enable a cancelled document is not possible by design. Nothing "uncancels".
 - Revenue excl. VAT is not split by VAT rate anywhere.
-- App tests cover leaving forms (New sale × and Android Back, confirm without asking, customer, supplier, product, purchase, payment, stock movement) and the timbre switch (company on, individual off, switched either way, value sent), Sales and Follow-ups cancel UI, the locked sale (no Edit, Edit notes, Correct, credit note), the locked purchase (Correct vs Edit) and v1.4 (Documents with Open / Download / Share, timbre rows, New sale total, Company admin-only and saving). The purchases Cancel dialog itself has backend tests only.
+- App tests cover leaving forms (New sale × and Android Back, confirm without asking, customer, supplier, product, purchase, payment, stock movement pushed from a product, and Stock movement as a tab: tab switch, Back, menu; as a menu page: ← and Back) and the timbre switch (company on, individual off, switched either way, value sent), Sales and Follow-ups cancel UI, the locked sale (no Edit, Edit notes, Correct, credit note), the locked purchase (Correct vs Edit) and v1.4 (Documents with Open / Download / Share, timbre rows, New sale total, Company admin-only and saving). The purchases Cancel dialog itself has backend tests only.
 - Stop leftover background `flutter run` processes if any are still around.

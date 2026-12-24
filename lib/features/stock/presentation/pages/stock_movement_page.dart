@@ -298,9 +298,21 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
   @override
   String leaveTitle(AppLocalizations l10n) => l10n.discardMovementTitle;
 
-  /// As a bottom-bar tab (a stock manager's) Back keeps its usual meaning.
+  /// As a bottom-bar tab (a stock manager's) or a menu page there is nothing
+  /// to pop: the shell asks before leaving instead (bottom bar, menu, Back).
   @override
   bool get guardsLeave => !AppTabRootScope.isActive(context);
+
+  /// The tab keeps this page in memory: after Discard it starts fresh.
+  @override
+  void discardChanges() => setState(() {
+    productId = widget.initialProductId;
+    warehouseId = null;
+    type = 'in';
+    quantityController.clear();
+    noteController.clear();
+    markClean();
+  });
 
   @override
   Widget build(BuildContext context) =>

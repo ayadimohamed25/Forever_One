@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'app_shell.dart';
+import 'unsaved_changes.dart';
 
 /// The main tabs (see [visibleTabs]: Home, Sales, Stock, Customers or Movements, More) as a bottom
 /// navigation bar on phones. Each tab is a StatefulShellRoute branch,
@@ -68,8 +69,13 @@ class AppTabsScaffold extends ConsumerWidget {
               ),
               child: NavigationBar(
                 selectedIndex: current,
-                onDestinationSelected: (i) {
+                onDestinationSelected: (i) async {
                   final branch = tabs[i].$1;
+                  // Another tab: a form with changes (Movements) asks first.
+                  if (branch != navigationShell.currentIndex &&
+                      !await UnsavedChanges.confirmLeaveAny(context)) {
+                    return;
+                  }
                   // Tapping the current tab again returns it to its root.
                   navigationShell.goBranch(
                     branch,

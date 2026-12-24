@@ -791,6 +791,112 @@ void main() {
     });
   });
 
+  group('Stock movement asks before discarding from everywhere (v1.4.2)', () {
+    final data = {
+      '/warehouses': '[{"id":"w1","name":"Dépôt Principal","is_active":1}]',
+      '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"19","is_active":1,"current_stock":50}]',
+    };
+    final question = find.text('Discard this movement?');
+    final qty = find.widgetWithText(TextField, 'Enter quantity');
+    Finder tab(String label) => find.descendant(
+        of: find.byType(NavigationBar), matching: find.text(label));
+
+    testWidgets('bottom-bar tab: switching tabs asks, Keep editing stays, Discard leaves a fresh form',
+        (tester) async {
+      final c = await _open(tester, stockManager, '/stock-movement', lists: data);
+      // Nothing typed: no question.
+      await tester.tap(tab('Home'));
+      await _settle(tester);
+      expect(question, findsNothing);
+      expect(_location(c), '/dashboard');
+
+      await tester.tap(tab('Movements'));
+      await _settle(tester);
+      await tester.enterText(qty, '5');
+      await tester.pump();
+      await tester.tap(tab('Stock'));
+      await _settle(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await _settle(tester);
+      expect(_location(c), '/stock-movement');
+      expect(find.text('5'), findsOneWidget);
+
+      await tester.tap(tab('Stock'));
+      await _settle(tester);
+      await tester.tap(find.text('Discard'));
+      await _settle(tester);
+      expect(_location(c), '/products');
+
+      // The tab kept its page: it comes back empty, and leaves without asking.
+      await tester.tap(tab('Movements'));
+      await _settle(tester);
+      expect(find.text('5'), findsNothing);
+      await tester.tap(tab('Home'));
+      await _settle(tester);
+      expect(question, findsNothing);
+      expect(_location(c), '/dashboard');
+    });
+
+    testWidgets('bottom-bar tab: Android Back asks before going home', (tester) async {
+      final c = await _open(tester, stockManager, '/stock-movement', lists: data);
+      await tester.enterText(qty, '3');
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await _settle(tester);
+      expect(_location(c), '/stock-movement');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      await tester.tap(find.text('Discard'));
+      await _settle(tester);
+      expect(_location(c), '/dashboard');
+    });
+
+    testWidgets('bottom-bar tab: the menu asks before opening another section', (tester) async {
+      final c = await _open(tester, stockManager, '/stock-movement', lists: data);
+      await tester.enterText(qty, '7');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Open menu'));
+      await _settle(tester);
+      await tester.tap(find.descendant(of: find.byType(Drawer), matching: find.text('Suppliers')));
+      await _settle(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await _settle(tester);
+      expect(_location(c), '/suppliers');
+    });
+
+    testWidgets('menu page (admin): ← and Android Back ask; untouched leaves at once', (tester) async {
+      final c = await _open(tester, admin, '/stock-movement', lists: data);
+      await tester.tap(find.byTooltip('Back'));
+      await _settle(tester);
+      expect(question, findsNothing);
+      expect(_location(c), isNot('/stock-movement'));
+
+      c.read(routerProvider).go('/stock-movement');
+      await _settle(tester);
+      await tester.enterText(qty, '2');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Back'));
+      await _settle(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await _settle(tester);
+      expect(_location(c), '/stock-movement');
+      expect(find.text('2'), findsOneWidget, reason: 'Keep editing keeps the quantity');
+
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(question, findsOneWidget);
+      await tester.tap(find.text('Discard'));
+      await _settle(tester);
+      expect(_location(c), '/dashboard');
+    });
+  });
+
   group('Received purchases are locked too (v1.3)', () {
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final data = {
