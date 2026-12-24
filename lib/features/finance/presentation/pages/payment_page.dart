@@ -125,6 +125,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
           method: method,
         );
     amountController.clear();
+    // Sent: leaving now loses nothing.
+    markClean();
   }
 
   Map<String, ({String label, IconData icon})> _methods(AppLocalizations l10n) {
@@ -207,7 +209,13 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
   }
 
   @override
-  Widget build(BuildContext context) {
+  String leaveTitle(AppLocalizations l10n) => l10n.discardPaymentTitle;
+
+  @override
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final state = ref.watch(paymentProvider);
     final l10n = AppLocalizations.of(context)!;
     final methods = _methods(l10n);

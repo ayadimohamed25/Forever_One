@@ -893,4 +893,15 @@
   ,"taxIdMf": "Tax ID (matricule fiscal)"
   ,"tradeRegister": "Trade register (RC)"
   ,"companySaved": "Company details saved"
+  ,"discardSaleTitle": "Discard this sale?"
+  ,"discardPurchaseTitle": "Discard this purchase?"
+  ,"discardPaymentTitle": "Discard this payment?"
+  ,"discardMovementTitle": "Discard this movement?"
+  ,"discardChangesTitle": "Discard your changes?"
+  ,"discardBody": "What you entered will be lost."
+  ,"discardCorrectionBody": "What you entered will be lost, and the cancelled invoice stays cancelled with no replacement."
+  ,"keepEditing": "Keep editing"
+  ,"discardAction": "Discard"
+  ,"stampDutySwitchHint": "{amount} · on for companies, off for individuals by default"
+  ,"@stampDutySwitchHint": {"placeholders": {"amount": {"type": "String"}}}
 }

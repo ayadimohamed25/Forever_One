@@ -2749,4 +2749,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get companySaved => 'Informations de l\'entreprise enregistrées';
+
+  @override
+  String get discardSaleTitle => 'Abandonner cette vente ?';
+
+  @override
+  String get discardPurchaseTitle => 'Abandonner cet achat ?';
+
+  @override
+  String get discardPaymentTitle => 'Abandonner ce paiement ?';
+
+  @override
+  String get discardMovementTitle => 'Abandonner ce mouvement ?';
+
+  @override
+  String get discardChangesTitle => 'Abandonner vos modifications ?';
+
+  @override
+  String get discardBody => 'Votre saisie sera perdue.';
+
+  @override
+  String get discardCorrectionBody =>
+      'Votre saisie sera perdue et la facture annulée restera sans remplacement.';
+
+  @override
+  String get keepEditing => 'Continuer la saisie';
+
+  @override
+  String get discardAction => 'Abandonner';
+
+  @override
+  String stampDutySwitchHint(String amount) {
+    return '$amount · par défaut pour les sociétés, pas pour les particuliers';
+  }
 }

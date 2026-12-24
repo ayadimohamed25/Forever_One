@@ -275,7 +275,10 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> with UnsavedC
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final categories = ref.watch(categoryListProvider).categories;
     final suppliers = ref.watch(supplierListProvider).suppliers;

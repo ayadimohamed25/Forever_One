@@ -183,9 +183,10 @@ class AppDetailTopBar extends StatelessWidget implements PreferredSizeWidget {
                         () {
                           // A page the drawer opened replaced the route, so
                           // there is nothing to pop: go to its parent.
+                          // maybePop, so a form with changes asks first.
                           final nav = Navigator.of(context);
                           if (nav.canPop()) {
-                            nav.pop();
+                            nav.maybePop();
                           } else {
                             GoRouter.maybeOf(context)?.go(backRoute);
                           }

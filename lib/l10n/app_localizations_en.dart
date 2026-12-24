@@ -2736,4 +2736,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get companySaved => 'Company details saved';
+
+  @override
+  String get discardSaleTitle => 'Discard this sale?';
+
+  @override
+  String get discardPurchaseTitle => 'Discard this purchase?';
+
+  @override
+  String get discardPaymentTitle => 'Discard this payment?';
+
+  @override
+  String get discardMovementTitle => 'Discard this movement?';
+
+  @override
+  String get discardChangesTitle => 'Discard your changes?';
+
+  @override
+  String get discardBody => 'What you entered will be lost.';
+
+  @override
+  String get discardCorrectionBody =>
+      'What you entered will be lost, and the cancelled invoice stays cancelled with no replacement.';
+
+  @override
+  String get keepEditing => 'Keep editing';
+
+  @override
+  String get discardAction => 'Discard';
+
+  @override
+  String stampDutySwitchHint(String amount) {
+    return '$amount · on for companies, off for individuals by default';
+  }
 }

@@ -42,27 +42,7 @@ class WebSidebar extends ConsumerWidget {
   /// chosen section is what shows. Leaving a form with changes asks first.
   /// False when the user stays.
   Future<bool> _closePushed(BuildContext context) async {
-    if (UnsavedChanges.any) {
-      final l10n = AppLocalizations.of(context)!;
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(l10n.leavePageTitle),
-          content: Text(l10n.leavePageBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialog).pop(false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text(l10n.leavePage),
-            ),
-          ],
-        ),
-      );
-      if (leave != true) return false;
-    }
+    if (!await UnsavedChanges.confirmLeaveAny(context)) return false;
     for (final key in sectionNavigatorKeys) {
       key.currentState?.popUntil((r) => r.settings is Page);
     }

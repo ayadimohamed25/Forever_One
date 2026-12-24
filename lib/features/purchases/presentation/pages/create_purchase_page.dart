@@ -224,7 +224,13 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  String leaveTitle(AppLocalizations l10n) => l10n.discardPurchaseTitle;
+
+  @override
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final suppliers = ref.watch(supplierListProvider).suppliers;
     final warehouses = ref.watch(warehouseListProvider).warehouses;

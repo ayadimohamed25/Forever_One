@@ -108,7 +108,10 @@ class _CompanyPageState extends ConsumerState<CompanyPage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final wide = isDesktopLayout(context);
 

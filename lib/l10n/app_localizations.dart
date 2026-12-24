@@ -4699,6 +4699,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Company details saved'**
   String get companySaved;
+
+  /// No description provided for @discardSaleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this sale?'**
+  String get discardSaleTitle;
+
+  /// No description provided for @discardPurchaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this purchase?'**
+  String get discardPurchaseTitle;
+
+  /// No description provided for @discardPaymentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this payment?'**
+  String get discardPaymentTitle;
+
+  /// No description provided for @discardMovementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this movement?'**
+  String get discardMovementTitle;
+
+  /// No description provided for @discardChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get discardChangesTitle;
+
+  /// No description provided for @discardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered will be lost.'**
+  String get discardBody;
+
+  /// No description provided for @discardCorrectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered will be lost, and the cancelled invoice stays cancelled with no replacement.'**
+  String get discardCorrectionBody;
+
+  /// No description provided for @keepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get keepEditing;
+
+  /// No description provided for @discardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardAction;
+
+  /// No description provided for @stampDutySwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · on for companies, off for individuals by default'**
+  String stampDutySwitchHint(String amount);
 }
 
 class _AppLocalizationsDelegate

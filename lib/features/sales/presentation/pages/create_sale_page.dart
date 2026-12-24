@@ -30,6 +30,9 @@ class SalePrefill {
   final String? notes;
   final List<SaleLineEntity> lines;
 
+  /// Whether the cancelled invoice carried the timbre fiscal.
+  final bool? stampDuty;
+
   /// The cancelled invoice (FAC-…) and its credit note (AV-…).
   final String correcting;
   final String creditNote;
@@ -41,6 +44,7 @@ class SalePrefill {
     required this.correcting,
     required this.creditNote,
     this.notes,
+    this.stampDuty,
   });
 }
 
@@ -72,6 +76,10 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
   final qtyController = TextEditingController(text: '1');
   final List<SaleLineEntity> lines = [];
 
+  /// The user's timbre fiscal choice; null follows the customer (on for a
+  /// company, off for an individual).
+  bool? stampOverride;
+
   bool get isEditing => widget.existingSaleId != null;
 
   @override
@@ -82,6 +90,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
     referenceController.text,
     notesController.text,
     qtyController.text,
+    stampOverride,
     for (final l in lines) (l.productId, l.quantity, l.unitPrice),
   ];
 
@@ -119,6 +128,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
       warehouseId = p.warehouseId;
       notesController.text = p.notes ?? '';
       lines.addAll(p.lines);
+      stampOverride = p.stampDuty;
     }
   }
 
@@ -132,8 +142,20 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
 
   double get subtotalHt => lines.fold(0, (sum, l) => sum + l.lineTotal);
   double get totalVat => lines.fold(0, (sum, l) => sum + l.vatAmount);
+  CustomerEntity? get _customer => ref
+      .read(customerListProvider)
+      .customers
+      .where((c) => c.id == customerId)
+      .firstOrNull;
+
+  /// Whether the invoice carries the timbre fiscal: the user's choice, else
+  /// on for a company and off for an individual (a walk-in customer).
+  bool get withStamp =>
+      stampOverride ??
+      _customer?.customerType != CustomerType.individual;
+
   /// The timbre fiscal the invoice will carry (none until there is a line).
-  double get stampDuty => lines.isEmpty ? 0 : saleStampDuty;
+  double get stampDuty => lines.isEmpty || !withStamp ? 0 : saleStampDuty;
   double get totalTtc => subtotalHt + totalVat + stampDuty;
 
   int get _qty => int.tryParse(qtyController.text.trim()) ?? 0;
@@ -208,6 +230,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
           reference: _orNull(referenceController),
           notes: _orNull(notesController),
           lines: lines,
+          stampDuty: withStamp,
         );
   }
 
@@ -250,7 +273,18 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  String leaveTitle(AppLocalizations l10n) => l10n.discardSaleTitle;
+
+  @override
+  String leaveBody(AppLocalizations l10n) => widget.prefill != null
+      ? l10n.discardCorrectionBody
+      : l10n.discardBody;
+
+  @override
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final customers = ref.watch(customerListProvider).customers;
     final warehouses = ref.watch(warehouseListProvider).warehouses;
@@ -311,7 +345,13 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
         selected: customerId,
         items: [for (final c in customers) (c.id, c.name, customerLine(c))],
       );
-      if (v != null) setState(() => customerId = v);
+      if (v != null && v != customerId) {
+        // A new customer brings its own default.
+        setState(() {
+          customerId = v;
+          stampOverride = null;
+        });
+      }
     }
 
     Future<void> pickWarehouse() async {
@@ -403,6 +443,14 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
     final linesTitle = lines.isEmpty
         ? l10n.lines
         : '${l10n.lines} · ${lines.length}';
+    final stampRow = AppSwitchRow(
+      key: const ValueKey('stamp-duty-row'),
+      switchKey: const ValueKey('stamp-duty-switch'),
+      label: l10n.stampDuty,
+      sub: l10n.stampDutySwitchHint(formatDT(saleStampDuty)),
+      value: withStamp,
+      onChanged: (v) => setState(() => stampOverride = v),
+    );
     final notesField = AppFilledField(
       controller: notesController,
       hint: '${l10n.notes} (${l10n.optional})',
@@ -460,6 +508,10 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
                   const SizedBox(height: 16),
                   AppFieldLabel('${l10n.reference} (${l10n.optional})'),
                   AppFilledField(controller: referenceController),
+                  if (!isEditing) ...[
+                    const Divider(height: 32),
+                    stampRow,
+                  ],
                 ],
               ),
             ),
@@ -606,6 +658,10 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
                       controller: referenceController,
                       hint: '${l10n.reference} (${l10n.optional})',
                     ),
+                    if (!isEditing) ...[
+                      const Divider(height: 24),
+                      stampRow,
+                    ],
                   ],
                 ),
 

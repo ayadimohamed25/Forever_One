@@ -119,7 +119,10 @@ class _CategoryFormPageState extends State<CategoryFormPage> with UnsavedChanges
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final color = colorFromHex(colorHex);
 

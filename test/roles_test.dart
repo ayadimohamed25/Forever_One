@@ -16,6 +16,7 @@ import 'package:foreverone/core/utils/formatters.dart';
 import 'package:foreverone/features/auth/domain/entities/user_entity.dart';
 import 'package:foreverone/features/auth/presentation/providers/auth_provider.dart';
 import 'package:foreverone/main.dart';
+import 'package:foreverone/shared/widgets/app_form_kit.dart';
 import 'package:foreverone/shared/widgets/app_page_header.dart';
 
 import 'support/roles.dart';
@@ -27,7 +28,8 @@ final _sent = <RequestOptions>[];
 class _Empty implements HttpClientAdapter {
   _Empty({this.lists = const {}});
 
-  /// Answers for given paths (the rest is empty).
+  /// Answers for given paths (the rest is empty). A key may start with a
+  /// method ("POST /sales"), which wins over the plain path.
   final Map<String, String> lists;
 
   @override
@@ -35,7 +37,14 @@ class _Empty implements HttpClientAdapter {
       Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
     final path = options.uri.path;
     _sent.add(options);
-    final listed = lists.entries.where((e) => path.endsWith(e.key));
+    bool forMethod(String key) {
+      final parts = key.split(' ');
+      return parts.length == 2 && parts[0] == options.method && path.endsWith(parts[1]);
+    }
+    final listed = [
+      ...lists.entries.where((e) => forMethod(e.key)),
+      ...lists.entries.where((e) => !e.key.contains(' ') && path.endsWith(e.key)),
+    ];
     final body = listed.isNotEmpty
         ? listed.first.value
         : path.endsWith('/dashboard') || path.endsWith('/profile')
@@ -541,7 +550,8 @@ void main() {
       await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Correct')));
       await _settle(tester);
       // 2 × 10 excl. VAT + 19 % VAT + 1.000 timbre.
-      expect(find.text('Stamp duty (timbre fiscal)'), findsOneWidget);
+      expect(find.descendant(of: find.byType(AppTotalsBar), matching: find.text('Stamp duty (timbre fiscal)')),
+          findsOneWidget);
       expect(find.text(formatDT(24.8)), findsOneWidget);
     });
 
@@ -582,6 +592,202 @@ void main() {
     testWidgets('admin finds Company under Administration in More', (tester) async {
       await _open(tester, admin, moreRoute, size: const Size(412, 1600));
       expect(find.text('Company'), findsOneWidget);
+    });
+  });
+
+  group('Leaving a form asks first; timbre fiscal per sale (v1.4.1)', () {
+    final data = {
+      '/warehouses': '[{"id":"w1","name":"Dépôt Principal","is_active":1}]',
+      '/customers': '[{"id":"c1","name":"Café Majestic","customer_type":"company"},'
+          '{"id":"c2","name":"Mongi Sassi","customer_type":"individual"}]',
+      '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"19","is_active":1,"current_stock":50}]',
+      'POST /sales': '{"id":"n1","number":"FAC-2026-0100","subtotal_ht":"10","total_vat":"1.9","stamp_duty":"0","total":"11.9"}',
+    };
+    final discardSale = find.text('Discard this sale?');
+    final stampSwitch = find.byKey(const ValueKey('stamp-duty-switch'));
+    Finder total(double v) =>
+        find.descendant(of: find.byType(AppTotalsBar), matching: find.text(formatDT(v)));
+    final totalsStamp = find.descendant(
+        of: find.byType(AppTotalsBar), matching: find.text('Stamp duty (timbre fiscal)'));
+
+    Future<ProviderContainer> openOver(WidgetTester tester, String base, String form,
+        {UserEntity? user, Size size = const Size(412, 1400)}) async {
+      final c = await _open(tester, user ?? admin, base, lists: data, size: size);
+      c.read(routerProvider).push(form);
+      await _settle(tester);
+      return c;
+    }
+
+    Future<void> addProduct(WidgetTester tester) async {
+      await tester.tap(find.byWidgetPredicate((w) => w is AppFilledDropdown));
+      await _settle(tester);
+      await tester.tap(find.textContaining('Huile ·').last);
+      await _settle(tester);
+      await tester.tap(find.text('Add'));
+      await _settle(tester);
+    }
+
+    Future<void> pickCustomer(WidgetTester tester, String name) async {
+      await tester.tap(find.text('Customer'));
+      await _settle(tester);
+      await tester.tap(find.text(name).last);
+      await _settle(tester);
+    }
+
+    testWidgets('New sale with nothing changed closes without asking', (tester) async {
+      final c = await openOver(tester, '/sales', '/sales/new');
+      expect(find.text('Confirm sale'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await _settle(tester);
+      expect(discardSale, findsNothing);
+      expect(_location(c), '/sales');
+    });
+
+    testWidgets('New sale with a product asks "Discard this sale?" on × and on Android Back',
+        (tester) async {
+      final c = await openOver(tester, '/sales', '/sales/new');
+      await addProduct(tester);
+      expect(find.text('Huile'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await _settle(tester);
+      expect(discardSale, findsOneWidget);
+      await tester.tap(find.text('Keep editing'));
+      await _settle(tester);
+      expect(find.text('Huile'), findsOneWidget, reason: 'Keep editing stays on the sale');
+
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(discardSale, findsOneWidget, reason: 'Android Back asks too');
+      await tester.tap(find.text('Discard'));
+      await _settle(tester);
+      expect(discardSale, findsNothing);
+      expect(find.text('Confirm sale'), findsNothing);
+      expect(_location(c), '/sales');
+    });
+
+    testWidgets('confirming a sale leaves without asking', (tester) async {
+      await openOver(tester, '/sales', '/sales/new');
+      await pickCustomer(tester, 'Café Majestic');
+      await addProduct(tester);
+      await tester.tap(find.text('Confirm sale'));
+      await _settle(tester);
+      expect(discardSale, findsNothing);
+      expect(find.text('Confirm sale'), findsNothing);
+    });
+
+    for (final (name, base, form, type) in [
+      ('customer', '/customers', '/customers/new', 'Café du Port'),
+      ('supplier', '/suppliers', '/suppliers/new', 'Sotupa'),
+      ('product', '/products', '/products/new', 'Farine 1 kg'),
+    ]) {
+      testWidgets('$name form: no question untouched, "Discard your changes?" once typed',
+          (tester) async {
+        final c = await openOver(tester, base, form);
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.text('Discard your changes?'), findsNothing);
+        expect(_location(c), base);
+
+        c.read(routerProvider).push(form);
+        await _settle(tester);
+        await tester.enterText(find.byType(TextField).first, type);
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.text('Discard your changes?'), findsOneWidget);
+        await tester.tap(find.text('Discard'));
+        await _settle(tester);
+        expect(_location(c), base);
+      });
+    }
+
+    testWidgets('New purchase asks "Discard this purchase?" once something is chosen',
+        (tester) async {
+      await openOver(tester, '/purchases', '/purchases/new');
+      await tester.enterText(find.byType(TextField).first, 'BL-77');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Close'));
+      await _settle(tester);
+      expect(find.text('Discard this purchase?'), findsOneWidget);
+    });
+
+    testWidgets('a pushed stock movement asks "Discard this movement?" once a quantity is typed',
+        (tester) async {
+      // Opened from a product, over its page.
+      await openOver(tester, '/products', '/products/p1/movement');
+      await tester.enterText(find.widgetWithText(TextField, 'Enter quantity'), '5');
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Discard this movement?'), findsOneWidget);
+    });
+
+    testWidgets('a payment asks "Discard this payment?" once an amount is typed', (tester) async {
+      final today = DateTime.now().toIso8601String().substring(0, 10);
+      final sale = '{"id":"s1","customer_id":"c1","customer_name":"Café Majestic","number":"FAC-2026-0071","subtotal_ht":"20","total_vat":"3.8","stamp_duty":"1.000","total":"24.8","paid":"0","status":"confirmed","created_at":"$today 10:00:00"}';
+      data['/sales'] = '[$sale]';
+      data['/sales/show'] = '{"sale":$sale,"lines":[]}';
+      data['/payments/sale-balance'] = '{"total":24.8,"paid":0,"balance":24.8}';
+      addTearDown(() => data..remove('/sales')..remove('/sales/show')..remove('/payments/sale-balance'));
+      await openOver(tester, '/sales', '/sales/s1/payment');
+      await tester.enterText(find.byType(TextField).first, '10');
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Discard this payment?'), findsOneWidget);
+    });
+
+    testWidgets('timbre fiscal: ON for a company, OFF for an individual, the user decides',
+        (tester) async {
+      await openOver(tester, '/sales', '/sales/new');
+      await pickCustomer(tester, 'Café Majestic');
+      await addProduct(tester);
+      expect(tester.widget<Switch>(stampSwitch).value, isTrue);
+      expect(totalsStamp, findsOneWidget);
+      // 10 excl. VAT + 19 % VAT + 1.000 timbre.
+      expect(total(12.9), findsOneWidget);
+
+      await pickCustomer(tester, 'Mongi Sassi');
+      expect(tester.widget<Switch>(stampSwitch).value, isFalse);
+      expect(totalsStamp, findsNothing);
+      expect(total(11.9), findsOneWidget);
+
+      await tester.tap(stampSwitch);
+      await _settle(tester);
+      expect(tester.widget<Switch>(stampSwitch).value, isTrue);
+      expect(totalsStamp, findsOneWidget);
+      expect(total(12.9), findsOneWidget);
+
+      _sent.clear();
+      await tester.tap(find.text('Confirm sale'));
+      await _settle(tester);
+      final post = _sent.where((r) => r.method == 'POST' && r.path.endsWith('/sales')).single;
+      expect((post.data as Map)['customer_id'], 'c2');
+      expect((post.data as Map)['stamp_duty'], isTrue);
+    });
+
+    testWidgets('timbre fiscal switched off for a company is sent as false', (tester) async {
+      await openOver(tester, '/sales', '/sales/new');
+      await pickCustomer(tester, 'Café Majestic');
+      await addProduct(tester);
+      await tester.tap(stampSwitch);
+      await _settle(tester);
+      expect(totalsStamp, findsNothing);
+      _sent.clear();
+      await tester.tap(find.text('Confirm sale'));
+      await _settle(tester);
+      final post = _sent.where((r) => r.method == 'POST' && r.path.endsWith('/sales')).single;
+      expect((post.data as Map)['stamp_duty'], isFalse);
+    });
+
+    testWidgets('web: New sale has the timbre switch, OFF for an individual', (tester) async {
+      await openOver(tester, '/sales', '/sales/new', size: const Size(1920, 1200));
+      await pickCustomer(tester, 'Mongi Sassi');
+      expect(tester.widget<Switch>(stampSwitch).value, isFalse);
+      await pickCustomer(tester, 'Café Majestic');
+      expect(tester.widget<Switch>(stampSwitch).value, isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 

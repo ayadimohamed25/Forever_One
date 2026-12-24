@@ -67,6 +67,7 @@ class SaleRepositoryImpl implements SaleRepository {
     String? reference,
     String? notes,
     required List<SaleLineEntity> lines,
+    bool? stampDuty,
   }) async {
     try {
       final data = await remote.createSale({
@@ -75,6 +76,7 @@ class SaleRepositoryImpl implements SaleRepository {
         'reference': reference,
         'notes': notes,
         'lines': _lineJson(lines),
+        'stamp_duty': ?stampDuty,
       });
 
       return Right((

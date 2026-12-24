@@ -69,6 +69,7 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
     String? reference,
     String? notes,
     required List<SaleLineEntity> lines,
+    bool? stampDuty,
   }) async {
     final result = await repository.createSale(
       customerId: customerId,
@@ -76,6 +77,7 @@ class SaleListNotifier extends StateNotifier<SaleListState> {
       reference: reference,
       notes: notes,
       lines: lines,
+      stampDuty: stampDuty,
     );
 
     if (result.isLeft()) {

@@ -430,6 +430,64 @@ class AppFormLineCard extends StatelessWidget {
   }
 }
 
+/// An on/off choice in a form card: its label and a short line under it on
+/// the left, the switch on the right. The whole row toggles it.
+class AppSwitchRow extends StatelessWidget {
+  const AppSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.sub,
+    this.switchKey,
+  });
+
+  final String label;
+  final String? sub;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// For tests: the key of the switch itself.
+  final Key? switchKey;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: InkWell(
+          onTap: () => onChanged(!value),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label,
+                          style: AppTheme.font(
+                              size: 16, weight: FontWeight.w600)),
+                      if (sub != null) ...[
+                        const SizedBox(height: 2),
+                        Text(sub!,
+                            style: AppTheme.font(
+                                size: 14,
+                                tabularFigures: true,
+                                color: AppColors.textSecondary)),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Switch(key: switchKey, value: value, onChanged: onChanged),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
 /// A tappable value row of a form card ("Warehouse / Dépôt Principal ⌄").
 class AppValueRow extends StatelessWidget {
   const AppValueRow({

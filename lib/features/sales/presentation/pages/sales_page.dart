@@ -348,6 +348,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
           lines: d.lines,
           correcting: number,
           creditNote: creditNote ?? '',
+          stampDuty: d.sale.stampDuty > 0.0005,
           notes: [
             l10n.correctsNote(number),
             if (oldNotes.isNotEmpty) oldNotes,

@@ -13,6 +13,7 @@ import '../providers/warehouse_provider.dart';
 import '../../../../shared/widgets/app_snack.dart';
 import '../../../../core/errors/error_text.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/unsaved_changes.dart';
 import '../../../../shared/widgets/web/web_layout.dart';
 import '../widgets/product_detail_body.dart';
 
@@ -28,12 +29,22 @@ class StockMovementPage extends ConsumerStatefulWidget {
   ConsumerState<StockMovementPage> createState() => _StockMovementPageState();
 }
 
-class _StockMovementPageState extends ConsumerState<StockMovementPage> {
+class _StockMovementPageState extends ConsumerState<StockMovementPage>
+    with UnsavedChanges<StockMovementPage> {
   late String? productId = widget.initialProductId;
   String? warehouseId;
   String type = 'in';
   final quantityController = TextEditingController();
   final noteController = TextEditingController();
+
+  @override
+  List<Object?> get formValues => [
+    productId,
+    warehouseId,
+    type,
+    quantityController.text,
+    noteController.text,
+  ];
 
   @override
   void initState() {
@@ -42,6 +53,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
       ref.read(productListProvider.notifier).load();
       ref.read(warehouseListProvider.notifier).load();
     });
+    markClean();
   }
 
   @override
@@ -284,7 +296,17 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  String leaveTitle(AppLocalizations l10n) => l10n.discardMovementTitle;
+
+  /// As a bottom-bar tab (a stock manager's) Back keeps its usual meaning.
+  @override
+  bool get guardsLeave => !AppTabRootScope.isActive(context);
+
+  @override
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final desktop = isDesktopLayout(context);
     final tabRoot = AppTabRootScope.isActive(context);
     final l10n = AppLocalizations.of(context)!;
@@ -309,7 +331,8 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage> {
         // Refresh so the stock shown in the product list is current.
         ref.read(productListProvider.notifier).load();
         ref.invalidate(recentMovementsProvider);
-        setState(() {});
+        // Recorded: nothing left to lose until the next change.
+        setState(markClean);
       }
       if (next.error != null) {
         AppSnack.error(context, errorText(next.error, l10n));

@@ -120,7 +120,10 @@ class _SupplierFormPageState extends State<SupplierFormPage> with UnsavedChanges
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      guardLeave(context, _buildForm(context));
+
+  Widget _buildForm(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(

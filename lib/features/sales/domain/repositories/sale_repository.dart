@@ -14,12 +14,15 @@ typedef SaleDetail = ({SaleEntity sale, List<SaleLineEntity> lines});
 abstract class SaleRepository {
   Future<Either<Failure, List<SaleEntity>>> getSales({String? search});
   Future<Either<Failure, SaleDetail>> getSaleDetail(String id);
+  /// [stampDuty]: whether the invoice carries the timbre fiscal (1.000 DT);
+  /// null lets the backend decide from the customer's type.
   Future<Either<Failure, SaleTotals>> createSale({
     required String customerId,
     required String warehouseId,
     String? reference,
     String? notes,
     required List<SaleLineEntity> lines,
+    bool? stampDuty,
   });
   Future<Either<Failure, void>> updateSale({
     required String id,
