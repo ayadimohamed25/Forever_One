@@ -1,23 +1,23 @@
 class DashboardKpis {
   final double revenueTotal;
-  final double revenueThisMonth;
-  final double revenuePrevMonth;
+  final double revenueLast30Days;
+  final double revenuePrevious30Days;
   final double? revenueGrowthPercent;
   final double receivables;
   final double payables;
   final double stockValue;
-  final int salesCountThisMonth;
+  final int salesCountLast30Days;
   final int lowStockCount;
 
   const DashboardKpis({
     required this.revenueTotal,
-    required this.revenueThisMonth,
-    required this.revenuePrevMonth,
+    required this.revenueLast30Days,
+    required this.revenuePrevious30Days,
     this.revenueGrowthPercent,
     required this.receivables,
     required this.payables,
     required this.stockValue,
-    required this.salesCountThisMonth,
+    required this.salesCountLast30Days,
     required this.lowStockCount,
   });
 }

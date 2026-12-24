@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.4.3` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.3` | `main` |
+| Flutter app | `D:\foreverone` | `v1.4.4` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.4` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -20,10 +20,13 @@ v1.4.2: Stock movement asks "Discard this movement?" from everywhere: as the sto
 
 v1.4.3: the Purchases card **Awaiting delivery** counts every order not received yet, late ones included ("2", or "2 · 1 late" in red; FR "En attente de livraison", "2 · 1 en retard"), phone and web. The filter chips are unchanged. `seed_demo.php` is deterministic: the same data on every run, dates still ending today (`tests/seed_check.php` proves it).
 
+v1.4.4: no calendar-month comparison anywhere. Home, the Copilot (the AI context, its rules and the built-in answer) and the director report all compare the last 30 days with the 30 days before, labelled that way, and give the same revenue and % change (`tests/revenue_check.php` checks it as if today were 3 March).
+
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
 - Cancelled documents do not count in revenue, To collect, overdue, follow-ups, alerts, notifications or the Copilot.
 - **Revenue is excl. VAT** (FR: CA HT). Invoiced, To collect and payables stay incl. VAT (FR: TTC).
+- **Revenue is compared over rolling 30 days, never a calendar month** (on the 3rd, month-to-date against last month reads about −86% on the demo). One helper, `RevenueComparison::compute()`, gives the last 30 days (today and the 29 days before) and the 30 days before those, in whole days like Home's 30-day chart, plus the counts and the % change. The dashboard KPIs (`revenue_last_30_days`, `revenue_previous_30_days`, `revenue_growth_percent`, `sales_count_last_30_days`, which replace the `*_this_month` keys), the Copilot context and its rule 7 ("start a summary with the last 30 days"), the Copilot's built-in answer ("Last 30 days … Previous 30 days …, so +8.5%") and the director report's first card ("Revenue excl. VAT · last 30 days", "+8.5% vs previous 30 days (…)") all use it. Home itself sums its 30-day chart and its dashed line, which cover the same days. The % always prints as Home does: one decimal, "+8.5%", in both languages (`RevenueComparison::formatGrowth`). The report's card used to show all-time revenue. Dates for these windows come from `App\Core\Clock`, the real time unless a test script calls `Clock::set()`.
 - **A confirmed sale is locked.** Lines, quantities, prices, customer, warehouse and dates can't change, through the API (`POST /sales/update` answers 409 `SALE_LOCKED`) or the app (no Edit button anywhere, phone or web). Only the notes change (`POST /sales/notes`). Only drafts are editable, and the app never creates drafts today.
 - **Correct** (admin and finance, `cancel_sales`): asks for the reason, cancels the sale (credit note, stock back), then opens New sale pre-filled with the same customer, warehouse and lines, with a note "Corrects FAC-…". Confirming gives the next FAC number. If the user leaves New sale without confirming, the old sale stays cancelled with no replacement, so leaving asks first ("Discard this sale?", saying the cancelled invoice stays without a replacement), on the phone and the web. Hidden on a sale with payments, which can't be cancelled.
 - **Received purchases follow the same rule:** `POST /purchases/update` answers 409 `PURCHASE_LOCKED` once received, notes via `POST /purchases/notes`, and Correct for admin and finance (`cancel_purchases`). A purchase still waiting for delivery moved no stock and stays editable.
@@ -60,11 +63,12 @@ cd C:\xampp\htdocs\forever-one-backend
 php tests/roles_check.php        # roles, cancel flow, locked sales and purchases, Correct, credit note and invoice PDFs, timbre fiscal per sale (company / individual / switched), company settings, numbering, revenue excl. VAT
 php tests/follow_ups_check.php   # follow-up score, cancelled sales excluded
 php tests/seed_check.php         # the seed gives the same data twice, and on another day and hour
+php tests/revenue_check.php      # Home, KPIs, Copilot and report agree on revenue and %, as if today were the 3rd
 
 # App
 cd D:\foreverone
 flutter analyze
-flutter test                     # 280 tests
+flutter test                     # 281 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 
@@ -76,7 +80,7 @@ php database/seed_demo.php   # resets the demo data and counters
 ```
 It creates the company "Épicerie El Baraka" (with its address, phone, matricule fiscal and RC), 69 sales (FAC-2026-0001 to 0069; the 57 to companies carry the 1.000 DT timbre fiscal in their total and payments, the 12 to individuals (Mongi Sassi, Leïla Kacem) carry none; one sale is cancelled with credit note AV-2026-0001), 11 purchases (one from SOTUPRODIS ordered 9 days ago, expected 6 days ago and not received: late), the purchases and the demo users (`admin@`, `stock@`, `ventes@elbaraka.tn`). The demo password is `DEMO_PASSWORD` in `database/seed_demo.php`. Do not copy it into docs or commits. The script never prints it (safe to run while recording the screen).
 
-**Same data every run.** The random generator has a fixed seed (`mt_srand(20261111)`), and the story is written in "days ago" only: it never reads the real weekday, hour or day of the month, because any of those changes how many random numbers are drawn and shifts everything after it (that is why Semoule's rate used to change between runs). The shop is closed every 7th day counted back from today (3, 10, 17… days ago), and today always has two sales, 95 and 40 minutes before the seed runs. All dates end today. The "this month vs last month" tuning was removed (it depended on the day of the month): Revenue this month and its trend now follow the calendar. Only ids (UUIDs), password hashes and today's two sale times differ between runs. `SEED_NOW="YYYY-MM-DD HH:MM"` seeds as if it were that moment (used by `tests/seed_check.php`).
+**Same data every run.** The random generator has a fixed seed (`mt_srand(20261111)`), and the story is written in "days ago" only: it never reads the real weekday, hour or day of the month, because any of those changes how many random numbers are drawn and shifts everything after it (that is why Semoule's rate used to change between runs). The shop is closed every 7th day counted back from today (3, 10, 17… days ago), and today always has two sales, 95 and 40 minutes before the seed runs. All dates end today. The "this month vs last month" tuning was removed (it depended on the day of the month); since v1.4.4 nothing compares calendar months anyway. Only ids (UUIDs), password hashes and today's two sale times differ between runs. `SEED_NOW="YYYY-MM-DD HH:MM"` seeds as if it were that moment (used by `tests/seed_check.php`).
 
 ## Build and install
 - Phone (Pixel 9 emulator): `flutter build apk --release`, then `adb -s emulator-5554 install -r build/app/outputs/flutter-apk/app-release.apk`. This leaves no background `flutter run` behind. `flutter run -d emulator-5554 --release` also works (about 4 minutes).

@@ -34,15 +34,15 @@ class DashboardSummaryModel {
     return DashboardSummaryEntity(
       kpis: DashboardKpis(
         revenueTotal: _d(k['revenue_total']),
-        revenueThisMonth: _d(k['revenue_this_month']),
-        revenuePrevMonth: _d(k['revenue_prev_month']),
+        revenueLast30Days: _d(k['revenue_last_30_days']),
+        revenuePrevious30Days: _d(k['revenue_previous_30_days']),
         revenueGrowthPercent: k['revenue_growth_percent'] != null
             ? _d(k['revenue_growth_percent'])
             : null,
         receivables: _d(k['receivables']),
         payables: _d(k['payables']),
         stockValue: _d(k['stock_value']),
-        salesCountThisMonth: _i(k['sales_count_this_month']),
+        salesCountLast30Days: _i(k['sales_count_last_30_days']),
         lowStockCount: _i(k['low_stock_count']),
       ),
       salesTrend: _trend(json['sales_trend']),
