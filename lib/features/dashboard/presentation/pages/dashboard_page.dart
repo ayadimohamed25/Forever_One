@@ -1267,7 +1267,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(shown[i].label,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.titleSm.copyWith(fontSize: 16)),
                         const SizedBox(height: 2),

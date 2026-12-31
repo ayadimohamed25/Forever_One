@@ -5,9 +5,11 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:foreverone/core/di/locale_provider.dart';
 import 'package:foreverone/core/network/api_client.dart';
 import 'package:foreverone/core/router/app_destinations.dart';
 import 'package:foreverone/core/router/app_router.dart';
@@ -249,6 +251,41 @@ void main() {
       expect(find.text('Dépôt Principal'), findsOneWidget);
       expect(find.text('Select a warehouse'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+
+    // The supplier column is hidden from sales reps: the default sort must
+    // still be the stock, not the column after it (VAT).
+    for (final (name, user) in [('sales rep', salesRep), ('stock manager', stockManager)]) {
+      testWidgets('$name: the product list opens on the lowest stock', (tester) async {
+        await _open(tester, user, '/products', lists: {
+          '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"7","is_active":1,"current_stock":50},'
+              '{"id":"p2","name":"Semoule","price":"10","vat_rate":"19","is_active":1,"current_stock":4}]',
+        });
+        expect(find.text('Stock (lowest first)'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Semoule')).dy,
+            lessThan(tester.getTopLeft(find.text('Huile')).dy));
+      });
+    }
+
+    // French "41 restants" is wider than the "En stock" pill above it: the
+    // column was sized for the pill and cut the word.
+    testWidgets('phone: the stock left is never cut, EN and FR', (tester) async {
+      await _open(tester, stockManager, '/products', lists: {
+        '/products': '[{"id":"p1","name":"Huile","price":"10","vat_rate":"7","is_active":1,"current_stock":41},'
+            '{"id":"p2","name":"Pates","price":"10","vat_rate":"19","is_active":1,"current_stock":96}]',
+      });
+      void whole(String text) => expect(
+          tester.renderObject<RenderParagraph>(find.text(text)).didExceedMaxLines,
+          isFalse,
+          reason: text);
+      whole('41 left');
+      whole('96 left');
+      ProviderScope.containerOf(tester.element(find.text('Huile')))
+          .read(localeProvider.notifier)
+          .setLocale(const Locale('fr'));
+      await _settle(tester);
+      whole('41 restants');
+      whole('96 restants');
     });
 
     testWidgets('the stock manager cannot open it', (tester) async {

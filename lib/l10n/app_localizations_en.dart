@@ -2777,4 +2777,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String awaitingDeliveryLate(int count, int late) {
     return '$count · $late late';
   }
+
+  @override
+  String get errInvalidQuantity => 'Enter a whole quantity of 1 or more.';
+
+  @override
+  String get errInvalidAmount => 'This amount isn\'t valid.';
+
+  @override
+  String get errInvalidNumber => 'One of the numbers isn\'t valid.';
+
+  @override
+  String get errInvalidDate => 'This date isn\'t valid.';
+
+  @override
+  String get errTextTooLong => 'This text is too long.';
+
+  @override
+  String get errInsufficientStock => 'Not enough in stock in this warehouse.';
+
+  @override
+  String get errAmountAboveBalance => 'This is more than what is left to pay.';
+
+  @override
+  String get errInvalidImage => 'This file isn\'t a photo the app can read.';
+
+  @override
+  String get errServer => 'The server had a problem. Please try again.';
+
+  @override
+  String get dormantOne => 'Dormant';
+
+  @override
+  String labelValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get fromWarehouse => 'From warehouse';
+
+  @override
+  String get toWarehouse => 'To warehouse';
+
+  @override
+  String inThisWarehouse(int count) {
+    return '$count in this warehouse';
+  }
+
+  @override
+  String onlyInThisWarehouse(int count) {
+    return 'Only $count in this warehouse';
+  }
+
+  @override
+  String get countedQuantity => 'Counted quantity';
+
+  @override
+  String get correctionCounted => 'Counted';
+
+  @override
+  String get correctionAdd => '+ Add';
+
+  @override
+  String get correctionRemove => '− Remove';
+
+  @override
+  String correctionPreview(int before, int after, String change) {
+    return 'Stock here: $before → $after ($change)';
+  }
+
+  @override
+  String get correctionNoChange => 'Same as the stock: nothing to correct.';
+
+  @override
+  String get correctionReasonHint => 'e.g. stock count, damaged, lost';
+
+  @override
+  String transferTo(String warehouse) {
+    return 'Transfer to $warehouse';
+  }
+
+  @override
+  String transferFrom(String warehouse) {
+    return 'Transfer from $warehouse';
+  }
+
+  @override
+  String transferRecorded(String from, String to, int left, int arrived) {
+    return 'Transferred · $from: $left · $to: $arrived';
+  }
+
+  @override
+  String get needTwoWarehouses => 'Add a second warehouse to transfer stock.';
+
+  @override
+  String get errSameWarehouse => 'Choose two different warehouses.';
+
+  @override
+  String get stockTransferAction => 'Stock transfer';
+
+  @override
+  String get stockCorrectionAction => 'Stock correction';
+
+  @override
+  String get purchaseStockUsed =>
+      'This purchase can\'t be cancelled: some of its goods were already sold or moved, so the stock would go below zero.';
 }

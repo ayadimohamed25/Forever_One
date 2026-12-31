@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.4.5` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.4.5` | `main` |
+| Flutter app | `D:\foreverone` | `v1.5.0` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.5.0` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -24,8 +24,17 @@ v1.4.4: no calendar-month comparison anywhere. Home, the Copilot (the AI context
 
 v1.4.5: device check as the sales rep on the Pixel 9 passed (screenshots in `docs/screens_check/v1_4_4_sales_rep/`). One server bug fixed: `manage_payments` let the sales rep read a purchase's balance and record a supplier payment through the API (the app never showed it). A payment, or a balance, now also needs `view_sales` or `view_purchases` for the document it is on. Admin and finance are unchanged; the stock manager was already blocked. Backend only (the app tag points at the v1.4.4 code plus this handover).
 
+v1.5.0: final full check of every screen (phone and web, EN and FR), every number, all six roles and bad input. Everything found and fixed is in `docs/final_check_progress.md`; screenshots and the table are in `docs/screens_check/final_check.pdf` (local, gitignored). Main changes:
+- **Stock movements: Transfer and Correction work** (before, they were saved but changed no stock). Transfer: one transaction, an "out" and an "in" sharing a `transfer_id`, refused above the source's stock. Correction: the counted quantity or +/- units, reason required, one visible "in" or "out". Stock manager and admin only. New columns `stock_movements.kind` and `transfer_id`: **run `php database/migrate.php` on any existing database.**
+- Cancelling a purchase is refused (`PURCHASE_STOCK_USED`) if it would make a warehouse's stock negative.
+- The user is read from the database on every request: a deactivated or deleted user is refused at once, and a changed role applies at once.
+- New sale shows the chosen warehouse's stock (`GET /stock/warehouse`).
+- `.htaccess` lets only `public/` answer: `.env`, `.git`, uploads and source were downloadable before. **Keep both `.htaccess` files when deploying.**
+- Bad input gets a clear error (`src/Core/Input.php`, `InputError.php`); unknown or other companies' ids answer 404.
+- The scanner reads millimes and thousands ("1 249,160") and prefers the total line.
+
 ## Rules that hold everywhere
-- **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out.
+- **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out; it is refused if those goods were already sold or moved.
 - Cancelled documents do not count in revenue, To collect, overdue, follow-ups, alerts, notifications or the Copilot.
 - **Revenue is excl. VAT** (FR: CA HT). Invoiced, To collect and payables stay incl. VAT (FR: TTC).
 - **Revenue is compared over rolling 30 days, never a calendar month** (on the 3rd, month-to-date against last month reads about −86% on the demo). One helper, `RevenueComparison::compute()`, gives the last 30 days (today and the 29 days before) and the 30 days before those, in whole days like Home's 30-day chart, plus the counts and the % change. The dashboard KPIs (`revenue_last_30_days`, `revenue_previous_30_days`, `revenue_growth_percent`, `sales_count_last_30_days`, which replace the `*_this_month` keys), the Copilot context and its rule 7 ("start a summary with the last 30 days"), the Copilot's built-in answer ("Last 30 days … Previous 30 days …, so +8.5%") and the director report's first card ("Revenue excl. VAT · last 30 days", "+8.5% vs previous 30 days (…)") all use it. Home itself sums its 30-day chart and its dashed line, which cover the same days. The % always prints as Home does: one decimal, "+8.5%", in both languages (`RevenueComparison::formatGrowth`). The report's card used to show all-time revenue. Dates for these windows come from `App\Core\Clock`, the real time unless a test script calls `Clock::set()`.
@@ -60,17 +69,21 @@ The backend (`src/Core/Permissions.php`) decides. The app hides what a role can'
 Tests never touch the demo database. They build their own `forever_one_test` database (schema, then migrate, then seed) and refuse to run on a database whose name doesn't end in `_test`. MySQL (XAMPP) must be running.
 
 ```bash
-# Backend
+# Backend: every check at once, each on its own test database (forever_one_test, _test_2...)
 cd C:\xampp\htdocs\forever-one-backend
-php tests/roles_check.php        # roles, cancel flow, locked sales and purchases, Correct, credit note and invoice PDFs, timbre fiscal per sale (company / individual / switched), company settings, numbering, revenue excl. VAT
-php tests/follow_ups_check.php   # follow-up score, cancelled sales excluded
-php tests/seed_check.php         # the seed gives the same data twice, and on another day and hour
-php tests/revenue_check.php      # Home, KPIs, Copilot and report agree on revenue and %, as if today were the 3rd
+sh tests/run_all.sh
+# One check alone: TEST_SLOT=2 php tests/<name>.php
+#   roles_check       every route as each of the six roles; cancel, Correct, PDFs, timbre fiscal, numbering
+#   input_check       bad input, other companies' ids, uploads
+#   numbers_check     To collect, overdue, To pay, stock agree on Home, lists, Insights, report, Copilot
+#   stock_moves_check transfers, corrections, warehouse counts
+#   last_fixes_check  purchase cancel, deactivated users, warehouse stock, scanned totals
+#   revenue_check, follow_ups_check, seed_check
 
 # App
 cd D:\foreverone
 flutter analyze
-flutter test                     # 281 tests
+flutter test -j 5                # 329 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 
@@ -91,6 +104,7 @@ It creates the company "Épicerie El Baraka" (with its address, phone, matricule
 - Web screenshots without signing in: `MSYS_NO_PATHCONV=1 flutter test tool/web_screens_test.dart --dart-define=ONLY=04e_sale_invoice_documents` (v1.4 shots: `04e_sale_invoice_documents`, `04f_sale_cancelled_documents`, `25c_company`; v1.3: `04c`, `04d`, `18d`, `18e`; add `--dart-define=LANG=fr` for French). Run one shot per command: several in one run report failures even though every PNG is written. Its data cache `test/fixtures/web/` goes stale (an old `profile.json` hides the cancel and Correct buttons). Delete the folder to refetch from the demo database.
 
 ## Open ideas, not done
+- The admin's Copilot history holds the whole company's questions (everyone else sees only their own). It could show who asked each one.
 - **Refunds:** cancelling (or correcting) a sale that has payments needs a refund / reversal flow: record the money going back, then cancel. It is refused for now (`SALE_HAS_PAYMENTS`), and Correct is hidden on such sales.
 - **Purchase debit notes:** a cancelled purchase has no number of its own (no "avoir fournisseur" / debit note) and no PDF. Only the cancelled status, the reason and the stock movement.
 - **E-invoicing through TTN (El Fatoora):** required in Tunisia since 2026. Invoices must be sent as signed electronic invoices (TEIF XML) through Tunisie TradeNet, with the seller's electronic signature (certificate from the ANCE / TunTrust), the TTN reference and a QR code printed on the PDF. Today's PDF is a plain printout: it has no signature, no QR code and is not sent to TTN. Needs: a TEIF export of the invoice, signing, the TTN API, storing the TTN reference and QR on the sale, then printing them on `InvoiceService`.

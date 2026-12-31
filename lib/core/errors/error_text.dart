@@ -46,10 +46,12 @@ String errorText(String? code, AppLocalizations l10n) {
     case 'LOAD_FAILED':
       return l10n.errLoadFailed;
     case 'SAVE_FAILED':
+    case 'CANCEL_FAILED':
       return l10n.errSaveFailed;
     case 'DELETE_FAILED':
       return l10n.errDeleteFailed;
     case 'NOT_FOUND':
+    case 'NOT_ISSUED':
     case 'ROUTE_NOT_FOUND':
       return l10n.errNotFound;
     case 'MISSING_FIELDS':
@@ -89,6 +91,8 @@ String errorText(String? code, AppLocalizations l10n) {
       return l10n.creditNoteFailed;
     case 'SALE_HAS_PAYMENTS':
       return l10n.saleHasPayments;
+    case 'PURCHASE_STOCK_USED':
+      return l10n.purchaseStockUsed;
     case 'PURCHASE_HAS_PAYMENTS':
       return l10n.purchaseHasPayments;
     case 'PURCHASE_ALREADY_RECEIVED':
@@ -97,6 +101,28 @@ String errorText(String? code, AppLocalizations l10n) {
       return l10n.errNoImage;
     case 'UPLOAD_FAILED':
       return l10n.errUploadFailed;
+    case 'NO_CHANGE':
+      return l10n.correctionNoChange;
+    case 'SAME_WAREHOUSE':
+      return l10n.errSameWarehouse;
+    case 'INVALID_QUANTITY':
+      return l10n.errInvalidQuantity;
+    case 'INVALID_AMOUNT':
+      return l10n.errInvalidAmount;
+    case 'INVALID_NUMBER':
+      return l10n.errInvalidNumber;
+    case 'INVALID_DATE':
+      return l10n.errInvalidDate;
+    case 'TEXT_TOO_LONG':
+      return l10n.errTextTooLong;
+    case 'INSUFFICIENT_STOCK':
+      return l10n.errInsufficientStock;
+    case 'AMOUNT_ABOVE_BALANCE':
+      return l10n.errAmountAboveBalance;
+    case 'INVALID_IMAGE':
+      return l10n.errInvalidImage;
+    case 'SERVER_ERROR':
+      return l10n.errServer;
     case 'REPORT_FAILED':
       return l10n.reportFailed;
     default:

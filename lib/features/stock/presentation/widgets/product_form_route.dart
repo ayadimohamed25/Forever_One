@@ -14,5 +14,9 @@ Future<ProductInput?> openProductForm(
   WidgetRef ref, {
   ProductEntity? existing,
 }) {
-  return openScreen<ProductInput>(context, existing == null ? '/products/new' : '/products/${existing.id}/edit', (_) => ProductFormPage(existing: existing));
+  return openScreen<ProductInput>(
+    context,
+    existing == null ? '/products/new' : '/products/${existing.id}/edit',
+    (_) => ProductFormPage(existing: existing),
+  );
 }

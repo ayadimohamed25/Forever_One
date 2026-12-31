@@ -153,7 +153,7 @@ class _CreatePurchasePageState extends ConsumerState<CreatePurchasePage>
           (
             p.id,
             p.name,
-            '${l10n.unitCost}: ${formatDT(p.cost)} ${l10n.exclVatShort}',
+            l10n.labelValue(l10n.unitCost, '${formatDT(p.cost)} ${l10n.exclVatShort}'),
           ),
       ],
     );

@@ -196,7 +196,7 @@ AppTextField(
                     TextField(
                       controller: passwordController,
                       obscureText: obscurePassword,
-                      style: AppTheme.font(size: 15),
+                      style: AppTheme.fieldText,
                       // Same filled field as the rest of the form.
                       decoration:
                           appFieldDecoration(

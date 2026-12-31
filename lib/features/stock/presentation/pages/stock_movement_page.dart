@@ -33,6 +33,12 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
     with UnsavedChanges<StockMovementPage> {
   late String? productId = widget.initialProductId;
   String? warehouseId;
+
+  /// A transfer's destination.
+  String? toWarehouseId;
+
+  /// A correction: the quantity counted, or units to add or remove.
+  String correctionMode = 'counted';
   String type = 'in';
   final quantityController = TextEditingController();
   final noteController = TextEditingController();
@@ -41,7 +47,9 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
   List<Object?> get formValues => [
     productId,
     warehouseId,
+    toWarehouseId,
     type,
+    correctionMode,
     quantityController.text,
     noteController.text,
   ];
@@ -87,25 +95,104 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
     ),
   };
 
-  bool get _canSubmit =>
-      productId != null &&
-      warehouseId != null &&
-      (int.tryParse(quantityController.text.trim()) ?? 0) > 0;
+  int? get _quantity => int.tryParse(quantityController.text.trim());
+
+  /// What the chosen warehouse holds of the product; null until known.
+  int? get _level => productId == null || warehouseId == null
+      ? null
+      : ref.read(stockLevelsProvider(productId!)).valueOrNull?[warehouseId];
+
+  /// Units the movement takes out of the warehouse (0 when it adds).
+  int get _taken => switch (type) {
+    'out' || 'transfer' => _quantity ?? 0,
+    'correction' when correctionMode == 'remove' => _quantity ?? 0,
+    _ => 0,
+  };
+
+  bool get _tooMany => _level != null && _taken > (_level! < 0 ? 0 : _level!);
+
+  /// A correction's effect on the stock: +3, −2, or null until known.
+  int? get _change {
+    final q = _quantity;
+    if (type != 'correction' || q == null) return null;
+    return switch (correctionMode) {
+      'add' => q,
+      'remove' => -q,
+      _ => _level == null ? null : q - _level!,
+    };
+  }
+
+  bool get _canSubmit {
+    final q = _quantity;
+    if (productId == null || warehouseId == null || q == null) return false;
+    if (_tooMany) return false;
+    return switch (type) {
+      'transfer' =>
+        q > 0 && toWarehouseId != null && toWarehouseId != warehouseId,
+      'correction' =>
+        noteController.text.trim().isNotEmpty &&
+            (correctionMode == 'counted' ? _change != 0 : q > 0),
+      _ => q > 0,
+    };
+  }
 
   void _submit() {
     if (!_canSubmit) return;
     FocusScope.of(context).unfocus();
+    final q = _quantity!;
+    final correction = type == 'correction';
     ref
         .read(stockMovementProvider.notifier)
         .record(
           productId: productId!,
           warehouseId: warehouseId!,
           type: type,
-          quantity: int.parse(quantityController.text.trim()),
+          quantity: correction ? null : q,
+          toWarehouseId: type == 'transfer' ? toWarehouseId : null,
+          counted: correction && correctionMode == 'counted' ? q : null,
+          change: !correction || correctionMode == 'counted'
+              ? null
+              : correctionMode == 'add'
+              ? q
+              : -q,
           note: noteController.text.trim().isEmpty
               ? null
               : noteController.text.trim(),
         );
+  }
+
+  /// Under the quantity: what the warehouse holds, and what a correction
+  /// would make of it. Red when the movement takes more than there is.
+  Widget? _stockLine(AppLocalizations l10n) {
+    final level = _level;
+    if (level == null) return null;
+    final (String text, Color color) = switch (_change) {
+      _ when _tooMany => (
+        l10n.onlyInThisWarehouse(level < 0 ? 0 : level),
+        AppColors.dangerText,
+      ),
+      0 when correctionMode == 'counted' => (
+        l10n.correctionNoChange,
+        AppColors.textSecondary,
+      ),
+      final int c when c != 0 => (
+        l10n.correctionPreview(level, level + c, c > 0 ? '+$c' : '−${-c}'),
+        AppColors.textPrimary,
+      ),
+      _ => (l10n.inThisWarehouse(level), AppColors.textSecondary),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        text,
+        style: AppTheme.font(
+          size: 15,
+          weight: FontWeight.w500,
+          color: color,
+          tabularFigures: true,
+        ),
+      ),
+    );
   }
 
   /// Stitch: four equal tiles; the selected one takes its type's soft
@@ -114,7 +201,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
     final selected = type == key;
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 3),
         child: Material(
           color: selected ? AppColors.soft(t.color) : AppColors.surface,
           shape: RoundedRectangleBorder(
@@ -134,9 +221,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
                 height: 60,
                 child: Center(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isDesktopLayout(context) ? 2 : 6,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 6),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
@@ -178,15 +263,19 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
     ];
   }
 
+  String _origin(Map<String, dynamic> m, AppLocalizations l10n) =>
+      movementOrigin(
+        l10n,
+        type: '${m['type']}',
+        note: m['note']?.toString(),
+        kind: m['kind']?.toString(),
+        otherWarehouse: m['other_warehouse_name']?.toString(),
+      );
+
   Widget _recentRow(Map<String, dynamic> m, AppLocalizations l10n) {
     final incoming = m['type'] == 'in' || m['type'] == 'return';
     final qty = int.tryParse('${m['quantity']}') ?? 0;
-    final note = movementNote(
-      (m['note'] ?? '').toString(),
-      sale: l10n.movementFromSale,
-      purchase: l10n.movementFromPurchase,
-                          returned: (n) => l10n.movementReturnNote(n),
-    );
+    final note = _origin(m, l10n);
     final date = DateTime.tryParse('${m['created_at']}');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,9 +320,9 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
     required bool warehouse,
   }) {
     final rows = ref.watch(recentMovementsProvider).valueOrNull ?? const [];
-    Widget text(Object? v, {bool strong = false}) => Text(
+    Widget text(Object? v, {bool strong = false, int lines = 2}) => Text(
       '${v ?? '—'}',
-      maxLines: 2,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
       style: strong
           ? AppTheme.font(size: 14, weight: FontWeight.w600)
@@ -256,7 +345,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
                 if (source) l10n.colSource,
                 l10n.date,
               ],
-              widths: [84, 52, if (warehouse) 140, if (source) 96, 92],
+              widths: [84, 52, if (warehouse) 140, if (source) 124, 92],
               left: source
                   ? const {1, 3, 4}
                   : warehouse
@@ -278,12 +367,11 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
                     if (warehouse) text(m['warehouse_name']),
                     if (source)
                       text(
-                        movementNote(
-                          (m['note'] ?? '').toString(),
-                          sale: l10n.movementFromSale,
-                          purchase: l10n.movementFromPurchase,
-                          returned: (n) => l10n.movementReturnNote(n),
-                        ),
+                        _origin(
+                          m,
+                          l10n,
+                        ).replaceFirst(RegExp(r' \(AV-.*\)$'), ''),
+                        lines: 3,
                       ),
                     text(switch (DateTime.tryParse('${m['created_at']}')) {
                       final DateTime d => formatDate(d),
@@ -308,6 +396,8 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
   void discardChanges() => setState(() {
     productId = widget.initialProductId;
     warehouseId = null;
+    toWarehouseId = null;
+    correctionMode = 'counted';
     type = 'in';
     quantityController.clear();
     noteController.clear();
@@ -329,6 +419,10 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
         .toList();
     final warehouses = ref.watch(warehouseListProvider).warehouses;
     final state = ref.watch(stockMovementProvider);
+    if (productId != null) ref.watch(stockLevelsProvider(productId!));
+    final transfer = type == 'transfer', correction = type == 'correction';
+    String warehouseName(String? id) =>
+        warehouses.where((w) => w.id == id).firstOrNull?.name ?? '—';
     final types = _types(l10n);
 
     ref.listen(stockMovementProvider, (previous, next) {
@@ -336,13 +430,21 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
           previous?.lastCurrentStock != next.lastCurrentStock) {
         AppSnack.success(
           context,
-          l10n.movementRecorded(next.lastCurrentStock!),
+          next.lastDestinationStock == null
+              ? l10n.movementRecorded(next.lastCurrentStock!)
+              : l10n.transferRecorded(
+                  warehouseName(warehouseId),
+                  warehouseName(toWarehouseId),
+                  next.lastCurrentStock!,
+                  next.lastDestinationStock!,
+                ),
         );
         quantityController.clear();
         noteController.clear();
         // Refresh so the stock shown in the product list is current.
         ref.read(productListProvider.notifier).load();
         ref.invalidate(recentMovementsProvider);
+        ref.invalidate(stockLevelsProvider);
         // Recorded: nothing left to lose until the next change.
         setState(markClean);
       }
@@ -380,7 +482,24 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
             child: Text(w.name, maxLines: 1),
           ),
       ],
-      onChanged: (v) => setState(() => warehouseId = v),
+      onChanged: (v) => setState(() {
+        warehouseId = v;
+        if (toWarehouseId == v) toWarehouseId = null;
+      }),
+    );
+    final others = warehouses.where((w) => w.id != warehouseId).toList();
+    final toField = AppFilledDropdown<String>(
+      key: ValueKey('to-$warehouseId-${warehouses.length}'),
+      hint: l10n.selectWarehouse2,
+      value: others.any((w) => w.id == toWarehouseId) ? toWarehouseId : null,
+      items: [
+        for (final w in others)
+          DropdownMenuItem<String>(
+            value: w.id,
+            child: Text(w.name, maxLines: 1),
+          ),
+      ],
+      onChanged: (v) => setState(() => toWarehouseId = v),
     );
     final typeTiles = Row(
       children: [for (final e in types.entries) _typeCard(e.key, e.value)],
@@ -389,22 +508,52 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
       AppFieldLabel(l10n.product),
       productField,
       const SizedBox(height: 16),
-      AppFieldLabel(l10n.warehouse),
+      AppFieldLabel(transfer ? l10n.fromWarehouse : l10n.warehouse),
       warehouseField,
       const SizedBox(height: 16),
-      AppFieldLabel(l10n.quantity),
+      if (transfer) ...[
+        AppFieldLabel(l10n.toWarehouse),
+        if (warehouses.length == 1)
+          Text(l10n.needTwoWarehouses, style: AppTheme.body)
+        else
+          toField,
+        const SizedBox(height: 16),
+      ],
+      if (correction) ...[
+        AppSegmentedControl<String>(
+          options: [
+            (value: 'counted', label: l10n.correctionCounted, icon: null),
+            (value: 'add', label: l10n.correctionAdd, icon: null),
+            (value: 'remove', label: l10n.correctionRemove, icon: null),
+          ],
+          selected: correctionMode,
+          onChanged: (v) => setState(() => correctionMode = v),
+        ),
+        const SizedBox(height: 16),
+      ],
+      AppFieldLabel(
+        correction && correctionMode == 'counted'
+            ? l10n.countedQuantity
+            : l10n.quantity,
+      ),
       AppFilledField(
         controller: quantityController,
         hint: l10n.enterQuantity,
         digitsOnly: true,
         onChanged: (_) => setState(() {}),
       ),
+      ?_stockLine(l10n),
       const SizedBox(height: 16),
-      AppFieldLabel('${l10n.reasonNotes} (${l10n.optional})'),
+      AppFieldLabel(
+        correction
+            ? '${l10n.cancelReason} *'
+            : '${l10n.reasonNotes} (${l10n.optional})',
+      ),
       AppFilledField(
         controller: noteController,
-        hint: l10n.reasonHint,
+        hint: correction ? l10n.correctionReasonHint : l10n.reasonHint,
         maxLines: 3,
+        onChanged: (_) => setState(() {}),
       ),
     ];
 
@@ -442,7 +591,7 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
                 list: LayoutBuilder(
                   builder: (context, box) => _recentTable(
                     l10n,
-                    source: box.maxWidth >= 640,
+                    source: box.maxWidth >= 680,
                     warehouse: box.maxWidth >= 600,
                   ),
                 ),
@@ -481,15 +630,21 @@ class _StockMovementPageState extends ConsumerState<StockMovementPage>
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
                     child: Semantics(
                       header: true,
-                      child: Text(l10n.stockMovement,
-                          style: AppTheme.heading(size: 30, height: 1.2)),
+                      child: Text(
+                        l10n.stockMovement,
+                        style: AppTheme.heading(size: 30, height: 1.2),
+                      ),
                     ),
                   ),
-                AppSectionLabel(l10n.movementType, first: tabRoot ? false : true),
+                AppSectionLabel(
+                  l10n.movementType,
+                  first: tabRoot ? false : true,
+                ),
                 typeTiles,
                 AppSectionLabel(l10n.details),
                 AppFormCard(children: fields),
-                if (state.lastCurrentStock != null) ...[
+                if (state.lastCurrentStock != null &&
+                    state.lastDestinationStock == null) ...[
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.all(16),

@@ -9,11 +9,14 @@ class StockMovementRepositoryImpl implements StockMovementRepository {
   StockMovementRepositoryImpl(this.remote);
 
   @override
-  Future<Either<Failure, int>> recordMovement({
+  Future<Either<Failure, MovementResult>> recordMovement({
     required String productId,
     required String warehouseId,
     required String type,
-    required int quantity,
+    int? quantity,
+    String? toWarehouseId,
+    int? counted,
+    int? change,
     String? note,
   }) async {
     try {
@@ -21,10 +24,16 @@ class StockMovementRepositoryImpl implements StockMovementRepository {
         'product_id': productId,
         'warehouse_id': warehouseId,
         'type': type,
-        'quantity': quantity,
+        'quantity': ?quantity,
+        'to_warehouse_id': ?toWarehouseId,
+        'counted': ?counted,
+        'change': ?change,
         'note': note,
       });
-      return Right(data['current_stock'] as int);
+      return Right((
+        stock: data['current_stock'] as int,
+        destination: data['destination_stock'] as int?,
+      ));
     } on DioException catch (e) {
       final message = e.response?.data is Map
           ? (e.response?.data['error'] ?? 'SAVE_FAILED')

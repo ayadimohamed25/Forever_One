@@ -116,7 +116,11 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       setState(() => selectedId = product.id);
       return;
     }
-    await openScreen(context, '/products/${product.id}', (_) => ProductDetailPage(productId: product.id));
+    await openScreen(
+      context,
+      '/products/${product.id}',
+      (_) => ProductDetailPage(productId: product.id),
+    );
     if (mounted) ref.read(productListProvider.notifier).load();
   }
 
@@ -124,7 +128,11 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   /// product whose barcode or SKU is the code (all products, whatever the
   /// category filter).
   Future<void> _scan(AppLocalizations l10n) async {
-    final code = await openScreen<String>(context, '/products/barcode', (_) => const BarcodeScanPage());
+    final code = await openScreen<String>(
+      context,
+      '/products/barcode',
+      (_) => const BarcodeScanPage(),
+    );
     if (code == null || !mounted) return;
     final result = await ref
         .read(productRepositoryProvider)
@@ -250,20 +258,23 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     ),
     // The default supplier is for the roles that see suppliers.
     if (ref.can('view_suppliers'))
-    AppTableColumn(
-      label: l10n.supplier,
-      // Web: still there beside the detail panel (Stitch).
-      showFrom: web ? (AppBreakpoints.isNarrowWeb(context) ? 800 : 690) : 760,
-      maxWidth: 200,
-      measure: (p) => p.supplierName ?? '—',
-      sortValue: (p) => (p.supplierName ?? '').toLowerCase(),
-      cell: (p) => AppCellText(p.supplierName ?? '—'),
-    ),
+      AppTableColumn(
+        label: l10n.supplier,
+        // Beside the detail panel it gives way, so product names are not cut
+        // (the panel shows the supplier).
+        showFrom: web ? 800 : 760,
+        maxWidth: 200,
+        measure: (p) => p.supplierName ?? '—',
+        sortValue: (p) => (p.supplierName ?? '').toLowerCase(),
+        cell: (p) => AppCellText(p.supplierName ?? '—'),
+      ),
     AppTableColumn(
       label: l10n.stock,
       numeric: true,
       measure: (p) => '${p.currentStock}',
-      phoneMeasure: (p) => _status(p).label(l10n),
+      phoneMeasure: (p) =>
+          '${_status(p).label(l10n)}\n'
+          '${l10n.stockLeft('${p.currentStock < 0 ? 0 : p.currentStock}')}',
       sortValue: (p) => p.currentStock,
       cell: (p) => Builder(
         builder: (context) {
@@ -316,14 +327,14 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           AppCellText('${p.vatRate.toStringAsFixed(0)}%', numeric: true),
     ),
     if (ref.can('manage_products'))
-    AppTableColumn(
-      label: l10n.colMargin,
-      numeric: true,
-      showFrom: 900,
-      measure: _margin,
-      sortValue: (p) => p.price > 0 ? (p.price - p.cost) / p.price : 0,
-      cell: (p) => AppCellText(_margin(p), numeric: true),
-    ),
+      AppTableColumn(
+        label: l10n.colMargin,
+        numeric: true,
+        showFrom: 900,
+        measure: _margin,
+        sortValue: (p) => p.price > 0 ? (p.price - p.cost) / p.price : 0,
+        cell: (p) => AppCellText(_margin(p), numeric: true),
+      ),
     AppTableColumn(
       label: l10n.colPriceInclVat,
       shortLabel: l10n.price,
@@ -432,7 +443,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         : Icons.inventory_2_outlined,
                     title: state.hasSearched ? l10n.noResults : l10n.noProducts,
                     subtitle: state.hasSearched ? l10n.tryDifferentSearch : '',
-                    actionLabel: state.hasSearched || !ref.can('manage_products')
+                    actionLabel:
+                        state.hasSearched || !ref.can('manage_products')
                         ? null
                         : l10n.product,
                     onAction: _create,
@@ -472,7 +484,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       phoneTabChips: false,
                       // Most urgent first (Stitch): out of stock, low, then
                       // the rest by quantity.
-                      initialSortColumn: 2,
+                      initialSortColumn: ref.can('view_suppliers') ? 2 : 1,
                       onRowTap: _openDetail,
                       rowMenu: ref.can('manage_products')
                           ? (p) => _rowMenu(p, l10n)
@@ -503,19 +515,19 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           tab: 0,
                         ),
                         if (ref.can('manage_products'))
-                        AppTableStat(
-                          label: l10n.stockValue,
-                          value: formatDT(
-                            state.products.fold<double>(
-                              0,
-                              (t, p) =>
-                                  t +
-                                  (p.currentStock > 0
-                                      ? p.currentStock * p.cost
-                                      : 0),
+                          AppTableStat(
+                            label: l10n.stockValue,
+                            value: formatDT(
+                              state.products.fold<double>(
+                                0,
+                                (t, p) =>
+                                    t +
+                                    (p.currentStock > 0
+                                        ? p.currentStock * p.cost
+                                        : 0),
+                              ),
                             ),
                           ),
-                        ),
                         AppTableStat(
                           label: l10n.statusLowStock,
                           value:
@@ -547,7 +559,8 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                                     .load(),
                               ),
                             ),
-                      onAdd: isDesktopLayout(context) ||
+                      onAdd:
+                          isDesktopLayout(context) ||
                               !ref.can('manage_products')
                           ? null
                           : _create,
@@ -559,10 +572,10 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       ),
       floatingActionButton: ref.can('manage_products')
           ? AppAddFab(
-        compact: _fabCompact,
-        onPressed: _create,
-        label: l10n.newProduct,
-          )
+              compact: _fabCompact,
+              onPressed: _create,
+              label: l10n.newProduct,
+            )
           : null,
     );
   }

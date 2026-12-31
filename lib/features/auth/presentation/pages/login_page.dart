@@ -53,7 +53,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     // The web design has plain outlined fields; phones keep the tinted ones
     // with a leading icon.
     final web = AppBreakpoints.isDesktopWindow(context);
-    final label = AppTheme.titleSm.copyWith(fontSize: web ? 14 : 15);
+    final label = AppTheme.titleSm.copyWith(fontSize: 15);
 
     final eye = IconButton(
       tooltip: obscurePassword ? l10n.showPassword : l10n.hidePassword,
@@ -110,7 +110,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autofillHints: const [AutofillHints.email],
-                                style: AppTheme.bodyLg,
+                                style: AppTheme.fieldText,
                                 // Example placeholder: shown while empty,
                                 // gone as soon as you type.
                                 decoration: web
@@ -118,7 +118,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                         hintText: l10n.hintEmail)
                                     : authFilledDecoration(
                                         icon: Icons.mail_outline,
-                                        hint: 'name@company.tn',
+                                        hint: l10n.hintEmail,
                                       ),
                               ),
                               const SizedBox(height: 18),
@@ -130,7 +130,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                 textInputAction: TextInputAction.done,
                                 autofillHints: const [AutofillHints.password],
                                 onSubmitted: (_) => _submit(),
-                                style: AppTheme.bodyLg,
+                                style: AppTheme.fieldText,
                                 decoration: web
                                     ? InputDecoration(suffixIcon: eye)
                                     : authFilledDecoration(

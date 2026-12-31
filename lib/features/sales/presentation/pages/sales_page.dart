@@ -166,9 +166,9 @@ class _SalesPageState extends ConsumerState<SalesPage> {
       notice: row.isCancelled
           ? [
               if ((row.creditNoteNumber ?? '').isNotEmpty)
-                '${l10n.creditNote}: ${row.creditNoteNumber}',
+                l10n.labelValue(l10n.creditNote, '${row.creditNoteNumber}'),
               if ((row.cancelReason ?? '').isNotEmpty)
-                '${l10n.cancelReason}: ${row.cancelReason}',
+                l10n.labelValue(l10n.cancelReason, '${row.cancelReason}'),
             ].join('\n')
           : null,
       dates: [
@@ -176,7 +176,7 @@ class _SalesPageState extends ConsumerState<SalesPage> {
         if (row.dueDate != null) l10n.dueOn(formatDate(row.dueDate!)),
         // The optional reference typed in by the user, if any.
         if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-          '${l10n.reference}: ${row.reference}',
+          l10n.labelValue(l10n.reference, '${row.reference}'),
       ].join(' · '),
       subtotal: row.subtotalHt,
       vat: row.totalVat,

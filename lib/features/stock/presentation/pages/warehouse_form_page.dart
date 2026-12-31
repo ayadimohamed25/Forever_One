@@ -19,7 +19,8 @@ class WarehouseFormPage extends StatefulWidget {
   State<WarehouseFormPage> createState() => _WarehouseFormPageState();
 }
 
-class _WarehouseFormPageState extends State<WarehouseFormPage> with UnsavedChanges<WarehouseFormPage> {
+class _WarehouseFormPageState extends State<WarehouseFormPage>
+    with UnsavedChanges<WarehouseFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController codeController;
   late final TextEditingController locationController;

@@ -89,7 +89,8 @@ class AppTableColumn<T> {
   /// The text a cell shows, used to size the column to its content.
   final String Function(T row)? measure;
 
-  /// What the cell shows on phones when it differs ("7 left" for "7").
+  /// What the cell shows on phones when it differs: a pill label, and after
+  /// a line break the text under the pill ("In stock\n7 left").
   final String Function(T row)? phoneMeasure;
 
   /// Tapping the title sorts by this value; null = not sortable.
@@ -627,6 +628,15 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
       tabularFigures: true,
     );
     final chip = AppTheme.font(size: 12, weight: FontWeight.w500);
+    // With the letter spacing the cell inherits, or the text is a hair wider
+    // than its column and loses a word.
+    final second = AppTheme.font(
+      size: 15,
+      weight: FontWeight.w500,
+      tabularFigures: true,
+    ).copyWith(
+      letterSpacing: Theme.of(context).textTheme.bodyMedium?.letterSpacing,
+    );
     final widths = <int, double>{};
     for (final i in visible.where((i) => i != flex)) {
       final c = widget.columns[i];
@@ -646,12 +656,16 @@ class _AppDataTableState<T> extends State<AppDataTable<T>> {
           ? c.phoneMeasure!
           : c.measure!;
       for (final r in rows) {
-        final t = measure(r);
+        final [t, ...under] = measure(r).split('\n');
         // A phone measure is a pill label ("Out of stock"): add its padding.
         final tw = c.chip || (!headers && c.phoneMeasure != null)
             ? _textWidth(t, chip) + 30
             : _textWidth(t, value);
         if (tw > w) w = tw;
+        for (final line in under) {
+          final lw = _textWidth(line, second);
+          if (lw > w) w = lw;
+        }
       }
       widths[i] = (w + (headers ? 6 : 2)).clamp(32, c.maxWidth).toDouble();
     }
@@ -1697,6 +1711,11 @@ class _Toolbar<T> extends StatelessWidget {
                       style: AppTheme.font(size: 14),
                       decoration: InputDecoration(
                         hintText: searchHint,
+                        // The toolbar's own size, like what is typed in it.
+                        hintStyle: AppTheme.font(
+                          size: 14,
+                          color: AppColors.textMuted,
+                        ),
                         constraints: const BoxConstraints(
                           minHeight: 40,
                           maxHeight: 40,
@@ -1738,7 +1757,7 @@ class _Toolbar<T> extends StatelessWidget {
                               value: o,
                               child: Text(
                                 o == 0
-                                    ? '${filters[i].label}: ${filters[i].options[o].label}'
+                                    ? AppLocalizations.of(context)!.labelValue(filters[i].label, filters[i].options[o].label)
                                     : filters[i].options[o].label,
                               ),
                             ),
@@ -2101,15 +2120,19 @@ class _SummaryCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < stats.length; i++) ...[
-          if (i > 0) const SizedBox(width: 16),
-          Expanded(
-            child: _SummaryStrip(stats: [stats[i]], onTab: onTab),
-          ),
+    // Same height for all, even when one title takes two lines.
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < stats.length; i++) ...[
+            if (i > 0) const SizedBox(width: 16),
+            Expanded(
+              child: _SummaryStrip(stats: [stats[i]], onTab: onTab),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

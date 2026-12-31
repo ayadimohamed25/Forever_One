@@ -46,7 +46,11 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 
   Future<void> _openForm({CategoryEntity? existing}) async {
-    final result = await openScreen<CategoryFormResult>(context, existing == null ? '/categories/new' : '/categories/${existing.id}/edit', (_) => CategoryFormPage(existing: existing));
+    final result = await openScreen<CategoryFormResult>(
+      context,
+      existing == null ? '/categories/new' : '/categories/${existing.id}/edit',
+      (_) => CategoryFormPage(existing: existing),
+    );
     if (result == null) return;
 
     if (existing == null) {
@@ -273,10 +277,10 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
             ),
       floatingActionButton: ref.can('manage_products')
           ? AppAddFab(
-        compact: _fabCompact,
-        onPressed: () => _openForm(),
-        label: l10n.newCategory,
-          )
+              compact: _fabCompact,
+              onPressed: () => _openForm(),
+              label: l10n.newCategory,
+            )
           : null,
     );
   }

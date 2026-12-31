@@ -41,7 +41,8 @@ class CategoryFormPage extends StatefulWidget {
   State<CategoryFormPage> createState() => _CategoryFormPageState();
 }
 
-class _CategoryFormPageState extends State<CategoryFormPage> with UnsavedChanges<CategoryFormPage> {
+class _CategoryFormPageState extends State<CategoryFormPage>
+    with UnsavedChanges<CategoryFormPage> {
   late final TextEditingController nameController;
   late final TextEditingController descriptionController;
   late String colorHex;

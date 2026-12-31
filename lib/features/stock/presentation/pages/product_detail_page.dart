@@ -82,7 +82,11 @@ class ProductDetailPage extends ConsumerWidget {
     }
 
     Future<void> movement() async {
-      await openScreen(context, '/products/$productId/movement', (_) => StockMovementPage(initialProductId: productId));
+      await openScreen(
+        context,
+        '/products/$productId/movement',
+        (_) => StockMovementPage(initialProductId: productId),
+      );
       reload();
     }
 
@@ -133,9 +137,8 @@ class ProductDetailPage extends ConsumerWidget {
               ),
             ),
       // The web header card has the two buttons.
-      bottomNavigationBar: !loaded ||
-              isDesktopLayout(context) ||
-              (!canEdit && !canMove)
+      bottomNavigationBar:
+          !loaded || isDesktopLayout(context) || (!canEdit && !canMove)
           ? null
           : Container(
               decoration: const BoxDecoration(
@@ -168,15 +171,17 @@ class ProductDetailPage extends ConsumerWidget {
                         const SizedBox(width: AppSpacing.gap),
                       if (canMove)
                         Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: FilledButton(
-                            onPressed: movement,
-                            style: FilledButton.styleFrom(shape: shape),
-                            child: FittedBox(child: Text(l10n.recordMovement)),
+                          child: SizedBox(
+                            height: 56,
+                            child: FilledButton(
+                              onPressed: movement,
+                              style: FilledButton.styleFrom(shape: shape),
+                              child: FittedBox(
+                                child: Text(l10n.recordMovement),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),

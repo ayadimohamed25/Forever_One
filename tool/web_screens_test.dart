@@ -323,6 +323,16 @@ final _shots = <_Shot>[
   _Shot('12_warehouses', '/warehouses'),
   _Shot('13_movements', '/stock-movement'),
   _Shot(
+    '13b_transfer',
+    '/stock-movement',
+    then: (t) => _tap(t, _label('Transfer')),
+  ),
+  _Shot(
+    '13c_correction',
+    '/stock-movement',
+    then: (t) => _tap(t, _label('Correction')),
+  ),
+  _Shot(
     '14_customers',
     '/customers',
     then: (t) => _tap(t, _label('Café Majestic')),
@@ -433,7 +443,7 @@ final _shots = <_Shot>[
   _Shot('04c_sale_confirmed_locked', '/sales',
       then: (t) => _tap(t, _label('FAC-2026-0067'))),
   _Shot('04d_sale_cancelled_credit_note', '/sales',
-      then: (t) => _tap(t, _label('FAC-2026-0068'))),
+      then: (t) => _tap(t, _label('FAC-2026-0066'))),
   _Shot('18d_purchase_received_locked', '/purchases',
       then: (t) => _tap(t, _label('BC-2026-0011'))),
   _Shot('18e_purchase_pending_editable', '/purchases',
@@ -443,10 +453,10 @@ final _shots = <_Shot>[
   _Shot('04e_sale_invoice_documents', '/sales', height: 1500,
       then: (t) async {
         await _tap(t, _label('Partially paid 3'));
-        await _tap(t, _label('FAC-2026-0029'));
+        await _tap(t, _label('FAC-2026-0062'));
       }),
   _Shot('04f_sale_cancelled_documents', '/sales', height: 1500,
-      then: (t) => _tap(t, _label('FAC-2026-0068'))),
+      then: (t) => _tap(t, _label('FAC-2026-0066'))),
   _Shot('25c_company', '/company', height: 1000),
   _Shot('19b_supplier_panel', '/suppliers',
       then: (t) => _tap(t, _label('SOTUPRODIS Sfax'))),
@@ -460,9 +470,6 @@ final _shots = <_Shot>[
     },
   ),
   // ── Edit forms ──
-  _Shot('31_edit_sale', '/sales', height: 1200, then: (t) => _menu(t, 'Edit')),
-  _Shot('32_edit_purchase', '/purchases',
-      height: 1200, then: (t) => _menu(t, 'Edit')),
   _Shot('33_edit_customer', '/customers',
       height: 1300, then: (t) => _menu(t, 'Edit')),
   _Shot('34_edit_supplier', '/suppliers',
@@ -489,8 +496,6 @@ final _shots = <_Shot>[
     await _tap(t, find.byType(AppFixedActionButton));
   }),
   // ── Dialogs, menus, pickers, tabs ──
-  _Shot('50_delete_sale', '/sales', then: (t) => _menu(t, 'Delete')),
-  _Shot('51_delete_purchase', '/purchases', then: (t) => _menu(t, 'Delete')),
   _Shot('52_delete_customer', '/customers', then: (t) => _menu(t, 'Delete')),
   _Shot('53_delete_supplier', '/suppliers', then: (t) => _menu(t, 'Delete')),
   _Shot('54_delete_product', '/products', then: (t) => _menu(t, 'Delete')),
@@ -524,10 +529,6 @@ final _shots = <_Shot>[
     await _tap(t, _label('New purchase'));
     await _tap(t, _label('Select a supplier'));
   }),
-  _Shot('67_transfer', '/stock-movement',
-      then: (t) => _tap(t, _label('Transfer'))),
-  _Shot('68_correction', '/stock-movement',
-      then: (t) => _tap(t, _label('Correction'))),
   _Shot('69_dormant', '/insights', then: (t) => _tap(t, _label('Dormant'))),
   _Shot('70_follow_ups', '/insights',
       then: (t) => _tap(t, _label('Follow-ups'))),
@@ -562,10 +563,6 @@ final _shots = <_Shot>[
   // ── Leaving an untouched form asks nothing ──
   _Shot('88_leave_untouched', '/sales', then: (t) async {
     await _tap(t, _label('New sale'));
-    await _tap(t, _label('Home'));
-  }),
-  _Shot('89_leave_untouched_edit', '/sales', then: (t) async {
-    await _menu(t, 'Edit');
     await _tap(t, _label('Home'));
   }),
 ];

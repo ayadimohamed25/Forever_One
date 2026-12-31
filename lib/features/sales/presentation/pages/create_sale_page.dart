@@ -13,6 +13,7 @@ import '../../../stock/domain/entities/product_entity.dart';
 import '../../../customers/domain/entities/customer_entity.dart';
 import '../../../customers/presentation/providers/customer_provider.dart';
 import '../../../stock/presentation/providers/product_provider.dart';
+import '../../../stock/presentation/providers/stock_movement_provider.dart';
 import '../../../stock/presentation/providers/warehouse_provider.dart';
 import '../../domain/entities/sale_entity.dart' show saleStampDuty;
 import '../../domain/entities/sale_line_entity.dart';
@@ -151,8 +152,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
   /// Whether the invoice carries the timbre fiscal: the user's choice, else
   /// on for a company and off for an individual (a walk-in customer).
   bool get withStamp =>
-      stampOverride ??
-      _customer?.customerType != CustomerType.individual;
+      stampOverride ?? _customer?.customerType != CustomerType.individual;
 
   /// The timbre fiscal the invoice will carry (none until there is a line).
   double get stampDuty => lines.isEmpty || !withStamp ? 0 : saleStampDuty;
@@ -248,12 +248,22 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
     );
   }
 
-  /// "22 in stock" in green, or "Only 7 in stock" on amber when the line
-  /// takes the product to or under its minimum (or beyond its stock).
+  /// What the chosen warehouse holds of [p] (the sale takes it from there);
+  /// every warehouse together until one is chosen. Null while it loads.
+  int? _stockOf(ProductEntity p) {
+    if (warehouseId == null) return p.currentStock;
+    final held = ref.read(warehouseStockProvider(warehouseId!)).valueOrNull;
+    return held == null ? null : held[p.id] ?? 0;
+  }
+
+  /// "22 in stock" in green, or "Only 7 in stock" on amber when the product
+  /// is at or under its minimum, on red when the line takes more than there
+  /// is in the chosen warehouse.
   Widget? _stockNote(ProductEntity? p, int qty, AppLocalizations l10n) {
     if (p == null) return null;
-    final left = p.currentStock;
-    if (qty > left || left <= p.minThreshold) {
+    final left = _stockOf(p);
+    if (left == null) return null;
+    if (qty > left || p.currentStock <= p.minThreshold) {
       return AppPillBox(
         label: l10n.onlyNInStock(left < 0 ? 0 : left),
         tone: left <= 0 || qty > left
@@ -276,9 +286,8 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
   String leaveTitle(AppLocalizations l10n) => l10n.discardSaleTitle;
 
   @override
-  String leaveBody(AppLocalizations l10n) => widget.prefill != null
-      ? l10n.discardCorrectionBody
-      : l10n.discardBody;
+  String leaveBody(AppLocalizations l10n) =>
+      widget.prefill != null ? l10n.discardCorrectionBody : l10n.discardBody;
 
   @override
   Widget build(BuildContext context) =>
@@ -294,6 +303,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
         .where((p) => p.isActive)
         .toList();
     final saleState = ref.watch(saleListProvider);
+    if (warehouseId != null) ref.watch(warehouseStockProvider(warehouseId!));
 
     ref.listen(saleListProvider, (previous, next) {
       if (!isEditing &&
@@ -309,6 +319,8 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
       }
       if (next.error != null) {
         _showSnack(errorText(next.error, l10n), isError: true);
+        // Someone else may have sold it meanwhile: show today's figures.
+        ref.invalidate(warehouseStockProvider);
       }
     });
 
@@ -400,14 +412,14 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
           DropdownMenuItem<String>(
             value: p.id,
             // Nothing left: shown, marked, not selectable.
-            enabled: p.currentStock > 0,
+            enabled: _stockOf(p) != 0,
             child: Text(
-              p.currentStock > 0
+              _stockOf(p) != 0
                   ? '${p.name} · ${formatDT(p.priceTtc)} ${l10n.inclVatShort}'
                   : '${p.name} · ${l10n.statusOutOfStock}',
               maxLines: desktop ? 2 : 1,
               overflow: TextOverflow.ellipsis,
-              style: p.currentStock > 0
+              style: _stockOf(p) != 0
                   ? null
                   : const TextStyle(color: AppColors.dangerText),
             ),
@@ -415,6 +427,8 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
       ],
       onChanged: (v) => setState(() => lineProductId = v),
     );
+    // The picked product's stock, before it is added.
+    final pickedNote = _stockNote(byId[lineProductId], _qty, l10n);
     final qtyField = AppFilledField(
       controller: qtyController,
       digitsOnly: true,
@@ -508,22 +522,28 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
                   const SizedBox(height: 16),
                   AppFieldLabel('${l10n.reference} (${l10n.optional})'),
                   AppFilledField(controller: referenceController),
-                  if (!isEditing) ...[
-                    const Divider(height: 32),
-                    stampRow,
-                  ],
+                  if (!isEditing) ...[const Divider(height: 32), stampRow],
                 ],
               ),
             ),
             WebCard(
               title: l10n.addProductLine,
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: productDropdown),
-                  const SizedBox(width: 12),
-                  SizedBox(width: 140, child: qtyField),
-                  const SizedBox(width: 12),
-                  addButton,
+                  Row(
+                    children: [
+                      Expanded(child: productDropdown),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 140, child: qtyField),
+                      const SizedBox(width: 12),
+                      addButton,
+                    ],
+                  ),
+                  if (pickedNote != null) ...[
+                    const SizedBox(height: 8),
+                    pickedNote,
+                  ],
                 ],
               ),
             ),
@@ -658,10 +678,7 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
                       controller: referenceController,
                       hint: '${l10n.reference} (${l10n.optional})',
                     ),
-                    if (!isEditing) ...[
-                      const Divider(height: 24),
-                      stampRow,
-                    ],
+                    if (!isEditing) ...[const Divider(height: 24), stampRow],
                   ],
                 ),
 
@@ -677,6 +694,10 @@ class _CreateSalePageState extends ConsumerState<CreateSalePage>
                         addButton,
                       ],
                     ),
+                    if (pickedNote != null) ...[
+                      const SizedBox(height: 10),
+                      Align(alignment: Alignment.centerLeft, child: pickedNote),
+                    ],
                   ],
                 ),
 

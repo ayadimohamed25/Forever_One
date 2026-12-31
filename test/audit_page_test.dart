@@ -27,7 +27,7 @@ final _logs = [
       details: '{"total": 202.45}', createdAt: '2026-11-11T10:40:00'),
   const AuditLogEntity(
       id: '3', userEmail: 'stock@elbaraka.tn', action: 'stock_movement',
-      details: '{"type": "out", "quantity": 1}', createdAt: '2026-11-10T17:30:00'),
+      details: '{"type": "out", "product": "Harissa", "quantity": 1}', createdAt: '2026-11-10T17:30:00'),
 ];
 
 void main() {
@@ -58,7 +58,7 @@ void main() {
       expect(tester.getSize(row.first).height, lessThanOrEqualTo(72));
       // Detail chips show values, not raw API keys.
       expect(find.textContaining('total:'), findsNothing);
-      expect(find.textContaining('× 1'), findsOneWidget);
+      expect(find.textContaining('Harissa × 1'), findsOneWidget);
     });
   }
 }

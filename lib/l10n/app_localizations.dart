@@ -4771,6 +4771,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} · {late} late'**
   String awaitingDeliveryLate(int count, int late);
+
+  /// No description provided for @errInvalidQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole quantity of 1 or more.'**
+  String get errInvalidQuantity;
+
+  /// No description provided for @errInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'This amount isn\'t valid.'**
+  String get errInvalidAmount;
+
+  /// No description provided for @errInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the numbers isn\'t valid.'**
+  String get errInvalidNumber;
+
+  /// No description provided for @errInvalidDate.
+  ///
+  /// In en, this message translates to:
+  /// **'This date isn\'t valid.'**
+  String get errInvalidDate;
+
+  /// No description provided for @errTextTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This text is too long.'**
+  String get errTextTooLong;
+
+  /// No description provided for @errInsufficientStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough in stock in this warehouse.'**
+  String get errInsufficientStock;
+
+  /// No description provided for @errAmountAboveBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than what is left to pay.'**
+  String get errAmountAboveBalance;
+
+  /// No description provided for @errInvalidImage.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn\'t a photo the app can read.'**
+  String get errInvalidImage;
+
+  /// No description provided for @errServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server had a problem. Please try again.'**
+  String get errServer;
+
+  /// No description provided for @dormantOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Dormant'**
+  String get dormantOne;
+
+  /// No description provided for @labelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String labelValue(String label, String value);
+
+  /// No description provided for @fromWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'From warehouse'**
+  String get fromWarehouse;
+
+  /// No description provided for @toWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'To warehouse'**
+  String get toWarehouse;
+
+  /// No description provided for @inThisWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in this warehouse'**
+  String inThisWarehouse(int count);
+
+  /// No description provided for @onlyInThisWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} in this warehouse'**
+  String onlyInThisWarehouse(int count);
+
+  /// No description provided for @countedQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted quantity'**
+  String get countedQuantity;
+
+  /// No description provided for @correctionCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get correctionCounted;
+
+  /// No description provided for @correctionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Add'**
+  String get correctionAdd;
+
+  /// No description provided for @correctionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'− Remove'**
+  String get correctionRemove;
+
+  /// No description provided for @correctionPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock here: {before} → {after} ({change})'**
+  String correctionPreview(int before, int after, String change);
+
+  /// No description provided for @correctionNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the stock: nothing to correct.'**
+  String get correctionNoChange;
+
+  /// No description provided for @correctionReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. stock count, damaged, lost'**
+  String get correctionReasonHint;
+
+  /// No description provided for @transferTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to {warehouse}'**
+  String transferTo(String warehouse);
+
+  /// No description provided for @transferFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer from {warehouse}'**
+  String transferFrom(String warehouse);
+
+  /// No description provided for @transferRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Transferred · {from}: {left} · {to}: {arrived}'**
+  String transferRecorded(String from, String to, int left, int arrived);
+
+  /// No description provided for @needTwoWarehouses.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a second warehouse to transfer stock.'**
+  String get needTwoWarehouses;
+
+  /// No description provided for @errSameWarehouse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose two different warehouses.'**
+  String get errSameWarehouse;
+
+  /// No description provided for @stockTransferAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock transfer'**
+  String get stockTransferAction;
+
+  /// No description provided for @stockCorrectionAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock correction'**
+  String get stockCorrectionAction;
+
+  /// No description provided for @purchaseStockUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This purchase can\'t be cancelled: some of its goods were already sold or moved, so the stock would go below zero.'**
+  String get purchaseStockUsed;
 }
 
 class _AppLocalizationsDelegate

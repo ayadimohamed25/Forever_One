@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
+import 'app_form_kit.dart';
 
 /// Asks why a sale or purchase is cancelled. Returns the reason (at least 3
 /// characters, required) or null when the user keeps the document.
@@ -28,20 +30,26 @@ Future<String?> showCancelDialog(
             children: [
               Text(message),
               const SizedBox(height: 16),
-              TextField(
-                controller: reason,
-                autofocus: true,
-                maxLength: 200,
-                minLines: 2,
-                maxLines: 3,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  labelText: l10n.cancelReasonLabel,
-                  errorText: error,
+              // Above the box: the theme never floats a label, and this box
+              // opens focused, so a label inside it was never seen.
+              ExcludeSemantics(child: AppFieldLabel(l10n.cancelReasonLabel)),
+              Semantics(
+                label: l10n.cancelReasonLabel,
+                child: TextField(
+                  controller: reason,
+                  autofocus: true,
+                  maxLength: 200,
+                  minLines: 2,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.newline,
+                  style: AppTheme.fieldText,
+                  decoration: InputDecoration(
+                    errorText: error,
+                  ),
+                  onChanged: (_) {
+                    if (error != null) setState(() => error = null);
+                  },
                 ),
-                onChanged: (_) {
-                  if (error != null) setState(() => error = null);
-                },
               ),
             ],
           ),

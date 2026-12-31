@@ -151,7 +151,8 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
         )
       : WebLineTable(
           headers: [l10n.date, l10n.total, l10n.status],
-          widths: [narrow ? 110 : 160, narrow ? 120 : 150],
+          // The status holds "Partiellement payé".
+          widths: [narrow ? 110 : 140, 156],
           onRow: (i) => _openSale(sales[i], c, l10n),
           rows: [
             for (final s in sales)
@@ -225,7 +226,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
           children: [
             Expanded(
               child: Text(
-                '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
+                l10n.labelValue(l10n.lastOrder, _lastOrder(c, l10n)),
                 style: AppTheme.label,
               ),
             ),
@@ -324,7 +325,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
       children: [
         WebEntityHeader(
           name: c.name,
-          subtitle: '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
+          subtitle: l10n.labelValue(l10n.lastOrder, _lastOrder(c, l10n)),
           actions: _webActions(c, l10n),
         ),
         const SizedBox(height: 20),
@@ -436,7 +437,7 @@ class _CustomerDetailBodyState extends ConsumerState<CustomerDetailBody> {
     final cards = <Widget>[
       AppDetailHeader(
         name: c.name,
-        subtitle: '${l10n.lastOrder}: ${_lastOrder(c, l10n)}',
+        subtitle: l10n.labelValue(l10n.lastOrder, _lastOrder(c, l10n)),
         actions: [
           if ((c.phone ?? '').isNotEmpty) ...[
             (

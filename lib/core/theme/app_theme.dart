@@ -162,9 +162,11 @@ class AppTheme {
 
   static TextStyle get caption => label;
 
-  /// Field label, above the field.
-  static TextStyle get fieldLabel =>
-      font(size: 13, weight: FontWeight.w500, color: AppColors.textLabel);
+  /// What is typed in a form field, and its placeholder: the same size in
+  /// every form, one step above the field's label (15).
+  static TextStyle get fieldText => font(size: 16);
+  static TextStyle get fieldHint =>
+      font(size: 16, color: AppColors.textMuted);
 
   static TextStyle get body => font(size: 14, height: 1.45);
 
@@ -324,8 +326,8 @@ class AppTheme {
         focusedBorder: _border(AppColors.primary, 2),
         errorBorder: _border(AppColors.danger),
         focusedErrorBorder: _border(AppColors.danger, 2),
-        labelStyle: font(size: 14, color: AppColors.textSecondary),
-        hintStyle: font(size: 14, color: AppColors.textMuted),
+        labelStyle: font(size: 16, color: AppColors.textSecondary),
+        hintStyle: fieldHint,
         errorStyle: font(size: 12, color: AppColors.dangerText),
         prefixIconColor: AppColors.iconMuted,
         suffixIconColor: AppColors.iconMuted,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/di/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -28,7 +29,8 @@ class ProductFormPage extends ConsumerStatefulWidget {
   ConsumerState<ProductFormPage> createState() => _ProductFormPageState();
 }
 
-class _ProductFormPageState extends ConsumerState<ProductFormPage> with UnsavedChanges<ProductFormPage> {
+class _ProductFormPageState extends ConsumerState<ProductFormPage>
+    with UnsavedChanges<ProductFormPage> {
   late final TextEditingController skuController;
   late final TextEditingController barcodeController;
   late final TextEditingController nameController;
@@ -95,7 +97,11 @@ class _ProductFormPageState extends ConsumerState<ProductFormPage> with UnsavedC
       text: e?.maxThreshold?.toString() ?? '',
     );
     shelfController = TextEditingController(text: e?.shelfLocation ?? '');
-    unitController = TextEditingController(text: e?.unit ?? 'unit');
+    unitController = TextEditingController(
+      text:
+          e?.unit ??
+          (ref.read(localeProvider).languageCode == 'fr' ? 'unité' : 'unit'),
+    );
     purchaseUnitController = TextEditingController(text: e?.purchaseUnit ?? '');
     unitsPerPurchaseController = TextEditingController(
       text: (e?.unitsPerPurchase ?? 1).toString(),

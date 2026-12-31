@@ -670,7 +670,7 @@ InputDecoration appFieldDecoration({
   final idle = web ? border(AppColors.fieldBorder) : border();
   return InputDecoration(
     hintText: hint,
-    hintStyle: AppTheme.font(size: 16, color: AppColors.textMuted),
+    hintStyle: AppTheme.fieldHint,
     errorText: errorText,
     // A suffix widget, not suffixText: the text one only shows once the
     // field has focus or a value, so an empty price lost its "DT".
@@ -920,7 +920,7 @@ class AppTextField extends StatelessWidget {
         maxLines: maxLines,
         autofocus: autofocus,
         onChanged: onChanged,
-        style: AppTheme.font(size: 16),
+        style: AppTheme.fieldText,
         decoration: appFieldDecoration(
             hint: hint, suffix: suffix, errorText: errorText),
       ),

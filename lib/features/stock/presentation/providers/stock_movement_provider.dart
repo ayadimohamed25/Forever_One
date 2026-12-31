@@ -21,13 +21,43 @@ final recentMovementsProvider =
       return List<Map<String, dynamic>>.from(r.data['movements'] as List);
     });
 
+/// What each warehouse holds of a product: warehouse id → units.
+final stockLevelsProvider = FutureProvider.autoDispose
+    .family<Map<String, int>, String>((ref, productId) async {
+      final dio = ref.read(apiClientProvider).dio;
+      final r = await dio.get(
+        '/stock/levels',
+        queryParameters: {'product_id': productId},
+      );
+      return {
+        for (final l in r.data['levels'] as List)
+          '${l['warehouse_id']}': l['stock'] as int,
+      };
+    });
+
+/// What one warehouse holds of every product: product id → units. Products
+/// it never held are not in the map.
+final warehouseStockProvider = FutureProvider.autoDispose
+    .family<Map<String, int>, String>((ref, warehouseId) async {
+      final dio = ref.read(apiClientProvider).dio;
+      final r = await dio.get(
+        '/stock/warehouse',
+        queryParameters: {'warehouse_id': warehouseId},
+      );
+      return Map<String, int>.from(r.data['stock'] as Map);
+    });
+
 class StockMovementState {
   final bool isLoading;
   final int? lastCurrentStock;
+
+  /// After a transfer: the stock where the units arrived.
+  final int? lastDestinationStock;
   final String? error;
   const StockMovementState({
     this.isLoading = false,
     this.lastCurrentStock,
+    this.lastDestinationStock,
     this.error,
   });
 }
@@ -41,7 +71,10 @@ class StockMovementNotifier extends StateNotifier<StockMovementState> {
     required String productId,
     required String warehouseId,
     required String type,
-    required int quantity,
+    int? quantity,
+    String? toWarehouseId,
+    int? counted,
+    int? change,
     String? note,
   }) async {
     state = const StockMovementState(isLoading: true);
@@ -50,12 +83,17 @@ class StockMovementNotifier extends StateNotifier<StockMovementState> {
       warehouseId: warehouseId,
       type: type,
       quantity: quantity,
+      toWarehouseId: toWarehouseId,
+      counted: counted,
+      change: change,
       note: note,
     );
     result.fold(
       (failure) => state = StockMovementState(error: failure.message),
-      (currentStock) =>
-          state = StockMovementState(lastCurrentStock: currentStock),
+      (r) => state = StockMovementState(
+        lastCurrentStock: r.stock,
+        lastDestinationStock: r.destination,
+      ),
     );
   }
 }

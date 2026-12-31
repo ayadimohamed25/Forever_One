@@ -90,6 +90,9 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
     amountController.text,
   ];
 
+  /// A payment is on its way: a second tap must not send it twice.
+  bool _sending = false;
+
   @override
   void initState() {
     super.initState();
@@ -112,11 +115,12 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
     super.dispose();
   }
 
-  void _pay() {
+  Future<void> _pay() async {
     final amount =
         double.tryParse(amountController.text.replaceAll(',', '.').trim()) ?? 0;
-    if (amount <= 0) return;
-    ref
+    if (amount <= 0 || _sending) return;
+    setState(() => _sending = true);
+    await ref
         .read(paymentProvider.notifier)
         .pay(
           saleId: widget.saleId,
@@ -124,8 +128,12 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
           amount: amount,
           method: method,
         );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    // Refused (above the balance, no network): the amount stays to be fixed.
+    if (ref.read(paymentProvider).error != null) return;
     amountController.clear();
-    // Sent: leaving now loses nothing.
+    // Saved: leaving now loses nothing.
     markClean();
   }
 
@@ -247,7 +255,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
           ? null
           : AppFixedActionButton(
               label: l10n.recordThePayment,
-              loading: state.isLoading,
+              loading: state.isLoading || _sending,
               onPressed: _pay,
             ),
       body: state.isLoading && balance == null || balance == null
@@ -455,7 +463,7 @@ class _PaymentPageState extends ConsumerState<PaymentPage> with UnsavedChanges<P
                               SizedBox(
                                 height: 44,
                                 child: FilledButton(
-                                  onPressed: state.isLoading ? null : _pay,
+                                  onPressed: state.isLoading || _sending ? null : _pay,
                                   child: Text(l10n.recordThePayment),
                                 ),
                               ),

@@ -64,7 +64,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     controller: currentController,
                     obscureText: true,
                     autofocus: true,
-                    style: AppTheme.font(size: 15),
+                    style: AppTheme.fieldText,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.lock_outline),
                     ),
@@ -76,7 +76,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   child: TextField(
                     controller: newController,
                     obscureText: true,
-                    style: AppTheme.font(size: 15),
+                    style: AppTheme.fieldText,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.lock_reset),
                     ),
@@ -88,7 +88,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   child: TextField(
                     controller: confirmController,
                     obscureText: true,
-                    style: AppTheme.font(size: 15),
+                    style: AppTheme.fieldText,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.check),
                       errorText: localError,

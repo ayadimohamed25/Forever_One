@@ -262,7 +262,7 @@ class AppInvoicePanel extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '${lines[i].name} × ${lines[i].quantity}',
+                      '${lines[i].name}\u00A0×\u00A0${lines[i].quantity}',
                       maxLines: 2,
                       style: AppTheme.font(size: 16),
                     ),
@@ -407,7 +407,7 @@ class AppInvoicePanel extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${line.name} × ${line.quantity}',
+                        '${line.name}\u00A0×\u00A0${line.quantity}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.body,

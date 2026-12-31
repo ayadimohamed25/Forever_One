@@ -6,11 +6,14 @@ class RecordStockMovementUseCase {
   final StockMovementRepository repository;
   RecordStockMovementUseCase(this.repository);
 
-  Future<Either<Failure, int>> call({
+  Future<Either<Failure, MovementResult>> call({
     required String productId,
     required String warehouseId,
     required String type,
-    required int quantity,
+    int? quantity,
+    String? toWarehouseId,
+    int? counted,
+    int? change,
     String? note,
   }) {
     return repository.recordMovement(
@@ -18,6 +21,9 @@ class RecordStockMovementUseCase {
       warehouseId: warehouseId,
       type: type,
       quantity: quantity,
+      toWarehouseId: toWarehouseId,
+      counted: counted,
+      change: change,
       note: note,
     );
   }

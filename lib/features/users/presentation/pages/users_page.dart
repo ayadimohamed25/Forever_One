@@ -96,6 +96,7 @@ class _UsersPageState extends ConsumerState<UsersPage> {
                   controller: passwordController,
                   obscureText: obscure,
                   autofocus: true,
+                  style: AppTheme.fieldText,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
@@ -191,26 +192,31 @@ class _UsersPageState extends ConsumerState<UsersPage> {
             child: Builder(
               builder: (context) {
                 final narrow = AppTableWidth.of(context) < 760;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppCellText(
-                      u.displayName,
-                      strong: true,
-                      maxLines: 2,
-                      sub: u.email,
-                    ),
-                    if (narrow)
-                      Text(
-                        '${l10n.lastLogin} '
-                        '${u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!)}',
-                        style: AppTheme.font(
-                          size: 14,
-                          color: AppColors.textSecondary,
-                          tabularFigures: true,
-                        ),
+                return Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: web && narrow ? 8 : 0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppCellText(
+                        u.displayName,
+                        strong: true,
+                        maxLines: 2,
+                        sub: u.email,
                       ),
-                  ],
+                      if (narrow)
+                        Text(
+                          '${l10n.lastLogin} '
+                          '${u.lastLoginAt == null ? '—' : formatDate(u.lastLoginAt!)}',
+                          style: AppTheme.font(
+                            size: web ? 12 : 14,
+                            color: AppColors.textSecondary,
+                            tabularFigures: true,
+                          ),
+                        ),
+                    ],
+                  ),
                 );
               },
             ),

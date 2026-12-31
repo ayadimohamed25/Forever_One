@@ -50,7 +50,11 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
     AppLocalizations l10n, {
     WarehouseEntity? existing,
   }) async {
-    final input = await openScreen<WarehouseInput>(context, existing == null ? '/warehouses/new' : '/warehouses/${existing.id}/edit', (_) => WarehouseFormPage(existing: existing));
+    final input = await openScreen<WarehouseInput>(
+      context,
+      existing == null ? '/warehouses/new' : '/warehouses/${existing.id}/edit',
+      (_) => WarehouseFormPage(existing: existing),
+    );
     if (input == null) return;
 
     if (existing == null) {
@@ -335,10 +339,10 @@ class _WarehousesPageState extends ConsumerState<WarehousesPage> {
             ),
       floatingActionButton: ref.can('manage_warehouses')
           ? AppAddFab(
-        compact: _fabCompact,
-        onPressed: () => _openForm(l10n),
-        label: l10n.newWarehouse,
-          )
+              compact: _fabCompact,
+              onPressed: () => _openForm(l10n),
+              label: l10n.newWarehouse,
+            )
           : null,
     );
   }

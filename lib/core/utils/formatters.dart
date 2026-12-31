@@ -25,6 +25,14 @@ String keepUnit(String name) => name.replaceAllMapped(
   (m) => '${m[1]}$_nbsp${m[2]}',
 );
 
+/// "2 801.55 DT" written with plain spaces (the AI does) stays on one line.
+String keepAmounts(String text) => text
+    .replaceAllMapped(
+      RegExp(r'(?<![\d.,])\d{1,3}(?: \d{3})+(?=[.,]\d{2}\b| DT\b)'),
+      (m) => m[0]!.replaceAll(' ', _nbsp),
+    )
+    .replaceAllMapped(RegExp(r'(\d) DT\b'), (m) => '${m[1]}${_nbsp}DT');
+
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// Non-breaking space: groups digits and keeps "DT" on the same line.

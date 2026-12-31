@@ -178,7 +178,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           l10n.expectedOn(formatDate(row.expectedDate!)),
         // The optional reference typed in by the user, if any.
         if ((row.number ?? '').isNotEmpty && (row.reference ?? '').isNotEmpty)
-          '${l10n.reference}: ${row.reference}',
+          l10n.labelValue(l10n.reference, '${row.reference}'),
       ].join(' · '),
       subtotal: row.subtotalHt,
       vat: row.totalVat,

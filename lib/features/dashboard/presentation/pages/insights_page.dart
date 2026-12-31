@@ -664,9 +664,9 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         AppTableColumn(
           label: l10n.status,
           chip: true,
-          measure: (d) => l10n.dormant,
+          measure: (d) => l10n.dormantOne,
           cell: (d) =>
-              AppPillBox(label: l10n.dormant, tone: AppStatusTone.warning),
+              AppPillBox(label: l10n.dormantOne, tone: AppStatusTone.warning),
         ),
       ],
     );

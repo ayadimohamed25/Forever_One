@@ -24,6 +24,11 @@ void formatTests() {
     expect(formatPhone('+216 71 234 510'), '+216 71 234 510');
     expect(formatPhone(null), '');
   });
+  test('an amount written with plain spaces never splits', () {
+    expect(keepAmounts('**2 801.55 DT** from 31 sales'), '**2${n}801.55${n}DT** from 31 sales');
+    expect(keepAmounts('1 234 567.00 DT, 83.77 DT'), '1${n}234${n}567.00${n}DT, 83.77${n}DT');
+    expect(keepAmounts('In 2026 100 units, 36 sales'), 'In 2026 100 units, 36 sales');
+  });
   test('a number keeps its unit', () {
     expect(keepUnit('Concentré de tomate 800 g'), 'Concentré de tomate 800${n}g');
   });

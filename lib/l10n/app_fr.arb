@@ -5,7 +5,7 @@
   "appTagline": "Le système d'exploitation IA des petites entreprises",
   "login": "Connexion",
   "loginSubtitle": "Accédez à votre espace de gestion",
-  "email": "Email",
+  "email": "E-mail",
   "password": "Mot de passe",
   "signIn": "Se connecter",
   "logout": "Déconnexion",
@@ -228,7 +228,7 @@
        "noPurchaseHistory": "Aucun achat pour le moment",
        "contact": "Contact",
        "callCustomer": "Appeler",
-       "sendEmail": "Email",
+       "sendEmail": "E-mail",
        "paid": "Payé",
        "unpaid": "Impayé"
 
@@ -382,8 +382,8 @@
                        "passwordsDoNotMatch": "Les mots de passe ne correspondent pas",
                        "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
                        "wrongPassword": "Le mot de passe actuel est incorrect",
-                       "emailTaken": "Cet email est déjà utilisé",
-                       "invalidEmail": "Adresse email invalide",
+                       "emailTaken": "Cet e-mail est déjà utilisé",
+                       "invalidEmail": "Adresse e-mail invalide",
                        "lastAdmin": "Vous ne pouvez pas retirer le dernier administrateur",
                        "cannotDeleteSelf": "Vous ne pouvez pas supprimer votre propre compte",
                        "userHasActivity": "Cet utilisateur ne peut pas être supprimé car il a de l'activité dans le système. Désactivez-le plutôt.",
@@ -612,7 +612,7 @@
   ,"phoneHint": "ex. 74 123 456"
   ,"emailHint": "ex. nom@entreprise.tn"
   ,"viewAll": "Voir tout"
-  ,"copilot": "Copilot"
+  ,"copilot": "Copilote"
   ,"productsAndCategories": "Produits et catégories"
   ,"notifLateDeliveries": "Livraisons en retard"
   ,"pdfReport": "Rapport PDF"
@@ -832,4 +832,41 @@
   ,"stampDutySwitchHint": "{amount} · par défaut pour les sociétés, pas pour les particuliers"
   ,"awaitingDelivery": "En attente de livraison"
   ,"awaitingDeliveryLate": "{count} · {late} en retard"
+  ,"errInvalidQuantity": "Saisissez une quantité entière, 1 ou plus."
+  ,"errInvalidAmount": "Ce montant n'est pas valide."
+  ,"errInvalidNumber": "Un des nombres n'est pas valide."
+  ,"errInvalidDate": "Cette date n'est pas valide."
+  ,"errTextTooLong": "Ce texte est trop long."
+  ,"errInsufficientStock": "Stock insuffisant dans ce dépôt."
+  ,"errAmountAboveBalance": "Ce montant dépasse le reste à payer."
+  ,"errInvalidImage": "Ce fichier n'est pas une photo lisible par l'application."
+  ,"errServer": "Le serveur a rencontré un problème. Réessayez."
+  ,"dormantOne": "Dormant"
+  ,"labelValue": "{label} : {value}"
+  ,"@labelValue": {"placeholders": {"label": {"type": "String"}, "value": {"type": "String"}}}
+  ,"fromWarehouse": "Dépôt de départ"
+  ,"toWarehouse": "Dépôt d'arrivée"
+  ,"inThisWarehouse": "{count} dans ce dépôt"
+  ,"@inThisWarehouse": {"placeholders": {"count": {"type": "int"}}}
+  ,"onlyInThisWarehouse": "Seulement {count} dans ce dépôt"
+  ,"@onlyInThisWarehouse": {"placeholders": {"count": {"type": "int"}}}
+  ,"countedQuantity": "Quantité comptée"
+  ,"correctionCounted": "Compté"
+  ,"correctionAdd": "+ Ajouter"
+  ,"correctionRemove": "− Retirer"
+  ,"correctionPreview": "Stock ici : {before} → {after} ({change})"
+  ,"@correctionPreview": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "change": {"type": "String"}}}
+  ,"correctionNoChange": "Identique au stock : rien à corriger."
+  ,"correctionReasonHint": "ex. inventaire, casse, perte"
+  ,"transferTo": "Transfert vers {warehouse}"
+  ,"@transferTo": {"placeholders": {"warehouse": {"type": "String"}}}
+  ,"transferFrom": "Transfert depuis {warehouse}"
+  ,"@transferFrom": {"placeholders": {"warehouse": {"type": "String"}}}
+  ,"transferRecorded": "Transféré · {from} : {left} · {to} : {arrived}"
+  ,"@transferRecorded": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}, "left": {"type": "int"}, "arrived": {"type": "int"}}}
+  ,"needTwoWarehouses": "Ajoutez un deuxième dépôt pour transférer du stock."
+  ,"errSameWarehouse": "Choisissez deux dépôts différents."
+  ,"stockTransferAction": "Transfert de stock"
+  ,"stockCorrectionAction": "Correction de stock"
+  ,"purchaseStockUsed": "Impossible d'annuler cet achat : une partie des articles a déjà été vendue ou déplacée, le stock deviendrait négatif."
 }

@@ -36,6 +36,34 @@ Widget movementBadge(String type, AppLocalizations l10n) => switch (type) {
   _ => AppBadge(label: l10n.correction, tone: BadgeTone.warning),
 };
 
+/// Where a movement comes from, in words: a sale, a purchase, "Transfer to
+/// Sakiet Ezzit", "Correction · Stock count", or the note as typed.
+String movementOrigin(
+  AppLocalizations l10n, {
+  required String type,
+  String? note,
+  String? kind,
+  String? otherWarehouse,
+}) {
+  final text = (note ?? '').trim();
+  final reason = [if (text.isNotEmpty) text];
+  return switch (kind) {
+    'transfer' => [
+      type == 'out'
+          ? l10n.transferTo(otherWarehouse ?? '—')
+          : l10n.transferFrom(otherWarehouse ?? '—'),
+      ...reason,
+    ].join(' · '),
+    'correction' => [l10n.correction, ...reason].join(' · '),
+    _ => movementNote(
+      text,
+      sale: l10n.movementFromSale,
+      purchase: l10n.movementFromPurchase,
+      returned: l10n.movementReturnNote,
+    ),
+  };
+}
+
 /// Everything about one product, shared by the side panel (wide list) and
 /// the full detail page (phones). [compact] = panel.
 class ProductDetailBody extends ConsumerStatefulWidget {
@@ -80,7 +108,11 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
   }
 
   Future<void> _movement(ProductEntity p) async {
-    await openScreen(context, '/products/${p.id}/movement', (_) => StockMovementPage(initialProductId: p.id));
+    await openScreen(
+      context,
+      '/products/${p.id}/movement',
+      (_) => StockMovementPage(initialProductId: p.id),
+    );
     if (!mounted) return;
     widget.onChanged?.call();
     _load();
@@ -175,7 +207,11 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
           IconButton(
             tooltip: l10n.openProduct,
             visualDensity: VisualDensity.compact,
-            onPressed: () => openScreen(context, '/products/${p.id}', (_) => ProductDetailPage(productId: p.id)),
+            onPressed: () => openScreen(
+              context,
+              '/products/${p.id}',
+              (_) => ProductDetailPage(productId: p.id),
+            ),
             icon: const Icon(
               Icons.open_in_full,
               size: 16,
@@ -322,14 +358,16 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                           style: AppTheme.body,
                         ),
                         Text(
-                          h.note == null || h.note!.trim().isEmpty
-                              ? '—'
-                              : movementNote(
-                                  h.note!,
-                                  sale: l10n.movementFromSale,
-                                  purchase: l10n.movementFromPurchase,
-                          returned: (n) => l10n.movementReturnNote(n),
-                                ),
+                          switch (movementOrigin(
+                            l10n,
+                            type: h.type,
+                            note: h.note,
+                            kind: h.kind,
+                            otherWarehouse: h.otherWarehouse,
+                          )) {
+                            '' => '—',
+                            final o => o,
+                          },
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.label,
@@ -590,14 +628,15 @@ class _ProductDetailBodyState extends ConsumerState<ProductDetailBody> {
                   ),
                 ),
                 // The reason typed with the movement.
-                if (h.note != null && h.note!.trim().isNotEmpty) ...[
+                if (h.kind != null || (h.note ?? '').trim().isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(
-                    movementNote(
-                      h.note!,
-                      sale: l10n.movementFromSale,
-                      purchase: l10n.movementFromPurchase,
-                          returned: (n) => l10n.movementReturnNote(n),
+                    movementOrigin(
+                      l10n,
+                      type: h.type,
+                      note: h.note,
+                      kind: h.kind,
+                      otherWarehouse: h.otherWarehouse,
                     ),
                     style: AppTheme.font(
                       size: 14,

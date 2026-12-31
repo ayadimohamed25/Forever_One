@@ -72,15 +72,14 @@ class AppFieldLabel extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: Text(text,
             style: AppTheme.font(
-                size: 14,
+                size: 15,
                 weight: FontWeight.w500,
                 color: AppColors.textSecondary)),
       );
 }
 
 InputDecoration _filled(String? hint, {String? suffix}) =>
-    appFieldDecoration(hint: hint, suffix: suffix).copyWith(
-        hintStyle: AppTheme.font(size: 17, color: AppColors.textMuted));
+    appFieldDecoration(hint: hint, suffix: suffix);
 
 /// A light navy filled text field.
 class AppFilledField extends StatelessWidget {
@@ -125,7 +124,7 @@ class AppFilledField extends StatelessWidget {
       textAlign: textAlign,
       maxLines: maxLines,
       onChanged: onChanged,
-      style: AppTheme.font(size: 17, tabularFigures: digitsOnly || decimal),
+      style: AppTheme.font(size: 16, tabularFigures: digitsOnly || decimal),
       decoration: _filled(hint, suffix: suffix),
     );
   }
@@ -169,12 +168,12 @@ class AppFilledDropdown<T> extends StatelessWidget {
                   ),
               ],
       icon: const Icon(Icons.expand_more, color: AppColors.icon),
-      style: AppTheme.font(size: 17),
+      style: AppTheme.fieldText,
       decoration: _filled(hint),
       hint: Text(hint,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTheme.font(size: 17, color: AppColors.textMuted)),
+          style: AppTheme.fieldHint),
       borderRadius: BorderRadius.circular(AppRadius.card),
       dropdownColor: AppColors.surface,
     );

@@ -23,7 +23,8 @@ Future<String?> showNotesDialog(BuildContext context, {String? initial}) {
           minLines: 3,
           maxLines: 6,
           textInputAction: TextInputAction.newline,
-          decoration: InputDecoration(labelText: l10n.notes),
+          style: AppTheme.fieldText,
+          decoration: InputDecoration(hintText: l10n.notes),
         ),
       ),
       actions: [

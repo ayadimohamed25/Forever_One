@@ -189,6 +189,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   l10n.companyName,
                                   TextField(
                                     controller: companyController,
+                                    style: AppTheme.fieldText,
                                     textCapitalization:
                                         TextCapitalization.words,
                                     textInputAction: TextInputAction.next,
@@ -201,6 +202,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   '${l10n.city} (${l10n.optional})',
                                   TextField(
                                     controller: cityController,
+                                    style: AppTheme.fieldText,
                                     textCapitalization:
                                         TextCapitalization.words,
                                     textInputAction: TextInputAction.next,
@@ -215,6 +217,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                 l10n.yourName,
                                 TextField(
                                   controller: nameController,
+                                  style: AppTheme.fieldText,
                                   textCapitalization: TextCapitalization.words,
                                   textInputAction: TextInputAction.next,
                                   autofillHints: const [AutofillHints.name],
@@ -225,6 +228,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   l10n.email,
                                   TextField(
                                     controller: emailController,
+                                    style: AppTheme.fieldText,
                                     keyboardType: TextInputType.emailAddress,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [AutofillHints.email],
@@ -238,6 +242,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   '${l10n.phone} (${l10n.optional})',
                                   TextField(
                                     controller: phoneController,
+                                    style: AppTheme.fieldText,
                                     keyboardType: TextInputType.phone,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [
@@ -254,6 +259,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   l10n.password,
                                   TextField(
                                     controller: passwordController,
+                                    style: AppTheme.fieldText,
                                     obscureText: obscurePassword,
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [
@@ -270,6 +276,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                                   l10n.confirmPassword,
                                   TextField(
                                     controller: confirmController,
+                                    style: AppTheme.fieldText,
                                     obscureText: obscurePassword,
                                     textInputAction: TextInputAction.done,
                                     onSubmitted: (_) => _submit(l10n),

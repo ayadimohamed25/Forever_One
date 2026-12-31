@@ -907,4 +907,41 @@
   ,"awaitingDelivery": "Awaiting delivery"
   ,"awaitingDeliveryLate": "{count} · {late} late"
   ,"@awaitingDeliveryLate": {"placeholders": {"count": {"type": "int"}, "late": {"type": "int"}}}
+  ,"errInvalidQuantity": "Enter a whole quantity of 1 or more."
+  ,"errInvalidAmount": "This amount isn't valid."
+  ,"errInvalidNumber": "One of the numbers isn't valid."
+  ,"errInvalidDate": "This date isn't valid."
+  ,"errTextTooLong": "This text is too long."
+  ,"errInsufficientStock": "Not enough in stock in this warehouse."
+  ,"errAmountAboveBalance": "This is more than what is left to pay."
+  ,"errInvalidImage": "This file isn't a photo the app can read."
+  ,"errServer": "The server had a problem. Please try again."
+  ,"dormantOne": "Dormant"
+  ,"labelValue": "{label}: {value}"
+  ,"@labelValue": {"placeholders": {"label": {"type": "String"}, "value": {"type": "String"}}}
+  ,"fromWarehouse": "From warehouse"
+  ,"toWarehouse": "To warehouse"
+  ,"inThisWarehouse": "{count} in this warehouse"
+  ,"@inThisWarehouse": {"placeholders": {"count": {"type": "int"}}}
+  ,"onlyInThisWarehouse": "Only {count} in this warehouse"
+  ,"@onlyInThisWarehouse": {"placeholders": {"count": {"type": "int"}}}
+  ,"countedQuantity": "Counted quantity"
+  ,"correctionCounted": "Counted"
+  ,"correctionAdd": "+ Add"
+  ,"correctionRemove": "− Remove"
+  ,"correctionPreview": "Stock here: {before} → {after} ({change})"
+  ,"@correctionPreview": {"placeholders": {"before": {"type": "int"}, "after": {"type": "int"}, "change": {"type": "String"}}}
+  ,"correctionNoChange": "Same as the stock: nothing to correct."
+  ,"correctionReasonHint": "e.g. stock count, damaged, lost"
+  ,"transferTo": "Transfer to {warehouse}"
+  ,"@transferTo": {"placeholders": {"warehouse": {"type": "String"}}}
+  ,"transferFrom": "Transfer from {warehouse}"
+  ,"@transferFrom": {"placeholders": {"warehouse": {"type": "String"}}}
+  ,"transferRecorded": "Transferred · {from}: {left} · {to}: {arrived}"
+  ,"@transferRecorded": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}, "left": {"type": "int"}, "arrived": {"type": "int"}}}
+  ,"needTwoWarehouses": "Add a second warehouse to transfer stock."
+  ,"errSameWarehouse": "Choose two different warehouses."
+  ,"stockTransferAction": "Stock transfer"
+  ,"stockCorrectionAction": "Stock correction"
+  ,"purchaseStockUsed": "This purchase can't be cancelled: some of its goods were already sold or moved, so the stock would go below zero."
 }

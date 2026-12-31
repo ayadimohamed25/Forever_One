@@ -25,7 +25,7 @@ final _tagPattern = RegExp(r"\[([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ0-9 _'\-]{1,40})\](
     return '';
   });
 
-  final cleaned = stripped
+  final cleaned = keepAmounts(stripped)
       .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
       .replaceAll(RegExp(r'\n{3,}'), '\n\n')
       .trim();
@@ -690,7 +690,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                           minLines: 1,
                           maxLines: 4,
                           onSubmitted: _send,
-                          style: AppTheme.font(size: 15),
+                          style: AppTheme.fieldText,
                           decoration: InputDecoration(
                             hintText: l10n.askYourQuestion,
                             filled: false,
@@ -701,10 +701,7 @@ class _AiChatPageState extends ConsumerState<AiChatPage> {
                               horizontal: 18,
                               vertical: 14,
                             ),
-                            hintStyle: AppTheme.font(
-                              size: 15,
-                              color: AppColors.textMuted,
-                            ),
+                            hintStyle: AppTheme.fieldHint,
                           ),
                         ),
                       ),

@@ -91,6 +91,10 @@ class _AuditPageState extends ConsumerState<AuditPage> {
         return l10n.paymentRecordedAction;
       case 'stock_movement':
         return l10n.stockMovementAction;
+      case 'stock_transfer':
+        return l10n.stockTransferAction;
+      case 'stock_correction':
+        return l10n.stockCorrectionAction;
       case 'confirm_document':
         return l10n.documentValidatedAction;
       case 'ai_query':
@@ -151,6 +155,12 @@ class _AuditPageState extends ConsumerState<AuditPage> {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
+        // "Harissa × 6" reads as one thing.
+        if (decoded['product'] != null && decoded['quantity'] != null) {
+          decoded['product'] =
+              '${decoded['product']} × ${decoded['quantity']}';
+          decoded.remove('quantity');
+        }
         return decoded.entries
             .where((e) => '${e.value}'.trim().isNotEmpty)
             // Internal codes the owner has no use for ("local" / "ai").
@@ -449,11 +459,9 @@ class _AuditPageState extends ConsumerState<AuditPage> {
                     AppTableColumn(
                       label: l10n.colDetails,
                       showFrom: 760,
-                      // Room for a short sentence; longer ones are cut.
-                      measure: (log) {
-                        final d = detail(log);
-                        return d.length > 36 ? d.substring(0, 36) : d;
-                      },
+                      // Room for "FAC-2026-0066 · AV-2026-0001 · the reason".
+                      maxWidth: 460,
+                      measure: detail,
                       sortValue: detail,
                       cell: (log) => AppCellText(detail(log)),
                     ),

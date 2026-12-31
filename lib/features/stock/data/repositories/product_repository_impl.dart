@@ -49,6 +49,8 @@ class ProductRepositoryImpl implements ProductRepository {
               type: '${h['type']}',
               quantity: int.tryParse('${h['quantity'] ?? 0}') ?? 0,
               note: h['note']?.toString(),
+              kind: h['kind']?.toString(),
+              otherWarehouse: h['other_warehouse_name']?.toString(),
               warehouseName: h['warehouse_name']?.toString(),
               createdAt:
                   DateTime.tryParse('${h['created_at']}') ?? DateTime.now(),

@@ -22,7 +22,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginSubtitle => 'Accédez à votre espace de gestion';
 
   @override
-  String get email => 'Email';
+  String get email => 'E-mail';
 
   @override
   String get password => 'Mot de passe';
@@ -679,7 +679,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callCustomer => 'Appeler';
 
   @override
-  String get sendEmail => 'Email';
+  String get sendEmail => 'E-mail';
 
   @override
   String get paid => 'Payé';
@@ -1162,10 +1162,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get wrongPassword => 'Le mot de passe actuel est incorrect';
 
   @override
-  String get emailTaken => 'Cet email est déjà utilisé';
+  String get emailTaken => 'Cet e-mail est déjà utilisé';
 
   @override
-  String get invalidEmail => 'Adresse email invalide';
+  String get invalidEmail => 'Adresse e-mail invalide';
 
   @override
   String get lastAdmin =>
@@ -1926,7 +1926,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get viewAll => 'Voir tout';
 
   @override
-  String get copilot => 'Copilot';
+  String get copilot => 'Copilote';
 
   @override
   String get productsAndCategories => 'Produits et catégories';
@@ -2790,4 +2790,111 @@ class AppLocalizationsFr extends AppLocalizations {
   String awaitingDeliveryLate(int count, int late) {
     return '$count · $late en retard';
   }
+
+  @override
+  String get errInvalidQuantity => 'Saisissez une quantité entière, 1 ou plus.';
+
+  @override
+  String get errInvalidAmount => 'Ce montant n\'est pas valide.';
+
+  @override
+  String get errInvalidNumber => 'Un des nombres n\'est pas valide.';
+
+  @override
+  String get errInvalidDate => 'Cette date n\'est pas valide.';
+
+  @override
+  String get errTextTooLong => 'Ce texte est trop long.';
+
+  @override
+  String get errInsufficientStock => 'Stock insuffisant dans ce dépôt.';
+
+  @override
+  String get errAmountAboveBalance => 'Ce montant dépasse le reste à payer.';
+
+  @override
+  String get errInvalidImage =>
+      'Ce fichier n\'est pas une photo lisible par l\'application.';
+
+  @override
+  String get errServer => 'Le serveur a rencontré un problème. Réessayez.';
+
+  @override
+  String get dormantOne => 'Dormant';
+
+  @override
+  String labelValue(String label, String value) {
+    return '$label : $value';
+  }
+
+  @override
+  String get fromWarehouse => 'Dépôt de départ';
+
+  @override
+  String get toWarehouse => 'Dépôt d\'arrivée';
+
+  @override
+  String inThisWarehouse(int count) {
+    return '$count dans ce dépôt';
+  }
+
+  @override
+  String onlyInThisWarehouse(int count) {
+    return 'Seulement $count dans ce dépôt';
+  }
+
+  @override
+  String get countedQuantity => 'Quantité comptée';
+
+  @override
+  String get correctionCounted => 'Compté';
+
+  @override
+  String get correctionAdd => '+ Ajouter';
+
+  @override
+  String get correctionRemove => '− Retirer';
+
+  @override
+  String correctionPreview(int before, int after, String change) {
+    return 'Stock ici : $before → $after ($change)';
+  }
+
+  @override
+  String get correctionNoChange => 'Identique au stock : rien à corriger.';
+
+  @override
+  String get correctionReasonHint => 'ex. inventaire, casse, perte';
+
+  @override
+  String transferTo(String warehouse) {
+    return 'Transfert vers $warehouse';
+  }
+
+  @override
+  String transferFrom(String warehouse) {
+    return 'Transfert depuis $warehouse';
+  }
+
+  @override
+  String transferRecorded(String from, String to, int left, int arrived) {
+    return 'Transféré · $from : $left · $to : $arrived';
+  }
+
+  @override
+  String get needTwoWarehouses =>
+      'Ajoutez un deuxième dépôt pour transférer du stock.';
+
+  @override
+  String get errSameWarehouse => 'Choisissez deux dépôts différents.';
+
+  @override
+  String get stockTransferAction => 'Transfert de stock';
+
+  @override
+  String get stockCorrectionAction => 'Correction de stock';
+
+  @override
+  String get purchaseStockUsed =>
+      'Impossible d\'annuler cet achat : une partie des articles a déjà été vendue ou déplacée, le stock deviendrait négatif.';
 }
