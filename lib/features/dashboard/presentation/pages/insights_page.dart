@@ -346,6 +346,12 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       ? 1
       : 0;
 
+  /// The one order of the stock list, phone cards and web table: out of
+  /// stock, then low stock or reorder soon, then the rest, each with the
+  /// shortest coverage first (products that do not sell last).
+  int _priority(StockForecastEntity f) =>
+      _rank(f) * 1000000 - (f.daysOfCoverage ?? 999999).clamp(0, 999999);
+
   /// Stitch "Insights": name and status, coverage, then stock / min /
   /// to order as small grey chips. Most urgent first.
   Widget _stockCards(List<StockForecastEntity> items, AppLocalizations l10n) {
@@ -357,13 +363,7 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
       );
     }
     final sorted = [...items]
-      ..sort((a, b) {
-        final r = _rank(b).compareTo(_rank(a));
-        if (r != 0) return r;
-        return (a.daysOfCoverage ?? 1 << 30).compareTo(
-          b.daysOfCoverage ?? 1 << 30,
-        );
-      });
+      ..sort((a, b) => _priority(b).compareTo(_priority(a)));
     Widget chip(String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -476,15 +476,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
         subtitle: l10n.addProductsForForecasts,
       );
     }
-    int rank(StockForecastEntity f) => f.currentStock <= 0
-        ? 2
-        : (f.urgency != 'ok' || f.currentStock <= f.minThreshold)
-        ? 1
-        : 0;
     // Rank 1 splits in two so the label never contradicts the numbers:
     // at or below the minimum is "Low stock"; above it, but with short
     // coverage, it is "Reorder soon".
-    String stockLabel(StockForecastEntity f) => switch (rank(f)) {
+    String stockLabel(StockForecastEntity f) => switch (_rank(f)) {
       2 => l10n.statusOutOfStock,
       1 =>
         f.currentStock <= f.minThreshold
@@ -590,10 +585,10 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
           label: l10n.status,
           chip: true,
           measure: stockLabel,
-          sortValue: rank,
+          sortValue: _priority,
           cell: (f) => AppPillBox(
             label: stockLabel(f),
-            tone: switch (rank(f)) {
+            tone: switch (_rank(f)) {
               2 => AppStatusTone.danger,
               1 => AppStatusTone.warning,
               _ => AppStatusTone.success,

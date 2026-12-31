@@ -520,11 +520,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                             value: formatDT(
                               state.products.fold<double>(
                                 0,
-                                (t, p) =>
-                                    t +
-                                    (p.currentStock > 0
-                                        ? p.currentStock * p.cost
-                                        : 0),
+                                (t, p) => t + p.stockValue,
                               ),
                             ),
                           ),

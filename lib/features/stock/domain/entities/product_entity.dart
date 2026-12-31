@@ -22,6 +22,10 @@ class ProductEntity {
   final int unitsPerPurchase;
   final int currentStock;
 
+  /// Worth of the stock at cost, computed by the server (one calculation for
+  /// Home, Stock, Warehouses, the report and the Copilot).
+  final double stockValue;
+
   const ProductEntity({
     required this.id,
     this.sku,
@@ -45,6 +49,7 @@ class ProductEntity {
     this.purchaseUnit,
     this.unitsPerPurchase = 1,
     this.currentStock = 0,
+    this.stockValue = 0,
   });
 
   double get margin => price - cost;

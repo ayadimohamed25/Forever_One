@@ -3,8 +3,8 @@
 ## Versions
 | Repo | Path | Latest tag | Branch |
 |---|---|---|---|
-| Flutter app | `D:\foreverone` | `v1.5.0` | `main` |
-| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.5.0` | `main` |
+| Flutter app | `D:\foreverone` | `v1.5.1` | `main` |
+| PHP backend | `C:\xampp\htdocs\forever-one-backend` | `v1.5.1` | `main` |
 
 Earlier tags: v1.0 (redesign + READMEs), v1.1 (role checks), v1.1.1 (sales rep can read the warehouse list), v1.1.2 (test database, follow-up score, seed counters).
 
@@ -32,6 +32,15 @@ v1.5.0: final full check of every screen (phone and web, EN and FR), every numbe
 - `.htaccess` lets only `public/` answer: `.env`, `.git`, uploads and source were downloadable before. **Keep both `.htaccess` files when deploying.**
 - Bad input gets a clear error (`src/Core/Input.php`, `InputError.php`); unknown or other companies' ids answer 404.
 - The scanner reads millimes and thousands ("1 249,160") and prefers the total line.
+
+v1.5.1: four points from the review of the v1.5.0 screenshots, plus one retaken screenshot.
+- **Home alert banner:** the phone banner left out late deliveries (and credit limit, supplier bills, expected deliveries), so its parts did not add up to the total. Phone and web now build the same list (`_alertParts` in `dashboard_page.dart`): one part per kind, and they add up. An overdue alert is one customer, so the phone says "3 overdue customers" like the web, not "payments". The text wraps and is never cut.
+- **Insights > Stock:** phone cards and web table share one order (`_priority` in `insights_page.dart`): out of stock, then low stock or reorder soon, then the rest, each with the shortest coverage first. The web did not sort ties by coverage.
+- **Stock value:** one calculation, `src/Services/StockValue.php` (backend), added up by the database in exact decimals. Home, Stock page (new `stock_value` on each product, hidden from roles without `manage_products`), Warehouses, the PDF report (new line under "Stock and forecasts", same roles) and the Copilot (live and offline) all use it. On the demo data: 4 884.90 + 38.00 = 4 922.90 DT.
+- **Copilot low stock:** it was already right. The v1.5.0 phone screenshots of the Copilot and Insights were taken after a test had received the late order, before the reseed, so nothing was low at that moment. `tests/numbers_check.php` now checks that it names the same products as Home, EN and FR. Take phone screenshots after the reseed.
+- The Copilot writes quantities as whole numbers (it sometimes said "30.00 units").
+- `tests/roles_check.php` failed now and then: it picked a random product and could take a low-stock one, which its own sales then used up. It now takes one with more than 20 units.
+- Tests: `test/review_fixes_test.dart` (app), `tests/numbers_check.php` and `tests/roles_check.php` (backend).
 
 ## Rules that hold everywhere
 - **Cancel, don't delete.** A cancelled sale keeps its FAC number and gets an AV-YYYY-NNNN credit note. Stock returns through a visible `return` movement and movements are never removed. A reason is required and goes into the audit log. A document with payments cannot be cancelled. A cancelled purchase keeps its BC number and its stock goes back out; it is refused if those goods were already sold or moved.
@@ -83,7 +92,7 @@ sh tests/run_all.sh
 # App
 cd D:\foreverone
 flutter analyze
-flutter test -j 5                # 329 tests
+flutter test -j 5                # 336 tests
 git checkout macos/Flutter/GeneratedPluginRegistrant.swift   # flutter modifies it
 ```
 

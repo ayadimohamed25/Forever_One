@@ -146,11 +146,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   // ── Alerts ──
 
-  /// The alert strip at the top of the overview: how many alerts, split by
-  /// kind (overdue payments, out of stock, low stock), with a way to see
-  /// them all. Red when one is critical, amber otherwise; hidden when clear.
-  Widget? _alertStrip(NotificationState n, AppLocalizations l10n) {
-    if (n.count == 0) return null;
+  /// The alerts by kind, for both Home banners (phone and web).
+  List<String> _alertParts(NotificationState n, AppLocalizations l10n) {
     // One part per kind of alert (every item is one alert), so the parts add
     // up to the total.
     int count(bool Function(NotificationItem) test) =>
@@ -165,9 +162,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final expected = of(NotificationType.pendingDelivery) - late;
     final overLimit = of(NotificationType.creditExceeded);
     final bills = of(NotificationType.supplierPaymentDue);
-    final critical = n.items.any((i) => i.isCritical);
-    final fg = critical ? AppColors.dangerText : AppColors.warningText;
-    final details = [
+    return [
       if (overdue > 0) l10n.alertsOverdueCustomers(overdue),
       if (out > 0) l10n.alertsOutOfStock(out),
       if (low > 0) l10n.alertsLowStock(low),
@@ -175,7 +170,17 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       if (overLimit > 0) l10n.alertsOverLimit(overLimit),
       if (bills > 0) l10n.alertsSupplierBills(bills),
       if (expected > 0) l10n.alertsExpectedDeliveries(expected),
-    ].join(' · ');
+    ];
+  }
+
+  /// The alert strip at the top of the overview: how many alerts, split by
+  /// kind (overdue payments, out of stock, low stock), with a way to see
+  /// them all. Red when one is critical, amber otherwise; hidden when clear.
+  Widget? _alertStrip(NotificationState n, AppLocalizations l10n) {
+    if (n.count == 0) return null;
+    final critical = n.items.any((i) => i.isCritical);
+    final fg = critical ? AppColors.dangerText : AppColors.warningText;
+    final details = _alertParts(n, l10n).join(' · ');
     return AppPressable(
       onTap: () async {
         await openNotifications(context);
@@ -206,8 +211,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
                       text: '  ·  $details',
                       style: AppTheme.font(size: 13, color: fg)),
               ]),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: 8),
@@ -546,20 +549,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
   /// Full-width strip under the top bar: how many alerts, by kind, and
   /// See all. Red when one is critical, amber otherwise; hidden when clear.
   Widget _pAlertBand(NotificationState n, AppLocalizations l10n) {
-    // An overdue alert is a customer; count their invoices.
-    int count(NotificationType t) => n.items
-        .where((i) => i.type == t)
-        .fold<int>(0, (s, i) => s + (t == NotificationType.overduePayment ? i.invoices : 1));
-    final overdue = count(NotificationType.overduePayment);
-    final out = count(NotificationType.outOfStock);
-    final low = count(NotificationType.lowStock);
     final critical = n.items.any((i) => i.isCritical);
     final fg = critical ? AppColors.dangerText : AppColors.warningText;
     final text = [
       l10n.alertsBanner(n.count),
-      if (overdue > 0) l10n.overduePayments(overdue),
-      if (out > 0) l10n.alertsOutOfStock(out),
-      if (low > 0) l10n.alertsLowStock(low),
+      ..._alertParts(n, l10n),
     ].join(' · ');
     return AppPressable(
       onTap: () async {
@@ -583,10 +577,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           Icon(Icons.warning_amber_rounded, size: 24, color: fg),
           const SizedBox(width: 12),
           Expanded(
-            // Two lines rather than cutting "1 out of sto…" mid-word.
+            // Wraps as far as it needs: every kind of alert stays readable.
             child: Text(text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
                 style: AppTheme.font(
                     size: 14, weight: FontWeight.w500, color: fg)),
           ),

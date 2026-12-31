@@ -36,6 +36,7 @@ class ProductModel {
           ? 1
           : _i(json['units_per_purchase']),
       currentStock: _i(json['current_stock']),
+      stockValue: _d(json['stock_value']),
     );
   }
 }
